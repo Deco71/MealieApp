@@ -35,6 +35,25 @@ kotlinx.serialization, coroutines), so it can become a Kotlin Multiplatform
 module later. Platform-specific parts (Keystore, Data Layer) sit behind
 interfaces.
 
+## API client
+
+`shared/.../api/MealieClient.kt` wraps the Mealie v3 REST API with Ktor:
+
+- `app`: server info and the v3 check (`checkServer()`), `users`: the token's user,
+  `recipes`, `mealPlans`, `shoppingLists`. More areas (cookbooks, organizers,
+  foods, units) follow the same pattern.
+- The token comes from a `tokenProvider`, so storage stays outside the client.
+- The HTTP engine is injectable: OkHttp in the apps, a mock engine in tests,
+  and later the watch's own transport.
+- Models list only the fields the app uses and ignore the rest, so new
+  Mealie fields never break parsing.
+- **Updates are read-modify-write on raw JSON** (GET the object, change only
+  the needed fields, PUT it back), or PATCH where Mealie supports it. Fields
+  the app does not know are sent back untouched, so an older app never wipes
+  data written by a newer Mealie.
+- HTTP errors become `MealieApiException` (with `MealieUnauthorizedException`
+  and `MealieNotFoundException`), carrying Mealie's own error detail.
+
 ## How the watch reaches Mealie
 
 ### The problem
