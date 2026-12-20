@@ -15,4 +15,5 @@
 local.properties
 .opencode
 opencode.json
-graphify-out.kotlin/
+graphify-out
+.kotlin/
