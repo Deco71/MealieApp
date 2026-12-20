@@ -1,5 +1,4 @@
 package com.decoapps.mealieapp.wear.theme
-import android.os.Build
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.dynamicColorScheme
 import androidx.compose.runtime.Composable
@@ -43,9 +42,9 @@ fun AppTheme(
     content: @Composable() () -> Unit
 ) {
     val colorScheme: ColorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        dynamicColor -> {
             val context = LocalContext.current
-            if (dynamicColorScheme(context) != null) dynamicColorScheme(context) as ColorScheme else darkScheme
+            dynamicColorScheme(context) ?: darkScheme
         }
         else -> darkScheme
     }

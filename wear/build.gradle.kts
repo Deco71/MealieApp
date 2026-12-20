@@ -21,7 +21,7 @@ android {
     defaultConfig {
         // Must match the phone app's applicationId for the Wearable Data Layer to work.
         applicationId = "com.decoapps.mealieapp"
-        minSdk = 30
+        minSdk = 35
         targetSdk = 36
         versionCode = 1
         versionName = "0.1"
