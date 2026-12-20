@@ -20,7 +20,9 @@ wear/     # Wear OS app (Compose for Wear OS) — read-only, data from the phone
 shared/   # Common code: data models, Data Layer paths, color palette
 ```
 
-The watch never contacts the Mealie server: the phone pushes recipes, the
-meal plan and shopping lists over the Wearable Data Layer API, so the API token stays on the phone.
+By default the watch reaches Mealie through the phone, which relays its
+requests over the Wearable Data Layer API, so the API token stays on the phone
+and servers behind a VPN work. An opt-in hybrid mode also lets the watch call
+the server directly when it can reach it.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions.
