@@ -1,0 +1,303 @@
+package com.decoapps.mealieapp.mobile.ui.mealplan
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.decoapps.mealieapp.mobile.R
+import com.decoapps.mealieapp.mobile.ui.common.RecipeImage
+import com.decoapps.mealieapp.shared.api.model.PlanEntryType
+import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+
+/** Bottom sheet to create or edit a meal: recipe or note, days, type, servings. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EntryEditorSheet(
+    state: EditorState,
+    imageUrl: (RecipeSummary) -> String?,
+    onChange: ((EditorState) -> EditorState) -> Unit,
+    onSearch: (String) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                stringResource(if (state.isNew) R.string.new_meal else R.string.edit_meal),
+                style = MaterialTheme.typography.titleLarge,
+            )
+
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                EditorMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = state.mode == mode,
+                        onClick = { onChange { it.copy(mode = mode) } },
+                        shape = SegmentedButtonDefaults.itemShape(index, EditorMode.entries.size),
+                        icon = {
+                            Icon(
+                                if (mode == EditorMode.RECIPE) Icons.Outlined.Restaurant else Icons.AutoMirrored.Outlined.Notes,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    ) { Text(stringResource(if (mode == EditorMode.RECIPE) R.string.recipe else R.string.note)) }
+                }
+            }
+
+            DatesField(state, onChange)
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.whole_week), style = MaterialTheme.typography.bodyLarge)
+                    if (state.wholeWeek) {
+                        val first = state.dates.first()
+                        Text(
+                            rangeText(first, first + DatePeriod(days = 6)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Switch(checked = state.wholeWeek, onCheckedChange = { checked -> onChange { it.copy(wholeWeek = checked) } })
+            }
+
+            TypeField(state.type) { type -> onChange { it.copy(type = type) } }
+
+            when (state.mode) {
+                EditorMode.RECIPE -> RecipeFields(state, imageUrl, onChange, onSearch)
+                EditorMode.NOTE -> {
+                    OutlinedTextField(
+                        value = state.title,
+                        onValueChange = { title -> onChange { it.copy(title = title) } },
+                        label = { Text(stringResource(R.string.note_title)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = state.text,
+                        onValueChange = { text -> onChange { it.copy(text = text) } },
+                        label = { Text(stringResource(R.string.note_text)) },
+                        minLines = 3,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                Button(onClick = onSave, enabled = state.canSave) {
+                    Text(stringResource(if (state.isNew) R.string.create else R.string.save))
+                }
+            }
+        }
+    }
+}
+
+/** On creation: several days as chips (Mealie's multi-date picker). On edit: one day. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun DatesField(state: EditorState, onChange: ((EditorState) -> EditorState) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    Column {
+        Text(
+            stringResource(if (state.isNew) R.string.days else R.string.day),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.dates.forEach { date ->
+                InputChip(
+                    selected = false,
+                    onClick = { if (!state.isNew) picking = true },
+                    label = { Text(date.dayTitle()) },
+                    trailingIcon = if (state.isNew && state.dates.size > 1) {
+                        {
+                            Icon(
+                                Icons.Outlined.Close,
+                                stringResource(R.string.remove_day),
+                                Modifier
+                                    .size(18.dp)
+                                    .clickable { onChange { it.copy(dates = it.dates - date) } },
+                            )
+                        }
+                    } else null,
+                )
+            }
+            if (state.isNew) {
+                InputChip(
+                    selected = false,
+                    onClick = { picking = true },
+                    label = { Text(stringResource(R.string.add_day)) },
+                    leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) },
+                )
+            }
+        }
+    }
+    if (picking) {
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = state.dates.last().toEpochMillis())
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picking = false
+                    pickerState.selectedDateMillis?.let { millis ->
+                        val date = millis.toLocalDate()
+                        onChange {
+                            if (it.isNew) it.copy(dates = (it.dates + date).distinct().sorted())
+                            else it.copy(dates = listOf(date))
+                        }
+                    }
+                }) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } },
+        ) { DatePicker(pickerState) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TypeField(type: PlanEntryType, onSelect: (PlanEntryType) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
+        OutlinedTextField(
+            value = stringResource(type.label()),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.meal_type)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            PlanEntryType.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(option.label())) },
+                    onClick = { open = false; onSelect(option) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipeFields(
+    state: EditorState,
+    imageUrl: (RecipeSummary) -> String?,
+    onChange: ((EditorState) -> EditorState) -> Unit,
+    onSearch: (String) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.scale), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        IconButton(
+            onClick = { onChange { it.copy(scale = (it.scale - 0.5).coerceAtLeast(0.5)) } },
+            enabled = state.scale > 0.5,
+        ) { Icon(Icons.Outlined.Remove, stringResource(R.string.servings_less)) }
+        Text("${formatNumber(state.scale)}×", style = MaterialTheme.typography.titleMedium)
+        IconButton(onClick = { onChange { it.copy(scale = it.scale + 0.5) } }) {
+            Icon(Icons.Outlined.Add, stringResource(R.string.servings_more))
+        }
+    }
+
+    OutlinedTextField(
+        value = state.query,
+        onValueChange = onSearch,
+        label = { Text(stringResource(R.string.search_recipe)) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
+
+    // The selected recipe stays on top even when the search no longer finds it.
+    val results = listOfNotNull(state.recipe) + state.results.filter { it.id != state.recipe?.id }
+    LazyColumn(Modifier.heightIn(max = 320.dp)) {
+        items(results, key = { it.id }) { recipe ->
+            val selected = recipe.id == state.recipe?.id
+            ListItem(
+                headlineContent = { Text(recipe.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                supportingContent = recipe.description?.takeIf { it.isNotBlank() }?.let {
+                    { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                },
+                leadingContent = {
+                    RecipeImage(imageUrl(recipe), Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)), iconSize = 24.dp)
+                },
+                trailingContent = if (selected) {
+                    { Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }
+                } else null,
+                modifier = Modifier.clickable { onChange { it.copy(recipe = recipe) } },
+            )
+        }
+    }
+}
+
+// Material date pickers work in UTC milliseconds.
+private const val DAY_MILLIS = 86_400_000L
+
+internal fun LocalDate.toEpochMillis(): Long = toEpochDays() * DAY_MILLIS
+
+internal fun Long.toLocalDate(): LocalDate = LocalDate.fromEpochDays(this / DAY_MILLIS)

@@ -1,4 +1,94 @@
 <resources>
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Annulla</string>
+    <string name="create">Crea</string>
+    <string name="save">Salva</string>
+    <string name="refresh">Aggiorna</string>
+    <string name="more_options">Altre opzioni</string>
+    <string name="logout">Disconnetti</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Collegati a Mealie</string>
+    <string name="setup_intro">Inserisci l\'indirizzo del tuo server Mealie e un token API. Il token si crea in Mealie dal tuo profilo, alla voce "Token API". Serve Mealie v3 o successivo.</string>
+    <string name="server_url">Indirizzo del server</string>
+    <string name="api_token">Token API</string>
+    <string name="api_token_hint">Salvato cifrato su questo dispositivo</string>
+    <string name="connect">Collegati</string>
+    <string name="insecure_title">Connessione non cifrata</string>
+    <string name="insecure_text">Questo indirizzo usa http://: il token API e i tuoi dati viaggiano in chiaro e chiunque sulla stessa rete potrebbe leggerli. Di solito va bene solo su una rete di casa fidata o tramite VPN.</string>
+    <string name="insecure_accept">Collegati comunque</string>
+
+    <!-- Errors -->
+    <string name="error_unsupported_server">Questa versione di Mealie non è supportata: serve la v3 o successiva</string>
+    <string name="error_unauthorized">Il token API non è valido o è scaduto</string>
+    <string name="error_not_found">Non trovato</string>
+    <string name="error_server">Il server ha risposto con un errore</string>
+    <string name="error_unknown_host">Server non trovato: controlla l\'indirizzo e, se la usi, la VPN</string>
+    <string name="error_ssl">Il certificato del server non è attendibile. Il supporto ai certificati self-signed arriverà presto</string>
+    <string name="error_timeout">Il server non risponde: controlla l\'indirizzo e, se la usi, la VPN</string>
+    <string name="error_network">Errore di rete</string>
+    <string name="error_unexpected">Errore imprevisto</string>
+
+    <!-- Meal planner -->
     <string name="meal_plan_title">Piano pasti</string>
-    <string name="meal_plan_placeholder">Qui comparirà il tuo piano pasti di Mealie.</string>
+    <string name="previous_period">Periodo precedente</string>
+    <string name="next_period">Periodo successivo</string>
+    <string name="weeks">Settimane</string>
+    <string name="days">Giorni</string>
+    <plurals name="week_meals_hidden">
+        <item quantity="one">%d pasto pianificato per tutta la settimana è nascosto</item>
+        <item quantity="other">%d pasti pianificati per tutta la settimana sono nascosti</item>
+    </plurals>
+    <string name="today">Oggi</string>
+    <string name="whole_week">Tutta la settimana</string>
+    <string name="no_meals">Nessun pasto pianificato</string>
+    <string name="edit_plan">Modifica il piano</string>
+    <string name="done_editing">Fine modifica</string>
+    <string name="new_meal">Nuovo pasto</string>
+    <string name="edit_meal">Modifica pasto</string>
+    <string name="remove_from_plan">Rimuovi dal piano</string>
+    <string name="replace_random">Sostituisci con una ricetta casuale</string>
+    <string name="move_up">Sposta su</string>
+    <string name="move_down">Sposta giù</string>
+    <string name="random_dinner">Cena casuale</string>
+    <string name="random_side">Contorno casuale</string>
+    <string name="random_meal">Pasto casuale</string>
+    <string name="add_day_to_list">Aggiungi il giorno alla lista della spesa</string>
+    <string name="add_week_to_list">Aggiungi la settimana alla lista della spesa</string>
+    <string name="add_all_to_list">Aggiungi tutto alla lista della spesa</string>
+    <string name="cooked_today">Lo cucino oggi</string>
+    <string name="cooked_today_done">Segnata come cucinata oggi</string>
+    <plurals name="servings">
+        <item quantity="one">%s porzione</item>
+        <item quantity="other">%s porzioni</item>
+    </plurals>
+    <string name="servings_less">Meno porzioni</string>
+    <string name="servings_more">Più porzioni</string>
+
+    <!-- Meal editor -->
+    <string name="recipe">Ricetta</string>
+    <string name="note">Nota</string>
+    <string name="day">Giorno</string>
+    <string name="add_day">Aggiungi giorno</string>
+    <string name="remove_day">Rimuovi giorno</string>
+    <string name="meal_type">Pasto</string>
+    <string name="scale">Scala della ricetta</string>
+    <string name="search_recipe">Cerca ricette</string>
+    <string name="note_title">Titolo</string>
+    <string name="note_text">Nota</string>
+    <string name="type_breakfast">Colazione</string>
+    <string name="type_lunch">Pranzo</string>
+    <string name="type_dinner">Cena</string>
+    <string name="type_side">Contorno</string>
+    <string name="type_snack">Spuntino</string>
+    <string name="type_drink">Bevanda</string>
+    <string name="type_dessert">Dolce</string>
+
+    <!-- Shopping list -->
+    <string name="choose_shopping_list">Aggiungi alla lista della spesa</string>
+    <string name="no_shopping_lists">Non ci sono ancora liste della spesa. Creane una in Mealie.</string>
+    <string name="untitled_list">Lista senza nome</string>
+    <string name="shopping_added">Ingredienti aggiunti</string>
+    <string name="shopping_no_recipes">Non ci sono ricette da aggiungere</string>
 </resources>

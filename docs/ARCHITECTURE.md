@@ -54,6 +54,24 @@ interfaces.
 - HTTP errors become `MealieApiException` (with `MealieUnauthorizedException`
   and `MealieNotFoundException`), carrying Mealie's own error detail.
 
+## Phone UI
+
+Screens are split so most of the UI can move to Compose Multiplatform if an
+iOS app is ever made:
+
+- A ViewModel holds one immutable state object and exposes plain functions.
+- A screen composable only wires the ViewModel to a **stateless** content
+  composable (`MealPlannerContent`, `SetupContent`) that takes state and
+  action interfaces. Previews and screenshot tests use the content directly.
+- Layout logic with no UI (`PlanLayout.kt`, `EntryEditor.kt`) is pure Kotlin
+  and unit tested.
+- Libraries are KMP-ready: Material 3, lifecycle ViewModel, Coil 3,
+  kotlinx-datetime. The Android-only pieces are kept small: date formatting
+  (`DateText.kt`), the Keystore token cipher and DataStore.
+- Screenshot tests run on the JVM with Robolectric and Roborazzi:
+  `./gradlew :mobile:testDebugUnitTest -Proborazzi.record` writes PNGs to
+  `mobile/build/outputs/roborazzi/`.
+
 ## How the watch reaches Mealie
 
 ### The problem

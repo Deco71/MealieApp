@@ -3,7 +3,12 @@
 
     <!-- Needed to talk to the Mealie server -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17+ (targetSdk 37): needed to reach servers on the local network or a VPN.
+         Without it connections are dropped silently and end in a timeout. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
+    <!-- Cleartext is allowed because self-hosted servers behind a VPN often have no TLS:
+         the app itself asks the user to confirm http:// addresses (see SetupViewModel). -->
     <application
         android:name=".MealieApplication"
         android:allowBackup="false"
@@ -11,7 +16,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MealieApp">
+        android:theme="@style/Theme.MealieApp"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"

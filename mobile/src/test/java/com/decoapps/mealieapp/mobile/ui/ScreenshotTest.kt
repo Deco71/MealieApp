@@ -1,0 +1,106 @@
+package com.decoapps.mealieapp.mobile.ui
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import com.decoapps.mealieapp.mobile.theme.AppTheme
+import com.decoapps.mealieapp.mobile.ui.mealplan.DayActions
+import com.decoapps.mealieapp.mobile.ui.mealplan.MealActions
+import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerContent
+import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerState
+import com.decoapps.mealieapp.mobile.ui.mealplan.ShoppingTarget
+import com.decoapps.mealieapp.mobile.ui.mealplan.buildPlanLayout
+import com.decoapps.mealieapp.mobile.ui.setup.SetupContent
+import com.decoapps.mealieapp.mobile.ui.setup.SetupState
+import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
+import com.decoapps.mealieapp.shared.api.model.PlanEntryType
+import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.datetime.LocalDate
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Renders screens with sample data, to look at the UI without a device.
+ * Run with: ./gradlew :mobile:testDebugUnitTest -Proborazzi.record
+ * Images go to mobile/build/outputs/roborazzi.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
+class ScreenshotTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val today = LocalDate(2026, 12, 21)
+    private val end = LocalDate(2026, 12, 27)
+
+    private fun recipe(id: String, name: String, description: String, servings: Double) =
+        RecipeSummary(id = id, name = name, slug = id, description = description, recipeServings = servings)
+
+    private val entries = listOf(
+        MealPlanEntry(
+            1, today, entryType = PlanEntryType.BREAKFAST,
+            recipe = recipe("r1", "Pancake allo sciroppo d'acero", "Soffici e dorati, pronti in 20 minuti.", 4.0),
+        ),
+        MealPlanEntry(
+            2, today, entryType = PlanEntryType.DINNER, recipeScale = 1.5,
+            recipe = recipe("r2", "Lasagne alla bolognese", "La ricetta della domenica, con ragù cotto a lungo e besciamella.", 6.0),
+        ),
+        MealPlanEntry(3, today, entryType = PlanEntryType.SIDE, title = "Insalata dell'orto", text = "Con quello che c'è in frigo"),
+        MealPlanEntry(
+            4, LocalDate(2026, 12, 22), entryType = PlanEntryType.LUNCH,
+            recipe = recipe("r3", "Risotto ai funghi porcini", "Cremoso, con porcini secchi e brodo vegetale.", 4.0),
+        ),
+        MealPlanEntry(
+            5, today, endDate = end, entryType = PlanEntryType.SNACK,
+            recipe = recipe("r4", "Biscotti con gocce di cioccolato", "Per la merenda di tutta la settimana.", 24.0),
+        ),
+    )
+
+    private val actions = object : MealActions, DayActions {
+        override fun edit(entry: MealPlanEntry) = Unit
+        override fun delete(entry: MealPlanEntry) = Unit
+        override fun changeServings(entry: MealPlanEntry, up: Boolean) = Unit
+        override fun cookedToday(entry: MealPlanEntry) = Unit
+        override fun replaceWithRandom(entry: MealPlanEntry) = Unit
+        override fun move(entry: MealPlanEntry, up: Boolean) = Unit
+        override fun canMove(entry: MealPlanEntry, up: Boolean) = false
+        override fun add(date: LocalDate, wholeWeek: Boolean) = Unit
+        override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = Unit
+        override fun toShoppingList(target: ShoppingTarget) = Unit
+        override fun imageUrl(recipe: RecipeSummary): String? = null
+    }
+
+    private fun planner(editMode: Boolean) = MealPlannerState(
+        start = today, end = end, today = today, editMode = editMode,
+        entries = entries, layout = buildPlanLayout(entries, today, end),
+    )
+
+    private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+        compose.setContent { AppTheme(darkTheme = dark, dynamicColor = false) { content() } }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    @Composable
+    private fun Planner(editMode: Boolean) = MealPlannerContent(
+        state = planner(editMode), actions = actions, snackbar = SnackbarHostState(),
+        onShiftRange = {}, onSetRange = { _, _ -> }, onShowWeeks = {}, onToggleEdit = {}, onRefresh = {}, onLogout = {},
+    )
+
+    @Test fun plannerView() = shot("planner-view") { Planner(editMode = false) }
+
+    @Test fun plannerViewDark() = shot("planner-view-dark", dark = true) { Planner(editMode = false) }
+
+    @Test fun plannerEdit() = shot("planner-edit") { Planner(editMode = true) }
+
+    @Test fun setup() = shot("setup") {
+        SetupContent(SetupState(url = "mealie.casa.lan"), canConnect = true, {}, {}, {})
+    }
+}

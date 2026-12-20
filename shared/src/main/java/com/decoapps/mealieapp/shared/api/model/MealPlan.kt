@@ -35,6 +35,8 @@ data class MealPlanEntry(
 @Serializable
 data class MealPlanEntryCreate(
     val date: LocalDate,
+    /** Only for whole-week entries: must be [date] + 6 days. */
+    val endDate: LocalDate? = null,
     val entryType: PlanEntryType = PlanEntryType.DINNER,
     val title: String = "",
     val text: String = "",
@@ -45,3 +47,19 @@ data class MealPlanEntryCreate(
         require(recipeId != null || title.isNotBlank()) { "A recipe or a title is required" }
     }
 }
+
+/** Body of POST /api/households/mealplans/random: Mealie picks a recipe following the household's rules. */
+@Serializable
+data class RandomMealPlanEntryCreate(
+    val date: LocalDate,
+    val endDate: LocalDate? = null,
+    val entryType: PlanEntryType = PlanEntryType.DINNER,
+)
+
+/** One day (or week, with [endDate]) of PUT /api/households/mealplans/reorder: entries in their new order. */
+@Serializable
+data class MealPlanReorderDay(
+    val date: LocalDate,
+    val endDate: LocalDate? = null,
+    val entryIds: List<Int>,
+)

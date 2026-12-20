@@ -2,7 +2,9 @@ package com.decoapps.mealieapp.shared.api
 
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntryCreate
+import com.decoapps.mealieapp.shared.api.model.MealPlanReorderDay
 import com.decoapps.mealieapp.shared.api.model.Page
+import com.decoapps.mealieapp.shared.api.model.RandomMealPlanEntryCreate
 import io.ktor.client.call.body
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpMethod
@@ -45,6 +47,18 @@ class MealPlansApi internal constructor(private val client: MealieClient) {
 
     suspend fun create(entry: MealPlanEntryCreate): MealPlanEntry =
         client.callWithBody(HttpMethod.Post, BASE, entry).body()
+
+    /**
+     * Adds a random recipe, chosen by Mealie with the household's meal plan rules.
+     * Throws [MealieNotFoundException] when no recipe matches the rules.
+     */
+    suspend fun random(entry: RandomMealPlanEntryCreate): MealPlanEntry =
+        client.callWithBody(HttpMethod.Post, "$BASE/random", entry).body()
+
+    /** Sets the order of entries within each given day; an entry listed under another day moves there. */
+    suspend fun reorder(days: List<MealPlanReorderDay>) {
+        client.callWithBody(HttpMethod.Put, "$BASE/reorder", days)
+    }
 
     /** Changes an entry; [transform] edits Mealie's raw JSON, keeping the fields it does not touch. */
     suspend fun update(id: Int, transform: (JsonObject) -> JsonObject): MealPlanEntry =

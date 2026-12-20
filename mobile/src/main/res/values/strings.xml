@@ -1,5 +1,96 @@
 <resources>
     <string name="app_name">MealieApp</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="create">Create</string>
+    <string name="save">Save</string>
+    <string name="refresh">Refresh</string>
+    <string name="more_options">More options</string>
+    <string name="logout">Disconnect</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Connect to Mealie</string>
+    <string name="setup_intro">Enter your Mealie server address and an API token. Create a token in Mealie under your profile, then "API Tokens". Mealie v3 or later is required.</string>
+    <string name="server_url">Server address</string>
+    <string name="api_token">API token</string>
+    <string name="api_token_hint">Stored encrypted on this device</string>
+    <string name="connect">Connect</string>
+    <string name="insecure_title">Unencrypted connection</string>
+    <string name="insecure_text">This address uses http://: your API token and your data travel unencrypted. Anyone on the same network could read them. This is usually fine only on a trusted home network or VPN.</string>
+    <string name="insecure_accept">Connect anyway</string>
+
+    <!-- Errors -->
+    <string name="error_unsupported_server">This Mealie version is not supported: v3 or later is required</string>
+    <string name="error_unauthorized">The API token is not valid or has expired</string>
+    <string name="error_not_found">Not found</string>
+    <string name="error_server">The server returned an error</string>
+    <string name="error_unknown_host">Server not found: check the address, and the VPN if you use one</string>
+    <string name="error_ssl">The server\'s certificate is not trusted. Self-signed certificates will be supported soon</string>
+    <string name="error_timeout">The server does not answer: check the address, and the VPN if you use one</string>
+    <string name="error_network">Network error</string>
+    <string name="error_unexpected">Unexpected error</string>
+
+    <!-- Meal planner -->
     <string name="meal_plan_title">Meal plan</string>
-    <string name="meal_plan_placeholder">Your Mealie meal plan will appear here.</string>
+    <string name="previous_period">Previous period</string>
+    <string name="next_period">Next period</string>
+    <string name="weeks">Weeks</string>
+    <string name="days">Days</string>
+    <plurals name="week_meals_hidden">
+        <item quantity="one">%d meal planned for the whole week is hidden</item>
+        <item quantity="other">%d meals planned for the whole week are hidden</item>
+    </plurals>
+    <string name="today">Today</string>
+    <string name="whole_week">Whole week</string>
+    <string name="no_meals">No meals planned</string>
+    <string name="edit_plan">Edit plan</string>
+    <string name="done_editing">Done editing</string>
+    <string name="new_meal">New meal</string>
+    <string name="edit_meal">Edit meal</string>
+    <string name="remove_from_plan">Remove from plan</string>
+    <string name="replace_random">Replace with a random recipe</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="random_dinner">Random dinner</string>
+    <string name="random_side">Random side</string>
+    <string name="random_meal">Random meal</string>
+    <string name="add_day_to_list">Add day to shopping list</string>
+    <string name="add_week_to_list">Add week to shopping list</string>
+    <string name="add_all_to_list">Add all to shopping list</string>
+    <string name="cooked_today">Cooking it today</string>
+    <string name="cooked_today_done">Marked as cooked today</string>
+    <plurals name="servings">
+        <item quantity="one">%s serving</item>
+        <item quantity="other">%s servings</item>
+    </plurals>
+    <string name="servings_less">Fewer servings</string>
+    <string name="servings_more">More servings</string>
+
+    <!-- Meal editor -->
+    <string name="recipe">Recipe</string>
+    <string name="note">Note</string>
+    <string name="day">Day</string>
+    <string name="add_day">Add day</string>
+    <string name="remove_day">Remove day</string>
+    <string name="meal_type">Meal</string>
+    <string name="scale">Recipe scale</string>
+    <string name="search_recipe">Search recipes</string>
+    <string name="note_title">Title</string>
+    <string name="note_text">Note</string>
+    <string name="type_breakfast">Breakfast</string>
+    <string name="type_lunch">Lunch</string>
+    <string name="type_dinner">Dinner</string>
+    <string name="type_side">Side</string>
+    <string name="type_snack">Snack</string>
+    <string name="type_drink">Drink</string>
+    <string name="type_dessert">Dessert</string>
+
+    <!-- Shopping list -->
+    <string name="choose_shopping_list">Add to shopping list</string>
+    <string name="no_shopping_lists">There are no shopping lists yet. Create one in Mealie.</string>
+    <string name="untitled_list">Untitled list</string>
+    <string name="shopping_added">Ingredients added</string>
+    <string name="shopping_no_recipes">There are no recipes to add</string>
 </resources>

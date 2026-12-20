@@ -25,6 +25,10 @@ class ShoppingListsApi internal constructor(private val client: MealieClient) {
     /** A list with all its items. */
     suspend fun get(listId: String): ShoppingList = client.call(HttpMethod.Get, "$LISTS/$listId").body()
 
+    /** Adds the ingredients of [recipes] to a list, each scaled by its quantity (1.0 = as written). */
+    suspend fun addRecipes(listId: String, recipes: List<RecipeToAdd>): ShoppingList =
+        client.callWithBody(HttpMethod.Post, "$LISTS/$listId/recipe", recipes).body()
+
     /** Adds a free-text item and returns it. */
     suspend fun addItem(item: ShoppingListItemCreate): ShoppingListItem =
         client.callWithBody(HttpMethod.Post, ITEMS, item).body<ItemsChange>().createdItems.first()
@@ -43,6 +47,10 @@ class ShoppingListsApi internal constructor(private val client: MealieClient) {
     suspend fun deleteItem(itemId: String) {
         client.call(HttpMethod.Delete, "$ITEMS/$itemId")
     }
+
+    /** ShoppingListAddRecipeParamsBulk. */
+    @Serializable
+    data class RecipeToAdd(val recipeId: String, val recipeIncrementQuantity: Double = 1.0)
 
     /** ShoppingListItemsCollectionOut. */
     @Serializable

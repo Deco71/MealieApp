@@ -10,6 +10,8 @@ import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 class RecipesApi internal constructor(private val client: MealieClient) {
 
@@ -48,6 +50,14 @@ class RecipesApi internal constructor(private val client: MealieClient) {
      */
     suspend fun patch(slug: String, fields: JsonObject): Recipe =
         client.callWithBody(HttpMethod.Patch, path(slug), fields).body()
+
+    /** "Cooking it today": records that the recipe was made at [at]. */
+    suspend fun markMade(slug: String, at: Instant = Clock.System.now()): Recipe =
+        client.callWithBody(
+            HttpMethod.Patch,
+            "${path(slug)}/last-made",
+            buildJsonObject { put("timestamp", at.toString()) },
+        ).body()
 
     suspend fun delete(slug: String) {
         client.call(HttpMethod.Delete, path(slug))
