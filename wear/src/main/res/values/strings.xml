@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">MealieApp</string>
+    <string name="no_meal_plan">No meals planned. Open the phone app to sync.</string>
+</resources>

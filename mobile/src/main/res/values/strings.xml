@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">MealieApp</string>
+    <string name="meal_plan_title">Meal plan</string>
+    <string name="meal_plan_placeholder">Your Mealie meal plan will appear here.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Window theme only: the UI theme lives in Compose (theme/Theme.kt). -->
+    <style name="Theme.MealieApp" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
