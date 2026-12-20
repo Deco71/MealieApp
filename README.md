@@ -22,3 +22,5 @@ shared/   # Common code: data models, Data Layer paths, color palette
 
 The watch never contacts the Mealie server: the phone pushes recipes, the
 meal plan and shopping lists over the Wearable Data Layer API, so the API token stays on the phone.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions.
