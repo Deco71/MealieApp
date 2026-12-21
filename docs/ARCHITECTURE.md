@@ -88,20 +88,32 @@ example home Wi-Fi), or when the server is exposed publicly.
 
 ### Transports
 
-All watch requests go through one interface, `MealieTransport`, with two
-implementations. The API client, cache and UI above it are the same whichever
-one is used.
+The watch uses the same `MealieClient` as the phone; only its Ktor engine
+changes. Coil loads recipe images through the same engine, so photos also
+come through the phone. The API client, logic and UI above the engine are the
+same whichever route is used.
 
-- **`RelayTransport`** (phone relay): the watch sends the request to the phone
-  over the Wearable Data Layer (`MessageClient.sendRequest`). On the phone,
-  `RelayService`, a `WearableListenerService` started on demand by Google Play
-  Services, calls Mealie with the phone's own URL, token and network (VPN
-  included) and returns the raw answer. The phone app does not need to be
-  running.
-  The relay is not an open proxy: it only forwards requests to Mealie's
-  `/api/` on the configured server, and only the operations the watch needs.
-- **`DirectTransport`**: the watch calls Mealie itself with Ktor, on whatever
-  network it has (Wi-Fi, LTE, or Bluetooth through the phone).
+- **Phone relay** (`shared/.../relay/`): `RelayEngine` is a Ktor engine that
+  sends each request's path and query to the phone over the Wearable Data
+  Layer (`MessageClient.sendRequest`, path `/mealie/relay/v1`); the watch's
+  `PhoneRelay` finds the phone by the `mealie_relay_v1` capability. On the
+  phone, `WatchRelayService`, a `WearableListenerService` started on demand by
+  Google Play Services, calls Mealie with the phone's own URL, encrypted token
+  and network (VPN included) and returns the raw answer. The phone app does
+  not need to be running.
+  - The answer is binary (`RelayProtocol`): status, content type and body,
+    gzip-compressed unless it is an image, and kept under 90 KB (Data Layer
+    messages are limited to about 100 KB). The watch asks for the small image
+    size.
+  - The relay is not an open proxy: it only forwards GET requests to Mealie's
+    `/api/` on the configured server. The watch app is read-only, so its
+    engine refuses anything else before sending it.
+  - Failures have a reason the watch can show: no phone, phone app missing,
+    not signed in, local network permission (Android 17), server unreachable,
+    timeout, answer too large, version mismatch.
+- **Direct** (not built yet, for hybrid mode): the watch calls Mealie itself
+  with an OkHttp engine, on whatever network it has (Wi-Fi, LTE, or Bluetooth
+  through the phone).
 
 ### Policy
 

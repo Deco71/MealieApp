@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import com.decoapps.mealieapp.shared.plan.Servings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

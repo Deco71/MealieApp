@@ -1,3 +1,30 @@
 <resources>
-    <string name="no_meal_plan">Nessun pasto pianificato. Apri l\'app sul telefono per sincronizzare.</string>
+    <string name="meal_plan">Piano pasti</string>
+    <string name="refresh">Aggiorna</string>
+    <string name="this_week">Questa settimana</string>
+    <string name="week_of">Settimana del %1$s</string>
+    <string name="today_on">Oggi · %1$s</string>
+    <string name="tomorrow_on">Domani · %1$s</string>
+    <string name="nothing_planned">Niente in programma</string>
+    <string name="nothing_this_week">Nessun pasto nei prossimi 7 giorni</string>
+
+    <string name="type_breakfast">Colazione</string>
+    <string name="type_lunch">Pranzo</string>
+    <string name="type_dinner">Cena</string>
+    <string name="type_side">Contorno</string>
+    <string name="type_snack">Spuntino</string>
+    <string name="type_drink">Bevanda</string>
+    <string name="type_dessert">Dolce</string>
+
+    <string name="error_no_phone">Telefono non connesso</string>
+    <string name="error_phone_app_missing">Installa Mealie sul telefono</string>
+    <string name="error_not_signed_in">Collegati a Mealie dall\'app sul telefono</string>
+    <string name="error_local_network">Apri Mealie sul telefono e consenti l\'accesso alla rete locale</string>
+    <string name="error_server_unreachable">Il telefono non raggiunge il server Mealie</string>
+    <string name="error_timeout">Il telefono non ha risposto</string>
+    <string name="error_too_large">Troppi dati per l\'orologio</string>
+    <string name="error_version">Aggiorna Mealie su telefono e orologio</string>
+    <string name="error_token">Token API rifiutato. Ricollegati dall\'app sul telefono</string>
+    <string name="error_server">Mealie ha restituito un errore</string>
+    <string name="error_unknown">Qualcosa è andato storto</string>
 </resources>

@@ -1,5 +1,9 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import com.decoapps.mealieapp.shared.plan.PlanLayout
+import com.decoapps.mealieapp.shared.plan.Servings
+import com.decoapps.mealieapp.shared.plan.buildPlanLayout
+import com.decoapps.mealieapp.shared.plan.reorderedBucket
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.decoapps.mealieapp.mobile.R

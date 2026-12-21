@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui
 
+import com.decoapps.mealieapp.shared.plan.buildPlanLayout
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -10,7 +11,6 @@ import com.decoapps.mealieapp.mobile.ui.mealplan.MealActions
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerContent
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerState
 import com.decoapps.mealieapp.mobile.ui.mealplan.ShoppingTarget
-import com.decoapps.mealieapp.mobile.ui.mealplan.buildPlanLayout
 import com.decoapps.mealieapp.mobile.ui.setup.SetupContent
 import com.decoapps.mealieapp.mobile.ui.setup.SetupState
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry

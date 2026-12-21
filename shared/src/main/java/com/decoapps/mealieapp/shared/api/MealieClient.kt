@@ -13,6 +13,7 @@ import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
@@ -98,6 +99,22 @@ class MealieClient(
         val current = call(HttpMethod.Get, path).body<JsonObject>()
         return callWithBody(HttpMethod.Put, path, transform(current))
     }
+
+    /**
+     * GET [path] (relative to the server, with query) and return the answer as is,
+     * errors included. Used by the phone to relay the watch's requests.
+     */
+    suspend fun getRaw(path: String): RawResponse {
+        val response = http.request {
+            method = HttpMethod.Get
+            url(path.removePrefix("/"))
+            tokenProvider()?.let { bearerAuth(it) }
+        }
+        return RawResponse(response.status.value, response.contentType()?.toString(), response.readRawBytes())
+    }
+
+    /** An answer of [getRaw]. */
+    class RawResponse(val status: Int, val contentType: String?, val body: ByteArray)
 
     override fun close() = http.close()
 

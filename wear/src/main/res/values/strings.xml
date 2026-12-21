@@ -1,4 +1,32 @@
 <resources>
     <string name="app_name">MealieApp</string>
-    <string name="no_meal_plan">No meals planned. Open the phone app to sync.</string>
+    <string name="meal_plan">Meal plan</string>
+    <string name="refresh">Refresh</string>
+    <string name="this_week">This week</string>
+    <string name="week_of">Week of %1$s</string>
+    <string name="today_on">Today · %1$s</string>
+    <string name="tomorrow_on">Tomorrow · %1$s</string>
+    <string name="plain" translatable="false">%1$s</string>
+    <string name="nothing_planned">Nothing planned</string>
+    <string name="nothing_this_week">No meals planned for the next 7 days</string>
+
+    <string name="type_breakfast">Breakfast</string>
+    <string name="type_lunch">Lunch</string>
+    <string name="type_dinner">Dinner</string>
+    <string name="type_side">Side</string>
+    <string name="type_snack">Snack</string>
+    <string name="type_drink">Drink</string>
+    <string name="type_dessert">Dessert</string>
+
+    <string name="error_no_phone">Phone not connected</string>
+    <string name="error_phone_app_missing">Install Mealie on your phone</string>
+    <string name="error_not_signed_in">Connect to Mealie in the phone app</string>
+    <string name="error_local_network">Open Mealie on your phone and allow local network access</string>
+    <string name="error_server_unreachable">Your phone can\'t reach the Mealie server</string>
+    <string name="error_timeout">Your phone didn\'t answer</string>
+    <string name="error_too_large">Too much data for the watch</string>
+    <string name="error_version">Update Mealie on your phone and watch</string>
+    <string name="error_token">The API token was rejected. Connect again in the phone app</string>
+    <string name="error_server">Mealie returned an error</string>
+    <string name="error_unknown">Something went wrong</string>
 </resources>

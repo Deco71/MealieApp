@@ -1,4 +1,4 @@
-package com.decoapps.mealieapp.mobile.ui.mealplan
+package com.decoapps.mealieapp.shared.plan
 
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType

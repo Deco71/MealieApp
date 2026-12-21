@@ -44,12 +44,27 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // Robolectric downloads android-all from Maven Central (not its default mirror).
+                it.systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
+                // Screenshots are written only when asked: ./gradlew :wear:testDebugUnitTest -Proborazzi.record
+                if (project.hasProperty("roborazzi.record")) it.systemProperty("roborazzi.test.record", "true")
+            }
+        }
+    }
 }
 
 dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.compose.ui)
     implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
+    // Recipe images, loaded through the phone relay (Ktor engine)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.ktor3)
     implementation(libs.datastore.preferences)
 
     val composeBom = platform(libs.compose.bom)
@@ -72,14 +87,23 @@ dependencies {
     // View model and lifecycle dependencies
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
 
     // Compose Navigation for Wear OS (NOT the mobile version)
     implementation(libs.androidx.compose.navigation)
 
     // Testing
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    // Screenshot tests: Compose rendered on the JVM, no device needed.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(composeBom)
+    testImplementation(libs.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit.v113)
     androidTestImplementation(libs.androidx.espresso.core.v340)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.ui.test.manifest)
 }

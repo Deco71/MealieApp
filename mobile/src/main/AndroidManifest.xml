@@ -28,6 +28,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Watch -> phone relay: started by Google Play Services when the watch
+             asks for data, even if the app is closed. -->
+        <service
+            android:name=".relay.WatchRelayService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/mealie/relay/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
     </application>
 
 </manifest>

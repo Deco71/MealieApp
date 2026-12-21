@@ -1,4 +1,4 @@
-package com.decoapps.mealieapp.mobile.ui.mealplan
+package com.decoapps.mealieapp.shared.plan
 
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
@@ -8,7 +8,7 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlin.math.round
 
-// Pure Kotlin (no Android): how the planner groups entries. Reusable on iOS as is.
+// Pure Kotlin (no Android): how the planner groups entries. Used by phone and watch, reusable on iOS.
 
 /** Entries of one meal type, in Mealie's order. */
 data class MealSection(val type: PlanEntryType, val entries: List<MealPlanEntry>)
