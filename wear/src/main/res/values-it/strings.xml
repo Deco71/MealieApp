@@ -24,6 +24,7 @@
     <string name="error_timeout">Il telefono non ha risposto</string>
     <string name="error_too_large">Troppi dati per l\'orologio</string>
     <string name="error_version">Aggiorna Mealie su telefono e orologio</string>
+    <string name="error_certificate_changed">Il certificato del server è cambiato. Controllalo dall\'app sul telefono</string>
     <string name="error_token">Token API rifiutato. Ricollegati dall\'app sul telefono</string>
     <string name="error_server">Mealie ha restituito un errore</string>
     <string name="error_unknown">Qualcosa è andato storto</string>

@@ -7,8 +7,9 @@
          Without it connections are dropped silently and end in a timeout. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
-    <!-- Cleartext is allowed because self-hosted servers behind a VPN often have no TLS:
-         the app itself asks the user to confirm http:// addresses (see SetupViewModel). -->
+    <!-- Network security config: cleartext is allowed because self-hosted servers behind a
+         VPN often have no TLS (the app asks the user to confirm http:// addresses, see
+         SetupViewModel), and user-installed CAs are trusted. -->
     <application
         android:name=".MealieApplication"
         android:allowBackup="false"
@@ -17,7 +18,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MealieApp"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network_security_config">
 
         <activity
             android:name=".MainActivity"

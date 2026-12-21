@@ -6,6 +6,7 @@ import com.decoapps.mealieapp.shared.api.MealieApiException
 import com.decoapps.mealieapp.shared.api.MealieNotFoundException
 import com.decoapps.mealieapp.shared.api.MealieUnauthorizedException
 import com.decoapps.mealieapp.shared.api.UnsupportedServerException
+import com.decoapps.mealieapp.shared.api.tls.pinMismatch
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import java.io.IOException
 import java.net.UnknownHostException
@@ -14,7 +15,7 @@ import javax.net.ssl.SSLException
 /** A message for the user (error or info): a string resource and, optionally, a detail such as the server's own text. */
 data class UiMessage(@StringRes val message: Int, val detail: String? = null)
 
-fun Throwable.toUiMessage(): UiMessage = when (this) {
+fun Throwable.toUiMessage(): UiMessage = pinMismatch()?.let { UiMessage(R.string.error_certificate_changed, it.actual) } ?: when (this) {
     is UnsupportedServerException -> UiMessage(R.string.error_unsupported_server, version)
     is MealieUnauthorizedException -> UiMessage(R.string.error_unauthorized)
     is MealieNotFoundException -> UiMessage(R.string.error_not_found, message)

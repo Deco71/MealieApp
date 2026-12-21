@@ -2,6 +2,7 @@ package com.decoapps.mealieapp.mobile.data
 
 import android.content.Context
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.api.tls.mealieEngine
 
 /** Hand-made dependency container: one per process, created by MealieApplication. */
 class AppContainer(context: Context) {
@@ -14,6 +15,7 @@ class AppContainer(context: Context) {
     @Synchronized
     fun client(session: Session): MealieClient {
         cached?.let { (s, client) -> if (s == session) return client else client.close() }
-        return MealieClient(session.serverUrl, { session.token }).also { cached = session to it }
+        return MealieClient(session.serverUrl, { session.token }, mealieEngine(session.certificateSha256))
+            .also { cached = session to it }
     }
 }

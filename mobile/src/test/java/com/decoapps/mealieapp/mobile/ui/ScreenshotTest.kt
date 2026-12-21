@@ -11,12 +11,16 @@ import com.decoapps.mealieapp.mobile.ui.mealplan.MealActions
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerContent
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerState
 import com.decoapps.mealieapp.mobile.ui.mealplan.ShoppingTarget
+import com.decoapps.mealieapp.mobile.ui.setup.CertificateDialog
 import com.decoapps.mealieapp.mobile.ui.setup.SetupContent
 import com.decoapps.mealieapp.mobile.ui.setup.SetupState
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import com.decoapps.mealieapp.shared.api.tls.CertificateInfo
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
@@ -99,6 +103,24 @@ class ScreenshotTest {
     @Test fun plannerViewDark() = shot("planner-view-dark", dark = true) { Planner(editMode = false) }
 
     @Test fun plannerEdit() = shot("planner-edit") { Planner(editMode = true) }
+
+    @Test fun certificate() {
+        val certificate = CertificateInfo(
+            sha256 = (1..32).joinToString(":") { "%02X".format(it * 7) },
+            subject = "CN=mealie.casa.lan,O=Casa",
+            issuer = "CN=mealie.casa.lan,O=Casa",
+            validFrom = Instant.parse("2026-01-10T00:00:00Z"),
+            validUntil = Instant.parse("2036-01-08T00:00:00Z"),
+        )
+        compose.setContent {
+            AppTheme {
+                SetupContent(SetupState(url = "https://192.168.1.20"), canConnect = true, {}, {}, {})
+                CertificateDialog(certificate, onTrust = {}, onDismiss = {})
+            }
+        }
+        // The dialog is its own window: capture the whole screen.
+        captureScreenRoboImage("build/outputs/roborazzi/setup-certificate.png")
+    }
 
     @Test fun setup() = shot("setup") {
         SetupContent(SetupState(url = "mealie.casa.lan"), canConnect = true, {}, {}, {})

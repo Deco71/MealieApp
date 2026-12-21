@@ -72,6 +72,10 @@ fun SetupScreen(viewModel: SetupViewModel) {
         onConnect = connect,
     )
 
+    state.untrustedCertificate?.let { certificate ->
+        CertificateDialog(certificate, onTrust = viewModel::trustCertificate, onDismiss = viewModel::dismissCertificate)
+    }
+
     if (state.confirmInsecure) {
         AlertDialog(
             onDismissRequest = viewModel::dismissInsecure,

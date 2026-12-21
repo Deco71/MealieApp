@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Self-hosted servers: plain HTTP is allowed (the app warns first), and
+     certificates from CAs the user installed (e.g. a home CA) are trusted.
+     Self-signed certificates go through the app's trust on first use. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

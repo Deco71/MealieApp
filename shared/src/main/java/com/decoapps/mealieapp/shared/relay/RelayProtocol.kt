@@ -115,6 +115,8 @@ enum class RelayError {
     VERSION_MISMATCH,
     /** Anything else. */
     UNKNOWN,
+    /** The server's certificate is not the one the user trusted on the phone. */
+    CERTIFICATE_CHANGED,
 }
 
 class RelayException(val error: RelayError, message: String? = null) : Exception(message ?: error.name)

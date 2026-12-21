@@ -174,11 +174,19 @@ Bluetooth round trip, the call to Mealie). To keep the watch responsive:
 - **Plain HTTP** is allowed, because servers behind a VPN often have no TLS,
   but the user must confirm a clear warning that the token travels
   unencrypted.
-- **Self-signed certificates**: trust on first use (TOFU). The app shows the
-  certificate's SHA-256 fingerprint; if the user accepts, that exact
-  certificate is pinned and accepted from then on. If it changes, the app asks
-  again. Certificates from user-installed CAs are also accepted. The app never
-  accepts *any* certificate.
+- **Self-signed certificates**: trust on first use (TOFU), in
+  `shared/.../api/tls/TrustOnFirstUse.kt`. When Android does not trust the
+  server's certificate (unknown issuer or name mismatch), the setup screen
+  reads it and shows its subject, issuer, validity and SHA-256 fingerprint.
+  If the user trusts it, that fingerprint is saved with the session and the
+  app accepts what Android trusts plus exactly that certificate, also when its
+  name does not match the address (home servers are often reached by IP). Any
+  other certificate is refused: the app shows that the certificate changed,
+  and the user disconnects and connects again to review the new one. The app
+  never accepts *any* certificate. The watch uses the phone's connection, so
+  it inherits the approved certificate.
+- **User-installed CAs** (for example a home CA) are trusted through the
+  network security config, which also allows plain HTTP.
 - **Data Layer**: encrypted between paired devices and limited to apps signed
   with the same key.
 

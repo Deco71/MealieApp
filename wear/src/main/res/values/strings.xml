@@ -26,6 +26,7 @@
     <string name="error_timeout">Your phone didn\'t answer</string>
     <string name="error_too_large">Too much data for the watch</string>
     <string name="error_version">Update Mealie on your phone and watch</string>
+    <string name="error_certificate_changed">The server\'s certificate changed. Check it in the phone app</string>
     <string name="error_token">The API token was rejected. Connect again in the phone app</string>
     <string name="error_server">Mealie returned an error</string>
     <string name="error_unknown">Something went wrong</string>

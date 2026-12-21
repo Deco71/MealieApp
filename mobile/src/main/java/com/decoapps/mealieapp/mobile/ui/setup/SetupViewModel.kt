@@ -7,6 +7,10 @@ import com.decoapps.mealieapp.mobile.data.Session
 import com.decoapps.mealieapp.mobile.ui.common.UiMessage
 import com.decoapps.mealieapp.mobile.ui.common.toUiMessage
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.api.tls.CertificateInfo
+import com.decoapps.mealieapp.shared.api.tls.fetchServerCertificate
+import com.decoapps.mealieapp.shared.api.tls.isUntrustedCertificate
+import com.decoapps.mealieapp.shared.api.tls.mealieEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +23,8 @@ data class SetupState(
     val connecting: Boolean = false,
     /** Plain http:// address: the user must accept the risk first. */
     val confirmInsecure: Boolean = false,
+    /** HTTPS server with a certificate Android does not trust: the user may trust this one (TOFU). */
+    val untrustedCertificate: CertificateInfo? = null,
     val error: UiMessage? = null,
 )
 
@@ -28,9 +34,12 @@ class SetupViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<SetupState> = _state
 
     private var insecureAccepted = false
+    /** Fingerprint of the certificate the user trusted for the current address. */
+    private var trustedCertificate: String? = null
 
     fun onUrlChange(url: String) {
         insecureAccepted = false
+        trustedCertificate = null
         _state.update { it.copy(url = url, error = null) }
     }
 
@@ -47,16 +56,25 @@ class SetupViewModel(private val container: AppContainer) : ViewModel() {
         }
         val token = _state.value.token.trim()
         _state.update { it.copy(connecting = true, error = null) }
+        val certificate = trustedCertificate
         viewModelScope.launch {
-            val client = MealieClient(url, { token })
+            val client = MealieClient(url, { token }, mealieEngine(certificate))
             try {
                 client.app.checkServer()
                 client.users.self()
-                container.sessionStore.save(Session(url, token))
+                container.sessionStore.save(Session(url, token, certificate))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.toUiMessage()) }
+                val untrusted = if (certificate == null && e.isUntrustedCertificate()) {
+                    // Show the certificate so the user can decide; if it cannot be read, show the error.
+                    runCatching { fetchServerCertificate(url) }.getOrNull()
+                } else {
+                    null
+                }
+                _state.update {
+                    if (untrusted != null) it.copy(untrustedCertificate = untrusted) else it.copy(error = e.toUiMessage())
+                }
             } finally {
                 client.close()
                 _state.update { it.copy(connecting = false) }
@@ -71,4 +89,14 @@ class SetupViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun dismissInsecure() = _state.update { it.copy(confirmInsecure = false) }
+
+    /** Trusts exactly the certificate shown, for this address, and connects again. */
+    fun trustCertificate() {
+        val certificate = _state.value.untrustedCertificate ?: return
+        trustedCertificate = certificate.sha256
+        _state.update { it.copy(untrustedCertificate = null) }
+        connect()
+    }
+
+    fun dismissCertificate() = _state.update { it.copy(untrustedCertificate = null) }
 }

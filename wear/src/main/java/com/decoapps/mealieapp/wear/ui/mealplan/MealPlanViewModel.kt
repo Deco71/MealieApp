@@ -86,6 +86,7 @@ fun Throwable.watchMessage(): Int = when (this) {
         RelayError.TIMEOUT -> R.string.error_timeout
         RelayError.TOO_LARGE -> R.string.error_too_large
         RelayError.VERSION_MISMATCH -> R.string.error_version
+        RelayError.CERTIFICATE_CHANGED -> R.string.error_certificate_changed
         RelayError.NOT_ALLOWED, RelayError.UNKNOWN -> R.string.error_unknown
     }
     is MealieUnauthorizedException -> R.string.error_token

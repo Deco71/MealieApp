@@ -8,8 +8,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** The server the app is connected to. */
-data class Session(val serverUrl: String, val token: String)
+/**
+ * The server the app is connected to. [certificateSha256] is the fingerprint of a
+ * certificate the user chose to trust (self-signed server), or null.
+ */
+data class Session(val serverUrl: String, val token: String, val certificateSha256: String? = null)
 
 private val Context.sessionDataStore by preferencesDataStore(name = "session")
 
@@ -22,7 +25,7 @@ class SessionStore(private val context: Context) {
         val iv = prefs[TOKEN_IV] ?: return@map null
         val data = prefs[TOKEN_DATA] ?: return@map null
         runCatching {
-            Session(url, TokenCipher.decrypt(TokenCipher.Sealed(iv.decode(), data.decode())))
+            Session(url, TokenCipher.decrypt(TokenCipher.Sealed(iv.decode(), data.decode())), prefs[CERTIFICATE])
         }.getOrNull()
     }
 
@@ -32,6 +35,8 @@ class SessionStore(private val context: Context) {
             prefs[SERVER_URL] = session.serverUrl
             prefs[TOKEN_IV] = sealed.iv.encode()
             prefs[TOKEN_DATA] = sealed.data.encode()
+            // Not a secret: a public certificate's fingerprint.
+            if (session.certificateSha256 != null) prefs[CERTIFICATE] = session.certificateSha256 else prefs.remove(CERTIFICATE)
         }
     }
 
@@ -46,5 +51,6 @@ class SessionStore(private val context: Context) {
         val SERVER_URL = stringPreferencesKey("server_url")
         val TOKEN_IV = stringPreferencesKey("token_iv")
         val TOKEN_DATA = stringPreferencesKey("token_data")
+        val CERTIFICATE = stringPreferencesKey("certificate_sha256")
     }
 }

@@ -6,6 +6,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.decoapps.mealieapp.mobile.MealieApplication
+import com.decoapps.mealieapp.shared.api.tls.pinMismatch
 import com.decoapps.mealieapp.shared.relay.RelayError
 import com.decoapps.mealieapp.shared.relay.RelayProtocol
 import com.decoapps.mealieapp.shared.relay.RelayRequest
@@ -68,6 +69,7 @@ class WatchRelayService : WearableListenerService() {
         } catch (e: TimeoutCancellationException) {
             RelayResponse.failure(RelayError.SERVER_UNREACHABLE, "Timeout")
         } catch (e: Exception) {
+            if (e.pinMismatch() != null) return RelayResponse.failure(RelayError.CERTIFICATE_CHANGED)
             // Never log the URL or token: only the kind of failure.
             Log.w(TAG, "Relay request failed: ${e::class.simpleName}")
             RelayResponse.failure(RelayError.SERVER_UNREACHABLE, e::class.simpleName)
