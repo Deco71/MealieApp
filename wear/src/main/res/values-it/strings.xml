@@ -28,4 +28,20 @@
     <string name="error_token">Token API rifiutato. Ricollegati dall\'app sul telefono</string>
     <string name="error_server">Mealie ha restituito un errore</string>
     <string name="error_unknown">Qualcosa è andato storto</string>
+
+    <!-- Recipe -->
+    <string name="ingredients">Ingredienti</string>
+    <string name="steps">Procedimento</string>
+    <string name="notes">Note</string>
+    <string name="none">Nessuno</string>
+    <string name="step_number">Passaggio %1$d</string>
+    <string name="step_done">Passaggio %1$d · fatto</string>
+    <string name="time_total">Totale %1$s</string>
+    <string name="time_prep">Preparazione %1$s</string>
+    <string name="time_cook">Cottura %1$s</string>
+    <plurals name="servings">
+        <item quantity="one">%1$s porzione</item>
+        <item quantity="many">%1$s porzioni</item>
+        <item quantity="other">%1$s porzioni</item>
+    </plurals>
 </resources>

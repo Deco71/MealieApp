@@ -55,7 +55,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
 
 @Composable
-fun MealPlanScreen(viewModel: MealPlanViewModel) {
+fun MealPlanScreen(viewModel: MealPlanViewModel, onOpenRecipe: (slug: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshIfStale()
@@ -65,8 +65,8 @@ fun MealPlanScreen(viewModel: MealPlanViewModel) {
         state = state,
         imageUrl = viewModel::imageUrl,
         onRefresh = viewModel::refresh,
-        // Opening a recipe comes later: the card is ready for it.
-        onOpenEntry = {},
+        // Notes have nothing more to show than the card.
+        onOpenEntry = { entry -> entry.recipe?.slug?.let(onOpenRecipe) },
     )
 }
 

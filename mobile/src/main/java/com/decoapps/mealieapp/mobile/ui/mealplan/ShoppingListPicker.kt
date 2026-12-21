@@ -21,10 +21,11 @@ import androidx.compose.ui.unit.dp
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.shared.api.model.ShoppingListSummary
 
-/** Picks the shopping list that gets the ingredients of the chosen meals. */
+/** Picks the shopping list that gets the ingredients; [lists] is null while loading. */
 @Composable
 fun ShoppingListPickerDialog(
-    state: ShoppingPickerState,
+    lists: List<ShoppingListSummary>?,
+    adding: Boolean,
     onPick: (ShoppingListSummary) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -32,9 +33,8 @@ fun ShoppingListPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_shopping_list)) },
         text = {
-            val lists = state.lists
             when {
-                lists == null || state.adding -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) {
+                lists == null || adding -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) {
                     CircularProgressIndicator()
                 }
                 lists.isEmpty() -> Text(stringResource(R.string.no_shopping_lists))

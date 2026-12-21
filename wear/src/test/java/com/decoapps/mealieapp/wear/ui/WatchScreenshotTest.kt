@@ -8,7 +8,13 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.wear.compose.material3.AppScaffold
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
+import com.decoapps.mealieapp.shared.api.model.Recipe
+import com.decoapps.mealieapp.shared.api.model.RecipeIngredient
+import com.decoapps.mealieapp.shared.api.model.RecipeNote
+import com.decoapps.mealieapp.shared.api.model.RecipeStep
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import com.decoapps.mealieapp.wear.ui.recipe.RecipeContent
+import com.decoapps.mealieapp.wear.ui.recipe.WatchRecipeState
 import com.decoapps.mealieapp.wear.R
 import com.decoapps.mealieapp.wear.theme.AppTheme
 import com.decoapps.mealieapp.wear.ui.mealplan.MealPlanContent
@@ -91,6 +97,39 @@ class WatchScreenshotTest {
         "watch-stale",
         MealPlanState(today, buildWatchPlan(entries.take(2), today), error = R.string.error_no_phone),
     )
+
+    private val recipe = Recipe(
+        id = "l", name = "Lasagne alla bolognese", slug = "lasagne", recipeServings = 6.0, totalTimeSeconds = 4 * 3600,
+        recipeIngredient = listOf(
+            RecipeIngredient(500.0, title = "Ragù", display = "500 g macinato di manzo"),
+            RecipeIngredient(700.0, display = "700 g passata di pomodoro"),
+            RecipeIngredient(1.0, display = "1 cipolla tritata"),
+            RecipeIngredient(1.0, title = "Besciamella", display = "1 l latte"),
+        ),
+        recipeInstructions = listOf(
+            RecipeStep(text = "Soffriggi la cipolla nell'olio, aggiungi la carne e falla rosolare bene."),
+            RecipeStep(text = "Unisci la passata e cuoci a fuoco basso per almeno **due ore**."),
+        ),
+        notes = listOf(RecipeNote("Consiglio", "Il giorno dopo è ancora più buona.")),
+    )
+
+    private fun captureRecipe(name: String, state: WatchRecipeState, scrollTo: Int? = null) {
+        compose.setContent {
+            Screen { RecipeContent(state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onToggleStep = {}) }
+        }
+        scrollTo?.let { compose.onNode(hasScrollToIndexAction()).performScrollToIndex(it) }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    @Test
+    fun recipe() = captureRecipe("watch-recipe", WatchRecipeState(recipe))
+
+    @Test
+    @Config(qualifiers = "it-$LARGE_ROUND")
+    fun recipeIngredients() = captureRecipe("watch-recipe-ingredients-it", WatchRecipeState(recipe, checkedIngredients = setOf(0)), scrollTo = 5)
+
+    @Test
+    fun recipeSteps() = captureRecipe("watch-recipe-steps", WatchRecipeState(recipe, doneSteps = setOf(0)), scrollTo = 11)
 }
 
 private const val LARGE_ROUND = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav"

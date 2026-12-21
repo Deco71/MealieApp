@@ -55,6 +55,8 @@ import kotlin.math.roundToInt
 
 /** Callbacks of a meal card; one object instead of many lambdas. */
 interface MealActions {
+    /** Tap on a card: opens the recipe, or the editor for a note. */
+    fun open(entry: MealPlanEntry)
     fun edit(entry: MealPlanEntry)
     fun delete(entry: MealPlanEntry)
     fun changeServings(entry: MealPlanEntry, up: Boolean)
@@ -68,7 +70,7 @@ interface MealActions {
 @Composable
 fun MealCard(entry: MealPlanEntry, imageUrl: String?, actions: MealActions, modifier: Modifier = Modifier) {
     val recipe = entry.recipe
-    ElevatedCard(onClick = { actions.edit(entry) }, modifier = modifier.fillMaxWidth()) {
+    ElevatedCard(onClick = { actions.open(entry) }, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.height(132.dp)) {
             if (recipe != null) {
                 RecipeImage(imageUrl, Modifier.width(112.dp).fillMaxHeight())

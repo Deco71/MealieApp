@@ -69,6 +69,7 @@ class ScreenshotTest {
     )
 
     private val actions = object : MealActions, DayActions {
+        override fun open(entry: MealPlanEntry) = Unit
         override fun edit(entry: MealPlanEntry) = Unit
         override fun delete(entry: MealPlanEntry) = Unit
         override fun changeServings(entry: MealPlanEntry, up: Boolean) = Unit

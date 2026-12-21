@@ -200,4 +200,28 @@ class MealieClientTest {
             assertTrue(requests.isEmpty())
         }
     }
+
+    @Test
+    fun `importFromUrl posts the url and returns the slug`() = runTest {
+        val slug = client { json("\"pasta-al-pomodoro\"", HttpStatusCode.Created) }
+            .recipes.importFromUrl(" https://example.com/pasta ", includeTags = true)
+
+        assertEquals("pasta-al-pomodoro", slug)
+        val request = requests.single()
+        assertEquals(HttpMethod.Post, request.method)
+        assertEquals("https://mealie.test/api/recipes/create/url", request.url.toString())
+        val body = request.jsonBody()
+        assertEquals("https://example.com/pasta", body["url"]!!.jsonPrimitive.content)
+        assertTrue(body["includeTags"]!!.jsonPrimitive.boolean)
+        assertFalse(body["includeCategories"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun `units asks for all of them`() = runTest {
+        val units = client { json("""{"page":1,"perPage":-1,"total":1,"totalPages":1,"items":[{"id":"u1","name":"cup","x":1}]}""") }
+            .ingredients.units()
+
+        assertEquals("cup", units.single().refName)
+        assertEquals("-1", requests.single().url.parameters["perPage"])
+    }
 }

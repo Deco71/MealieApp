@@ -48,6 +48,7 @@
     <string name="days">Giorni</string>
     <plurals name="week_meals_hidden">
         <item quantity="one">%d pasto pianificato per tutta la settimana è nascosto</item>
+        <item quantity="many">%d pasti pianificati per tutta la settimana sono nascosti</item>
         <item quantity="other">%d pasti pianificati per tutta la settimana sono nascosti</item>
     </plurals>
     <string name="today">Oggi</string>
@@ -71,6 +72,7 @@
     <string name="cooked_today_done">Segnata come cucinata oggi</string>
     <plurals name="servings">
         <item quantity="one">%s porzione</item>
+        <item quantity="many">%s porzioni</item>
         <item quantity="other">%s porzioni</item>
     </plurals>
     <string name="servings_less">Meno porzioni</string>
@@ -101,4 +103,80 @@
     <string name="untitled_list">Lista senza nome</string>
     <string name="shopping_added">Ingredienti aggiunti</string>
     <string name="shopping_no_recipes">Non ci sono ricette da aggiungere</string>
+
+    <!-- Navigation and common -->
+    <string name="back">Indietro</string>
+    <string name="close">Chiudi</string>
+    <string name="clear">Cancella</string>
+    <string name="retry">Riprova</string>
+    <string name="delete">Elimina</string>
+    <string name="search">Cerca</string>
+    <string name="sort">Ordina</string>
+
+    <!-- Recipes -->
+    <string name="recipes_title">Ricette</string>
+    <string name="add_recipe">Aggiungi ricetta</string>
+    <string name="no_recipes">Non ci sono ancora ricette</string>
+    <string name="no_recipes_found">Nessuna ricetta corrisponde alla ricerca</string>
+    <string name="sort_name">Nome</string>
+    <string name="sort_newest">Più recenti</string>
+    <string name="sort_updated">Modificate di recente</string>
+    <string name="sort_rating">Valutazione</string>
+    <string name="sort_last_made">Cucinate di recente</string>
+    <string name="import_from_link">Importa da link</string>
+    <string name="import_from_link_hint">Mealie legge la ricetta da una pagina web</string>
+    <string name="import_intro">Incolla l\'indirizzo della pagina di una ricetta. Mealie scarica la pagina e legge la ricetta da solo; dopo potrai controllarla e modificarla.</string>
+    <string name="recipe_url">Indirizzo della ricetta</string>
+    <string name="import_tags">Importa anche tag e categorie</string>
+    <string name="importing">Mealie sta leggendo la pagina…</string>
+    <string name="import_action">Importa</string>
+    <string name="import_invalid_url">Inserisci un indirizzo web che inizi con https://</string>
+    <string name="import_done">Ricetta importata</string>
+    <string name="import_failed">Mealie non è riuscito a leggere una ricetta da questa pagina</string>
+    <string name="create_recipe">Crea da zero</string>
+    <string name="create_recipe_hint">Parti da una ricetta vuota</string>
+    <string name="recipe_name">Nome</string>
+    <string name="edit_recipe">Modifica ricetta</string>
+    <string name="open_original">Apri l\'originale</string>
+    <string name="delete_recipe">Elimina ricetta</string>
+    <string name="delete_recipe_text">Eliminare \"%1$s\" da Mealie? Non si può annullare.</string>
+    <string name="time_total">Totale</string>
+    <string name="time_prep">Preparazione</string>
+    <string name="time_cook">Cottura</string>
+    <string name="ingredients">Ingredienti</string>
+    <string name="no_ingredients">Nessun ingrediente</string>
+    <string name="instructions">Procedimento</string>
+    <string name="no_steps">Nessun passaggio</string>
+    <string name="notes">Note</string>
+    <string name="scale_times">Quantità ×%1$s</string>
+    <string name="reset_scale">Torna alle quantità originali</string>
+
+    <!-- Recipe editor -->
+    <string name="description">Descrizione</string>
+    <string name="servings_field">Porzioni</string>
+    <string name="yield_quantity">Resa</string>
+    <string name="yield_text">Descrizione della resa</string>
+    <string name="yield_text_hint">es. biscotti, pagnotte</string>
+    <string name="times">Tempi</string>
+    <string name="hours_short">h</string>
+    <string name="minutes_short">min</string>
+    <string name="add_ingredient">Ingrediente</string>
+    <string name="add_step">Passaggio</string>
+    <string name="add_note">Nota</string>
+    <string name="add_section">Sezione</string>
+    <string name="section_title">Titolo della sezione</string>
+    <string name="step_number">Passaggio %1$d</string>
+    <string name="quantity">Q.tà</string>
+    <string name="unit">Unità</string>
+    <string name="food">Alimento</string>
+    <string name="ingredient_note">Nota</string>
+    <string name="choose_unit">Unità</string>
+    <string name="choose_food">Alimento</string>
+    <string name="no_unit">Nessuna unità</string>
+    <string name="no_food">Nessun alimento</string>
+    <string name="create_named">Crea \"%1$s\"</string>
+    <string name="discard_title">Scartare le modifiche?</string>
+    <string name="discard_text">Le modifiche a questa ricetta non sono state salvate.</string>
+    <string name="discard">Scarta</string>
+    <string name="keep_editing">Continua a modificare</string>
 </resources>

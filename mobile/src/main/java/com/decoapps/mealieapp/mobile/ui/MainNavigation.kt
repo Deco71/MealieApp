@@ -1,0 +1,135 @@
+package com.decoapps.mealieapp.mobile.ui
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.decoapps.mealieapp.mobile.R
+import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerScreen
+import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerViewModel
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeDetailScreen
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeDetailViewModel
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeEditorScreen
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeEditorViewModel
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeListScreen
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeListViewModel
+import com.decoapps.mealieapp.shared.api.MealieClient
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
+import kotlin.reflect.KClass
+
+@Serializable data object PlanRoute
+
+@Serializable data object RecipesRoute
+
+@Serializable data class RecipeRoute(val slug: String)
+
+@Serializable data class RecipeEditRoute(val slug: String)
+
+/** Key under which the editor hands the saved recipe's slug back to the detail screen. */
+private const val SAVED_SLUG = "savedSlug"
+
+/** The app once connected: meal plan and recipes, with a bar to switch between them. */
+@Composable
+fun MainNavigation(client: MealieClient, today: LocalDate, onLogout: () -> Unit) {
+    val nav = rememberNavController()
+    val bottomBar = @Composable { MainBar(nav) }
+    val openRecipe = { slug: String -> nav.navigate(RecipeRoute(slug)) }
+
+    NavHost(nav, startDestination = PlanRoute) {
+        composable<PlanRoute> {
+            MealPlannerScreen(
+                viewModel = viewModel { MealPlannerViewModel(client, today) },
+                onOpenRecipe = openRecipe,
+                onLogout = onLogout,
+                bottomBar = bottomBar,
+            )
+        }
+        composable<RecipesRoute> {
+            RecipeListScreen(
+                viewModel = viewModel { RecipeListViewModel(client) },
+                onOpenRecipe = { slug, edit ->
+                    nav.navigate(RecipeRoute(slug))
+                    if (edit) nav.navigate(RecipeEditRoute(slug))
+                },
+                onLogout = onLogout,
+                bottomBar = bottomBar,
+            )
+        }
+        composable<RecipeRoute> { entry ->
+            val route = entry.toRoute<RecipeRoute>()
+            val viewModel = viewModel { RecipeDetailViewModel(client, route.slug) }
+            val saved by entry.savedStateHandle.getStateFlow<String?>(SAVED_SLUG, null).collectAsStateWithLifecycle()
+            LaunchedEffect(saved) {
+                saved?.let {
+                    entry.savedStateHandle[SAVED_SLUG] = null
+                    viewModel.reload(it)
+                }
+            }
+            RecipeDetailScreen(
+                viewModel = viewModel,
+                onBack = { nav.popBackStack() },
+                onEdit = { slug -> nav.navigate(RecipeEditRoute(slug)) },
+            )
+        }
+        composable<RecipeEditRoute> { entry ->
+            val route = entry.toRoute<RecipeEditRoute>()
+            RecipeEditorScreen(
+                viewModel = viewModel { RecipeEditorViewModel(client, route.slug) },
+                onClose = { nav.popBackStack() },
+                onSaved = { slug ->
+                    nav.previousBackStackEntry?.savedStateHandle?.set(SAVED_SLUG, slug)
+                    nav.popBackStack()
+                },
+            )
+        }
+    }
+}
+
+private data class Tab(val route: Any, val type: KClass<*>, val icon: ImageVector, val label: Int)
+
+private val tabs = listOf(
+    Tab(PlanRoute, PlanRoute::class, Icons.Outlined.CalendarMonth, R.string.meal_plan_title),
+    Tab(RecipesRoute, RecipesRoute::class, Icons.AutoMirrored.Outlined.MenuBook, R.string.recipes_title),
+)
+
+@Composable
+private fun MainBar(nav: NavHostController) {
+    val current by nav.currentBackStackEntryAsState()
+    NavigationBar {
+        tabs.forEach { tab ->
+            val selected = current?.destination?.hierarchy?.any { it.hasRoute(tab.type) } == true
+            NavigationBarItem(
+                selected = selected,
+                onClick = {
+                    nav.navigate(tab.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(tab.icon, null) },
+                label = { Text(stringResource(tab.label)) },
+            )
+        }
+    }
+}

@@ -4,10 +4,17 @@ import com.decoapps.mealieapp.shared.api.model.Page
 import com.decoapps.mealieapp.shared.api.model.Recipe
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpMethod
 import io.ktor.http.encodeURLPathPart
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.time.Clock
@@ -42,7 +49,7 @@ class RecipesApi internal constructor(private val client: MealieClient) {
 
     /** Creates an empty recipe and returns its slug. */
     suspend fun create(name: String): String =
-        client.callWithBody(HttpMethod.Post, "api/recipes", buildJsonObject { put("name", name) }).body()
+        client.callWithBody(HttpMethod.Post, "api/recipes", buildJsonObject { put("name", name) }).jsonString()
 
     /**
      * Changes only the given fields (Mealie's camelCase names), e.g.
@@ -59,6 +66,38 @@ class RecipesApi internal constructor(private val client: MealieClient) {
             buildJsonObject { put("timestamp", at.toString()) },
         ).body()
 
+    /**
+     * Changes the whole recipe: GET as raw JSON, [transform], PUT back.
+     * Returns the saved recipe; its slug changes when the name does.
+     */
+    suspend fun update(slug: String, transform: (JsonObject) -> JsonObject): Recipe =
+        client.modify(path(slug), transform).body()
+
+    /** The recipe as raw JSON, with every field Mealie sends (for the editor). */
+    suspend fun getJson(slug: String): JsonObject = client.call(HttpMethod.Get, path(slug)).body()
+
+    /** PUTs [recipe] (raw JSON as read with [getJson] and changed). */
+    suspend fun put(slug: String, recipe: JsonObject): Recipe =
+        client.callWithBody(HttpMethod.Put, path(slug), recipe).body()
+
+    /**
+     * Asks Mealie to import the recipe published at [url]: the server downloads
+     * and parses the page. Returns the new recipe's slug. Slow sites can take a
+     * while, so this waits longer than other requests.
+     */
+    suspend fun importFromUrl(url: String, includeTags: Boolean = false, includeCategories: Boolean = false): String =
+        client.call(HttpMethod.Post, "api/recipes/create/url") {
+            timeout { requestTimeoutMillis = IMPORT_TIMEOUT_MILLIS; socketTimeoutMillis = IMPORT_TIMEOUT_MILLIS }
+            contentType(ContentType.Application.Json)
+            setBody(
+                buildJsonObject {
+                    put("url", url.trim())
+                    put("includeTags", includeTags)
+                    put("includeCategories", includeCategories)
+                },
+            )
+        }.jsonString()
+
     suspend fun delete(slug: String) {
         client.call(HttpMethod.Delete, path(slug))
     }
@@ -71,6 +110,13 @@ class RecipesApi internal constructor(private val client: MealieClient) {
         ORIGINAL("original.webp"),
         MEDIUM("min-original.webp"),
         SMALL("tiny-original.webp"),
+    }
+
+    /** Mealie answers some calls with a bare JSON string, which Ktor would give back with its quotes. */
+    private suspend fun HttpResponse.jsonString(): String = body<JsonElement>().jsonPrimitive.content
+
+    private companion object {
+        const val IMPORT_TIMEOUT_MILLIS = 90_000L
     }
 
     private fun path(slug: String) = "api/recipes/${slug.encodeURLPathPart()}"

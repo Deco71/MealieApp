@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MealieApp</string>
+    <string name="app_name" translatable="false">MealieApp</string>
     <string name="meal_plan">Meal plan</string>
     <string name="refresh">Refresh</string>
     <string name="this_week">This week</string>
@@ -30,4 +30,19 @@
     <string name="error_token">The API token was rejected. Connect again in the phone app</string>
     <string name="error_server">Mealie returned an error</string>
     <string name="error_unknown">Something went wrong</string>
+
+    <!-- Recipe -->
+    <string name="ingredients">Ingredients</string>
+    <string name="steps">Steps</string>
+    <string name="notes">Notes</string>
+    <string name="none">None</string>
+    <string name="step_number">Step %1$d</string>
+    <string name="step_done">Step %1$d · done</string>
+    <string name="time_total">Total %1$s</string>
+    <string name="time_prep">Prep %1$s</string>
+    <string name="time_cook">Cook %1$s</string>
+    <plurals name="servings">
+        <item quantity="one">%1$s serving</item>
+        <item quantity="other">%1$s servings</item>
+    </plurals>
 </resources>

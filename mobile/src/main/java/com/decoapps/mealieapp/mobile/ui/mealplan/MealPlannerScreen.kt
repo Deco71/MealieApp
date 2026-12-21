@@ -65,7 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -80,14 +80,19 @@ import kotlinx.datetime.LocalDate
 
 /** Connects the view model to the stateless [MealPlannerContent]. */
 @Composable
-fun MealPlannerScreen(viewModel: MealPlannerViewModel, onLogout: () -> Unit) {
+fun MealPlannerScreen(
+    viewModel: MealPlannerViewModel,
+    onOpenRecipe: (slug: String) -> Unit,
+    onLogout: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(state.message) {
         state.message?.let { message ->
-            val text = context.getString(message.message) + (message.detail?.let { ": $it" } ?: "")
+            val text = resources.getString(message.message) + (message.detail?.let { ": $it" } ?: "")
             viewModel.messageShown()
             snackbar.showSnackbar(text)
         }
@@ -95,6 +100,10 @@ fun MealPlannerScreen(viewModel: MealPlannerViewModel, onLogout: () -> Unit) {
 
     val actions = remember(viewModel) {
         object : MealActions, DayActions {
+            override fun open(entry: MealPlanEntry) {
+                val slug = entry.recipe?.slug
+                if (slug != null) onOpenRecipe(slug) else viewModel.openEdit(entry)
+            }
             override fun edit(entry: MealPlanEntry) = viewModel.openEdit(entry)
             override fun delete(entry: MealPlanEntry) = viewModel.delete(entry)
             override fun changeServings(entry: MealPlanEntry, up: Boolean) = viewModel.changeServings(entry, up)
@@ -120,6 +129,7 @@ fun MealPlannerScreen(viewModel: MealPlannerViewModel, onLogout: () -> Unit) {
         onToggleEdit = viewModel::toggleEditMode,
         onRefresh = viewModel::refresh,
         onLogout = onLogout,
+        bottomBar = bottomBar,
     )
 
     state.editor?.let { editor ->
@@ -133,7 +143,7 @@ fun MealPlannerScreen(viewModel: MealPlannerViewModel, onLogout: () -> Unit) {
         )
     }
     state.shoppingPicker?.let { picker ->
-        ShoppingListPickerDialog(picker, onPick = viewModel::addToShoppingList, onDismiss = viewModel::closeShoppingPicker)
+        ShoppingListPickerDialog(picker.lists, picker.adding, onPick = viewModel::addToShoppingList, onDismiss = viewModel::closeShoppingPicker)
     }
 }
 
@@ -157,6 +167,7 @@ fun <A> MealPlannerContent(
     onToggleEdit: () -> Unit,
     onRefresh: () -> Unit,
     onLogout: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
 ) where A : MealActions, A : DayActions {
     var menuOpen by remember { mutableStateOf(false) }
     Scaffold(
@@ -202,6 +213,7 @@ fun <A> MealPlannerContent(
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = bottomBar,
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = state.loading,

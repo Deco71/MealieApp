@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MealieApp</string>
+    <string name="app_name" translatable="false">MealieApp</string>
 
     <!-- Common -->
     <string name="ok">OK</string>
@@ -103,4 +103,80 @@
     <string name="untitled_list">Untitled list</string>
     <string name="shopping_added">Ingredients added</string>
     <string name="shopping_no_recipes">There are no recipes to add</string>
+
+    <!-- Navigation and common -->
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="clear">Clear</string>
+    <string name="retry">Retry</string>
+    <string name="delete">Delete</string>
+    <string name="search">Search</string>
+    <string name="sort">Sort</string>
+
+    <!-- Recipes -->
+    <string name="recipes_title">Recipes</string>
+    <string name="add_recipe">Add recipe</string>
+    <string name="no_recipes">There are no recipes yet</string>
+    <string name="no_recipes_found">No recipes match your search</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_updated">Recently updated</string>
+    <string name="sort_rating">Rating</string>
+    <string name="sort_last_made">Last made</string>
+    <string name="import_from_link">Import from link</string>
+    <string name="import_from_link_hint">Mealie reads the recipe from a web page</string>
+    <string name="import_intro">Paste the address of a recipe page. Mealie downloads the page and reads the recipe itself; you can check and edit it afterwards.</string>
+    <string name="recipe_url">Recipe address</string>
+    <string name="import_tags">Also import tags and categories</string>
+    <string name="importing">Mealie is reading the page…</string>
+    <string name="import_action">Import</string>
+    <string name="import_invalid_url">Enter a web address starting with https://</string>
+    <string name="import_done">Recipe imported</string>
+    <string name="import_failed">Mealie could not read a recipe from this page</string>
+    <string name="create_recipe">Create from scratch</string>
+    <string name="create_recipe_hint">Start from an empty recipe</string>
+    <string name="recipe_name">Name</string>
+    <string name="edit_recipe">Edit recipe</string>
+    <string name="open_original">Open original</string>
+    <string name="delete_recipe">Delete recipe</string>
+    <string name="delete_recipe_text">Delete \"%1$s\" from Mealie? This cannot be undone.</string>
+    <string name="time_total">Total</string>
+    <string name="time_prep">Prep</string>
+    <string name="time_cook">Cook</string>
+    <string name="ingredients">Ingredients</string>
+    <string name="no_ingredients">No ingredients</string>
+    <string name="instructions">Instructions</string>
+    <string name="no_steps">No steps</string>
+    <string name="notes">Notes</string>
+    <string name="scale_times">Quantities ×%1$s</string>
+    <string name="reset_scale">Back to the original quantities</string>
+
+    <!-- Recipe editor -->
+    <string name="description">Description</string>
+    <string name="servings_field">Servings</string>
+    <string name="yield_quantity">Yield</string>
+    <string name="yield_text">Yield description</string>
+    <string name="yield_text_hint">e.g. cookies, loaves</string>
+    <string name="times">Times</string>
+    <string name="hours_short">h</string>
+    <string name="minutes_short">min</string>
+    <string name="add_ingredient">Ingredient</string>
+    <string name="add_step">Step</string>
+    <string name="add_note">Note</string>
+    <string name="add_section">Section</string>
+    <string name="section_title">Section title</string>
+    <string name="step_number">Step %1$d</string>
+    <string name="quantity">Qty</string>
+    <string name="unit">Unit</string>
+    <string name="food">Food</string>
+    <string name="ingredient_note">Note</string>
+    <string name="choose_unit">Unit</string>
+    <string name="choose_food">Food</string>
+    <string name="no_unit">No unit</string>
+    <string name="no_food">No food</string>
+    <string name="create_named">Create \"%1$s\"</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_text">The changes you made to this recipe have not been saved.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
 </resources>

@@ -2,13 +2,12 @@ package com.decoapps.mealieapp.mobile.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.decoapps.mealieapp.mobile.data.AppContainer
 import com.decoapps.mealieapp.mobile.data.Session
-import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerScreen
-import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerViewModel
 import com.decoapps.mealieapp.mobile.ui.setup.SetupScreen
 import com.decoapps.mealieapp.mobile.ui.setup.SetupViewModel
 import kotlinx.coroutines.launch
@@ -34,11 +33,10 @@ fun MealieRoot(container: AppContainer) {
             } else {
                 val client = container.client(current)
                 val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
-                MealPlannerScreen(
-                    // Keyed by server, so switching server starts from a fresh state.
-                    viewModel = viewModel(key = current.serverUrl) { MealPlannerViewModel(client, today) },
-                    onLogout = { scope.launch { container.sessionStore.clear() } },
-                )
+                // Keyed by server, so switching server starts from a fresh state.
+                key(current.serverUrl) {
+                    MainNavigation(client, today, onLogout = { scope.launch { container.sessionStore.clear() } })
+                }
             }
         }
     }
