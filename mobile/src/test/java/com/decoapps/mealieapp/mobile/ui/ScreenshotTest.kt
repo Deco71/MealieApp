@@ -84,7 +84,7 @@ class ScreenshotTest {
     )
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
-        compose.setContent { AppTheme(darkTheme = dark, dynamicColor = false) { content() } }
+        compose.setContent { AppTheme(darkTheme = dark) { content() } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 

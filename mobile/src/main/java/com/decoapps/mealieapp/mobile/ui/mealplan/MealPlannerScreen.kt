@@ -49,6 +49,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -372,72 +373,73 @@ private fun BlockHeader(
     var menuOpen by remember { mutableStateOf(false) }
     var randomOpen by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (highlighted) colors.primaryContainer else colors.surfaceContainerHigh)
-            .padding(start = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        color = if (highlighted) colors.primaryContainer else colors.surfaceContainerHigh,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            if (isToday || weekBlock) {
+        Row(
+            Modifier.padding(start = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                if (isToday || weekBlock) {
+                    Text(
+                        stringResource(if (weekBlock) R.string.whole_week else R.string.today),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (highlighted) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    )
+                }
                 Text(
-                    stringResource(if (weekBlock) R.string.whole_week else R.string.today),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (highlighted) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (highlighted) colors.onPrimaryContainer else colors.onSurface,
                 )
             }
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (highlighted) colors.onPrimaryContainer else colors.onSurface,
-            )
-        }
-        IconButton(onClick = { actions.add(date, wholeWeek = weekBlock) }) {
-            Icon(Icons.Outlined.Add, stringResource(R.string.new_meal))
-        }
-        Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
+            IconButton(onClick = { actions.add(date, wholeWeek = weekBlock) }) {
+                Icon(Icons.Outlined.Add, stringResource(R.string.new_meal))
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false; randomOpen = false }) {
-                if (!randomOpen) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.random_dinner)) },
-                        leadingIcon = { Icon(Icons.Outlined.SoupKitchen, null) },
-                        onClick = { menuOpen = false; actions.random(date, endDate, PlanEntryType.DINNER) },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.random_side)) },
-                        leadingIcon = { Icon(Icons.Outlined.RiceBowl, null) },
-                        onClick = { menuOpen = false; actions.random(date, endDate, PlanEntryType.SIDE) },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.random_meal)) },
-                        leadingIcon = { Icon(Icons.Outlined.Casino, null) },
-                        trailingIcon = { Icon(Icons.AutoMirrored.Outlined.ArrowRight, null) },
-                        onClick = { randomOpen = true },
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(if (weekBlock) R.string.add_week_to_list else R.string.add_day_to_list)) },
-                        leadingIcon = { Icon(Icons.Outlined.AddShoppingCart, null) },
-                        onClick = {
-                            menuOpen = false
-                            actions.toShoppingList(if (weekBlock) ShoppingTarget.Week(date) else ShoppingTarget.Day(date))
-                        },
-                    )
-                } else {
-                    // Mealie's "random meal" submenu: one entry per meal type.
-                    PlanEntryType.entries.forEach { type ->
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false; randomOpen = false }) {
+                    if (!randomOpen) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(type.label())) },
-                            leadingIcon = { Icon(Icons.Outlined.Casino, null) },
-                            onClick = { menuOpen = false; randomOpen = false; actions.random(date, endDate, type) },
+                            text = { Text(stringResource(R.string.random_dinner)) },
+                            leadingIcon = { Icon(Icons.Outlined.SoupKitchen, null) },
+                            onClick = { menuOpen = false; actions.random(date, endDate, PlanEntryType.DINNER) },
                         )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.random_side)) },
+                            leadingIcon = { Icon(Icons.Outlined.RiceBowl, null) },
+                            onClick = { menuOpen = false; actions.random(date, endDate, PlanEntryType.SIDE) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.random_meal)) },
+                            leadingIcon = { Icon(Icons.Outlined.Casino, null) },
+                            trailingIcon = { Icon(Icons.AutoMirrored.Outlined.ArrowRight, null) },
+                            onClick = { randomOpen = true },
+                        )
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (weekBlock) R.string.add_week_to_list else R.string.add_day_to_list)) },
+                            leadingIcon = { Icon(Icons.Outlined.AddShoppingCart, null) },
+                            onClick = {
+                                menuOpen = false
+                                actions.toShoppingList(if (weekBlock) ShoppingTarget.Week(date) else ShoppingTarget.Day(date))
+                            },
+                        )
+                    } else {
+                        // Mealie's "random meal" submenu: one entry per meal type.
+                        PlanEntryType.entries.forEach { type ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(type.label())) },
+                                leadingIcon = { Icon(Icons.Outlined.Casino, null) },
+                                onClick = { menuOpen = false; randomOpen = false; actions.random(date, endDate, type) },
+                            )
+                        }
                     }
                 }
             }

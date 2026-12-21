@@ -151,7 +151,7 @@ fun SetupContent(
 @Preview(showBackground = true)
 @Composable
 private fun SetupPreview() {
-    AppTheme(dynamicColor = false) {
+    AppTheme {
         SetupContent(SetupState(url = "mealie.lan"), canConnect = false, {}, {}, {})
     }
 }

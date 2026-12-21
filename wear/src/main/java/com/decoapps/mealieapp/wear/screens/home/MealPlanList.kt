@@ -34,5 +34,5 @@ fun MealPlanList(modifier: Modifier = Modifier) {
 @WearPreviewDevices
 @Composable
 private fun MealPlanListPreview() {
-    AppTheme(dynamicColor = false) { MealPlanList() }
+    AppTheme { MealPlanList() }
 }

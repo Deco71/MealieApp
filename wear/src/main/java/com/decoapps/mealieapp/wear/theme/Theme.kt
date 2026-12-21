@@ -1,8 +1,6 @@
 package com.decoapps.mealieapp.wear.theme
 import androidx.wear.compose.material3.ColorScheme
-import androidx.wear.compose.material3.dynamicColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.wear.compose.material3.MaterialTheme
 import com.decoapps.mealieapp.shared.theme.*
 
@@ -35,22 +33,11 @@ private val darkScheme = ColorScheme(
     surfaceContainerHigh = surfaceContainerHighDark,
 )
 
+/**
+ * Fixed theme with Mealie's colors. Wear OS is always dark, so only the dark
+ * scheme is used, and the watch's dynamic colors are ignored on purpose.
+ */
 @Composable
-fun AppTheme(
-    darkTheme: Boolean = false,
-    dynamicColor: Boolean = true,
-    content: @Composable() () -> Unit
-) {
-    val colorScheme: ColorScheme = when {
-        dynamicColor -> {
-            val context = LocalContext.current
-            dynamicColorScheme(context) ?: darkScheme
-        }
-        else -> darkScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        content = content
-    )
+fun AppTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = darkScheme, content = content)
 }
