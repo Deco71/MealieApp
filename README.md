@@ -26,3 +26,11 @@ and servers behind a VPN work. An opt-in hybrid mode also lets the watch call
 the server directly when it can reach it.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions.
+
+## Credits
+
+- [Mealie](https://github.com/mealie-recipes/mealie) (AGPL-3.0): this is an
+  unofficial client. The app's colors come from Mealie's default theme.
+- App icon: Mealie's logo, the "silverware-variant" icon from
+  [Material Design Icons](https://pictogrammers.com/library/mdi/) by
+  Pictogrammers, under the Apache License 2.0.
