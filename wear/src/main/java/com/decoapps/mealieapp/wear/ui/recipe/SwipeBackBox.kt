@@ -18,7 +18,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.pager.PagerDefaults
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -27,9 +26,11 @@ import kotlin.math.abs
  *
  * On that page Wear's pager leaves only the left 15% of the screen to "swipe to
  * go back" and takes every other swipe, even one to the right that has no page
- * to show. Here a drag that starts towards the right while [enabled] is taken
- * before the pager sees it. The left edge is still the system's, and drags in
- * any other direction go to the content as usual.
+ * to show. And from the edge, up to Wear OS 5.1, a slow swipe must cross half of
+ * the screen. Here any drag that starts towards the right while [enabled] is
+ * taken before the pager and the library see it, edge included; where the
+ * system itself takes the gesture, this one is cancelled. Drags in any other
+ * direction go to the content as usual.
  */
 @Composable
 fun SwipeBackBox(enabled: () -> Boolean, onBack: () -> Unit, content: @Composable () -> Unit) {
@@ -42,7 +43,7 @@ fun SwipeBackBox(enabled: () -> Boolean, onBack: () -> Unit, content: @Composabl
         Modifier.fillMaxSize().pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                if (!isEnabled() || down.position.x <= size.width * PagerDefaults.LeftEdgeZoneFraction) return@awaitEachGesture
+                if (!isEnabled()) return@awaitEachGesture
 
                 val velocity = VelocityTracker().apply { addPointerInputChange(down) }
                 var claimed = false
@@ -51,18 +52,23 @@ fun SwipeBackBox(enabled: () -> Boolean, onBack: () -> Unit, content: @Composabl
                     val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
                     val drag = change.position - down.position
                     velocity.addPointerInputChange(change)
+                    if (!claimed && drag.getDistance() >= viewConfiguration.touchSlop) {
+                        // A thumb moves in an arc: well slanted drags count too.
+                        if (drag.x <= abs(drag.y) * MIN_SLOPE) return@awaitEachGesture
+                        claimed = true
+                    }
                     if (!change.pressed) {
                         // A cancelled gesture (taken by the system) arrives as an "up" already consumed.
-                        val fast = velocity.calculateVelocity().x > FLING.toPx() && drag.x > size.width * MIN_FLING_FRACTION
+                        // When frames are dropped a flick may come with hardly any move in between,
+                        // too few to track its speed: its average speed is known anyway.
+                        val seconds = (change.uptimeMillis - down.uptimeMillis).coerceAtLeast(1) / 1000f
+                        val speed = maxOf(velocity.calculateVelocity().x, drag.x / seconds)
+                        val fast = speed > FLING.toPx() && drag.x > size.width * MIN_FLING_FRACTION
                         goesBack = claimed && !change.isConsumed && (fast || drag.x > size.width * BACK_FRACTION)
                         if (claimed) change.consume()
                         break
                     }
-                    if (!claimed) {
-                        if (drag.getDistance() < viewConfiguration.touchSlop) continue
-                        if (drag.x <= abs(drag.y)) return@awaitEachGesture
-                        claimed = true
-                    }
+                    if (!claimed) continue
                     change.consume()
                     scope.launch { offset.snapTo(drag.x.coerceAtLeast(0f)) }
                 }
@@ -80,7 +86,10 @@ fun SwipeBackBox(enabled: () -> Boolean, onBack: () -> Unit, content: @Composabl
 }
 
 /** How much of the screen a slow drag must cross. */
-private const val BACK_FRACTION = 0.3f
+private const val BACK_FRACTION = 0.25f
+
+/** Horizontal movement needed for each unit of vertical movement (about 55° from the horizontal). */
+private const val MIN_SLOPE = 0.7f
 
 /** A quick flick is enough after this much. */
 private const val MIN_FLING_FRACTION = 0.1f

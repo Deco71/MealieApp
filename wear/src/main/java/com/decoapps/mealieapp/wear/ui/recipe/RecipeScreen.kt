@@ -152,7 +152,8 @@ private fun RecipePages(
     }
 
     SwipeBackBox(
-        enabled = { pagerState.currentPage == 0 && !pagerState.isScrollInProgress },
+        // Also while the page is still settling, or a second quick swipe would be lost.
+        enabled = { pagerState.currentPage == 0 },
         onBack = onBack,
     ) {
         HorizontalPagerScaffold(pagerState = pagerState) {
@@ -227,7 +228,8 @@ private fun IngredientsPage(
                 }
             }
             if (recipe.recipeInstructions.isNotEmpty()) {
-                item(key = "swipe") { Hint(stringResource(R.string.swipe_to_start), Modifier.fillMaxWidth().transformedHeight(this, spec)) }
+                // Last line of the list, where a round screen is narrowest: wide margins, so it wraps instead of being cut.
+                item(key = "swipe") { Hint(stringResource(R.string.swipe_to_start), Modifier.fillMaxWidth().padding(horizontal = 32.dp).transformedHeight(this, spec)) }
             }
         }
     }

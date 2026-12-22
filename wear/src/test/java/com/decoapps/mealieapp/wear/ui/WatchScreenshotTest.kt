@@ -1,6 +1,8 @@
 package com.decoapps.mealieapp.wear.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onRoot
@@ -127,6 +129,7 @@ class WatchScreenshotTest {
         scrollTo: Int? = null,
         openOn: Int? = null,
         stepImages: Boolean = false,
+        toEnd: Boolean = false,
     ) {
         val engine = FakeImageLoaderEngine.Builder().default(ColorImage(0xFFE58325.toInt(), width = 1600, height = 900)).build()
         SingletonImageLoader.setUnsafe(ImageLoader.Builder(RuntimeEnvironment.getApplication()).components { add(engine) }.build())
@@ -141,8 +144,23 @@ class WatchScreenshotTest {
         }
         // The first scrollable node is the pager; the page's list comes after it.
         scrollTo?.let { compose.onAllNodes(hasScrollToIndexAction())[1].performScrollToIndex(it) }
+        if (toEnd) {
+            repeat(6) {
+                compose.onRoot().performTouchInput { swipeUp(durationMillis = 200) }
+                compose.waitForIdle()
+            }
+        }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
+
+    /** The last line of the ingredients page, where the round screen is narrowest. */
+    @Test
+    @Config(qualifiers = "it-$LARGE_ROUND")
+    fun recipeIngredientsEnd() = captureRecipe("watch-recipe-ingredients-end-it", WatchRecipeState(recipe, progress = progress), toEnd = true)
+
+    @Test
+    @Config(qualifiers = "it-$SMALL_ROUND")
+    fun recipeIngredientsEndSmall() = captureRecipe("watch-recipe-ingredients-end-small-it", WatchRecipeState(recipe, progress = progress), toEnd = true)
 
     private val progress = CookingProgress.start(recipe).toggleIngredient(0)
 
