@@ -44,6 +44,9 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
+    // Cooking progress shared by phone and watch (Wearable Data Layer)
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.junit)
     testImplementation(libs.ktor.client.mock)
     // Real HTTPS server with a self-signed certificate for the TOFU tests

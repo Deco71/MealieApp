@@ -84,6 +84,19 @@ iOS app is ever made:
   units and foods are picked from the server's lists, or created there.
 - "Import from link" sends only the address (`POST /api/recipes/create/url`):
   Mealie downloads and parses the page, then the app opens the new recipe.
+- Cooking progress (ticked ingredients, done steps) is shared by phone and
+  watch through the Wearable Data Layer (`shared/.../cooking`): each device
+  writes its own data item `/mealie/cooking/<recipe id>` and readers take the
+  newest. A fingerprint of the ingredients and steps drops progress saved for
+  another version of the recipe, and progress older than 12 hours is not
+  restored. Nothing is written to Mealie.
+- "Send to watch" opens `mealieapp://recipe/<slug>` on the watch with
+  `RemoteActivityHelper`; the watch app declares the `mealie_watch_v1`
+  capability so the phone only offers it when the app is installed there.
+- On the watch a recipe is a horizontal pager: ingredients, one page per step
+  (with the ingredients below the step), then "done". Swiping forward marks the
+  page left as done, swiping back undoes it; when the phone ticks steps, the
+  watch moves to the first open one.
 - Display helpers (ingredient sections, scaling with fractions, durations,
   Markdown to plain text for the watch) live in `shared/.../recipe` and are
   unit tested.

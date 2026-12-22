@@ -24,6 +24,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.decoapps.mealieapp.mobile.R
+import com.decoapps.mealieapp.mobile.data.AppContainer
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerScreen
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerViewModel
 import com.decoapps.mealieapp.mobile.ui.recipe.RecipeDetailScreen
@@ -50,7 +51,7 @@ private const val SAVED_SLUG = "savedSlug"
 
 /** The app once connected: meal plan and recipes, with a bar to switch between them. */
 @Composable
-fun MainNavigation(client: MealieClient, today: LocalDate, onLogout: () -> Unit) {
+fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDate, onLogout: () -> Unit) {
     val nav = rememberNavController()
     val bottomBar = @Composable { MainBar(nav) }
     val openRecipe = { slug: String -> nav.navigate(RecipeRoute(slug)) }
@@ -77,7 +78,7 @@ fun MainNavigation(client: MealieClient, today: LocalDate, onLogout: () -> Unit)
         }
         composable<RecipeRoute> { entry ->
             val route = entry.toRoute<RecipeRoute>()
-            val viewModel = viewModel { RecipeDetailViewModel(client, route.slug) }
+            val viewModel = viewModel { RecipeDetailViewModel(client, route.slug, container.cookingSync, container.watchLauncher) }
             val saved by entry.savedStateHandle.getStateFlow<String?>(SAVED_SLUG, null).collectAsStateWithLifecycle()
             LaunchedEffect(saved) {
                 saved?.let {

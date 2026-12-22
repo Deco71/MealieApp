@@ -6,6 +6,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.cooking.DataLayerCookingSync
 import com.decoapps.mealieapp.shared.relay.RelayEngine
 import com.decoapps.mealieapp.wear.relay.PhoneRelay
 import io.ktor.client.HttpClient
@@ -21,6 +22,9 @@ class WearApplication : Application(), SingletonImageLoader.Factory {
 
     /** Placeholder address: the phone replaces it with the real server. */
     val client by lazy { MealieClient(RELAY_BASE_URL, { "kept-on-phone" }, engine) }
+
+    /** Cooking progress shared with the phone (Data Layer). */
+    val cookingSync by lazy { DataLayerCookingSync(this) }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)

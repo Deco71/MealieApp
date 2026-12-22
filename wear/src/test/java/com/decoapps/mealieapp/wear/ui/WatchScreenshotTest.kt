@@ -13,6 +13,7 @@ import com.decoapps.mealieapp.shared.api.model.RecipeIngredient
 import com.decoapps.mealieapp.shared.api.model.RecipeNote
 import com.decoapps.mealieapp.shared.api.model.RecipeStep
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import com.decoapps.mealieapp.shared.cooking.CookingProgress
 import com.decoapps.mealieapp.wear.ui.recipe.RecipeContent
 import com.decoapps.mealieapp.wear.ui.recipe.WatchRecipeState
 import com.decoapps.mealieapp.wear.R
@@ -115,21 +116,31 @@ class WatchScreenshotTest {
 
     private fun captureRecipe(name: String, state: WatchRecipeState, scrollTo: Int? = null) {
         compose.setContent {
-            Screen { RecipeContent(state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onToggleStep = {}) }
+            Screen { RecipeContent(state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onPageShown = {}, onRestart = {}) }
         }
-        scrollTo?.let { compose.onNode(hasScrollToIndexAction()).performScrollToIndex(it) }
+        // The first scrollable node is the pager; the page's list comes after it.
+        scrollTo?.let { compose.onAllNodes(hasScrollToIndexAction())[1].performScrollToIndex(it) }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
+    private val progress = CookingProgress.start(recipe).toggleIngredient(0)
+
     @Test
-    fun recipe() = captureRecipe("watch-recipe", WatchRecipeState(recipe))
+    fun recipe() = captureRecipe("watch-recipe", WatchRecipeState(recipe, progress = progress))
 
     @Test
     @Config(qualifiers = "it-$LARGE_ROUND")
-    fun recipeIngredients() = captureRecipe("watch-recipe-ingredients-it", WatchRecipeState(recipe, checkedIngredients = setOf(0)), scrollTo = 5)
+    fun recipeIngredients() = captureRecipe("watch-recipe-ingredients-it", WatchRecipeState(recipe, progress = progress), scrollTo = 5)
 
     @Test
-    fun recipeSteps() = captureRecipe("watch-recipe-steps", WatchRecipeState(recipe, doneSteps = setOf(0)), scrollTo = 11)
+    @Config(qualifiers = "it-$LARGE_ROUND")
+    fun recipeStep() = captureRecipe("watch-recipe-step-it", WatchRecipeState(recipe, progress = progress, page = 2))
+
+    @Test
+    fun recipeStepIngredients() = captureRecipe("watch-recipe-step-ingredients", WatchRecipeState(recipe, progress = progress, page = 1), scrollTo = 3)
+
+    @Test
+    fun recipeDone() = captureRecipe("watch-recipe-done", WatchRecipeState(recipe, progress = progress, page = 3))
 }
 
 private const val LARGE_ROUND = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav"

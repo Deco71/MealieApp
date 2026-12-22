@@ -32,6 +32,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.OutdoorGrill
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
@@ -119,6 +121,8 @@ fun RecipeDetailScreen(
             override fun markMade() = viewModel.markMade()
             override fun shoppingList() = viewModel.openShoppingPicker()
             override fun delete() = viewModel.askDelete(true)
+            override fun sendToWatch() = viewModel.sendToWatch()
+            override fun resetProgress() = viewModel.resetProgress()
             override fun imageUrl(recipe: Recipe) = viewModel.imageUrl(recipe)
         }
     }
@@ -155,6 +159,8 @@ interface RecipeDetailActions {
     fun markMade()
     fun shoppingList()
     fun delete()
+    fun sendToWatch()
+    fun resetProgress()
     fun imageUrl(recipe: Recipe): String?
 }
 
@@ -174,6 +180,11 @@ fun RecipeDetailContent(state: RecipeDetailState, actions: RecipeDetailActions, 
                     }
                 },
                 actions = {
+                    if (recipe != null && state.watchAvailable) {
+                        IconButton(onClick = actions::sendToWatch, enabled = !state.sendingToWatch) {
+                            Icon(Icons.Outlined.Watch, stringResource(R.string.send_to_watch))
+                        }
+                    }
                     if (recipe != null) {
                         IconButton(onClick = actions::edit) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_recipe)) }
                         IconButton(onClick = actions::shoppingList) {
@@ -191,6 +202,13 @@ fun RecipeDetailContent(state: RecipeDetailState, actions: RecipeDetailActions, 
                                     leadingIcon = { Icon(Icons.Outlined.OutdoorGrill, null) },
                                     onClick = { menuOpen = false; actions.markMade() },
                                 )
+                                if (state.progress?.isEmpty == false) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.reset_progress)) },
+                                        leadingIcon = { Icon(Icons.Outlined.RestartAlt, null) },
+                                        onClick = { menuOpen = false; actions.resetProgress() },
+                                    )
+                                }
                                 recipe.orgUrl?.takeIf { it.startsWith("http") }?.let { url ->
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.open_original)) },

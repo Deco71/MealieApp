@@ -179,4 +179,12 @@
     <string name="discard_text">Le modifiche a questa ricetta non sono state salvate.</string>
     <string name="discard">Scarta</string>
     <string name="keep_editing">Continua a modificare</string>
+
+    <!-- Watch -->
+    <string name="send_to_watch">Invia all\'orologio</string>
+    <string name="watch_opened">Ricetta aperta sull\'orologio</string>
+    <string name="watch_not_connected">Nessun orologio connesso</string>
+    <string name="watch_app_missing">Installa Mealie sull\'orologio</string>
+    <string name="watch_failed">Non è stato possibile aprire la ricetta sull\'orologio</string>
+    <string name="reset_progress">Togli le spunte</string>
 </resources>

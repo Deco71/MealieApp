@@ -10,6 +10,10 @@ import com.decoapps.mealieapp.shared.api.RecipesApi
 import com.decoapps.mealieapp.shared.api.ShoppingListsApi
 import com.decoapps.mealieapp.shared.api.model.Recipe
 import com.decoapps.mealieapp.shared.api.model.ShoppingListSummary
+import com.decoapps.mealieapp.mobile.watch.WatchLauncher
+import com.decoapps.mealieapp.shared.cooking.CookingProgress
+import com.decoapps.mealieapp.shared.cooking.CookingSync
+import com.decoapps.mealieapp.shared.cooking.cookingFingerprint
 import com.decoapps.mealieapp.shared.recipe.baseServings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -25,9 +29,11 @@ data class RecipeDetailState(
     val loadError: UiMessage? = null,
     /** Multiplies every quantity; 1 = as written. */
     val scale: Double = 1.0,
-    /** Ticked while cooking; kept only on this screen. */
-    val checkedIngredients: Set<Int> = emptySet(),
-    val checkedSteps: Set<Int> = emptySet(),
+    /** Ticks while cooking, shared with the watch (not saved to Mealie). */
+    val progress: CookingProgress? = null,
+    /** A watch with the Mealie app is connected: "Send to watch" is offered. */
+    val watchAvailable: Boolean = false,
+    val sendingToWatch: Boolean = false,
     /** Shopping lists to choose from: null = picker closed, empty list inside = loading. */
     val shoppingLists: List<ShoppingListSummary>? = null,
     val shoppingOpen: Boolean = false,
@@ -37,19 +43,32 @@ data class RecipeDetailState(
     val deleted: Boolean = false,
     val message: UiMessage? = null,
 ) {
+    val checkedIngredients: Set<Int> get() = progress?.checkedIngredients.orEmpty()
+    val checkedSteps: Set<Int> get() = progress?.doneSteps.orEmpty()
+
     /** Servings shown by the scaler, or null when the recipe does not say. */
     val servings: Double? get() = recipe?.baseServings()?.takeIf { it > 0 }?.times(scale)
 }
 
-class RecipeDetailViewModel(private val client: MealieClient, slug: String) : ViewModel() {
+class RecipeDetailViewModel(
+    private val client: MealieClient,
+    slug: String,
+    private val cookingSync: CookingSync = CookingSync.None,
+    private val watch: WatchLauncher? = null,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(RecipeDetailState(slug))
     val state: StateFlow<RecipeDetailState> = _state
 
     private var loadJob: Job? = null
+    private var syncJob: Job? = null
+    private var syncedRecipeId: String? = null
 
     init {
         refresh()
+        watch?.let { launcher ->
+            viewModelScope.launch { _state.update { it.copy(watchAvailable = launcher.isWatchAvailable()) } }
+        }
     }
 
     fun refresh() {
@@ -60,16 +79,12 @@ class RecipeDetailViewModel(private val client: MealieClient, slug: String) : Vi
             try {
                 val recipe = client.recipes.get(slug)
                 _state.update { s ->
-                    // The ticks no longer match if the ingredients changed.
-                    val old = s.recipe
-                    val same = old != null && old.recipeIngredient == recipe.recipeIngredient &&
-                        old.recipeInstructions == recipe.recipeInstructions
-                    s.copy(
-                        recipe = recipe,
-                        checkedIngredients = if (same) s.checkedIngredients else emptySet(),
-                        checkedSteps = if (same) s.checkedSteps else emptySet(),
-                    )
+                    // The ticks no longer match if the ingredients or steps changed.
+                    val fingerprint = recipe.cookingFingerprint()
+                    val progress = s.progress?.takeIf { it.recipeId == recipe.id && it.fingerprint == fingerprint }
+                    s.copy(recipe = recipe, progress = progress ?: CookingProgress.start(recipe))
                 }
+                syncWithWatch(recipe)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -105,9 +120,69 @@ class RecipeDetailViewModel(private val client: MealieClient, slug: String) : Vi
 
     fun resetScale() = _state.update { it.copy(scale = 1.0) }
 
-    fun toggleIngredient(index: Int) = _state.update { it.copy(checkedIngredients = it.checkedIngredients.toggle(index)) }
+    fun toggleIngredient(index: Int) = changeProgress { it.toggleIngredient(index) }
 
-    fun toggleStep(index: Int) = _state.update { it.copy(checkedSteps = it.checkedSteps.toggle(index)) }
+    fun toggleStep(index: Int) = changeProgress { it.toggleStep(index) }
+
+    fun resetProgress() = changeProgress { it.reset() }
+
+    private fun changeProgress(change: (CookingProgress) -> CookingProgress) {
+        val current = _state.value.progress ?: return
+        val next = change(current).copy(updatedAt = System.currentTimeMillis())
+        _state.update { it.copy(progress = next) }
+        viewModelScope.launch { runCatching { cookingSync.publish(next) } }
+    }
+
+    /** Follows the ticks made on the watch for the same recipe (and restores earlier ones). */
+    private fun syncWithWatch(recipe: Recipe) {
+        if (syncedRecipeId == recipe.id) return
+        syncedRecipeId = recipe.id
+        syncJob?.cancel()
+        syncJob = viewModelScope.launch {
+            runCatching {
+                cookingSync.observe(recipe.id).collect { remote ->
+                    _state.update { s ->
+                        val local = s.progress
+                        if (local != null && remote.fingerprint == local.fingerprint && remote.updatedAt > local.updatedAt) {
+                            s.copy(progress = remote)
+                        } else {
+                            s
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Watch ---
+
+    /** Opens this recipe on the watch, with the same ticks. */
+    fun sendToWatch() {
+        val launcher = watch ?: return
+        val s = _state.value
+        if (s.sendingToWatch) return
+        _state.update { it.copy(sendingToWatch = true) }
+        viewModelScope.launch {
+            try {
+                // The watch reads this when it opens the recipe, so it starts where the phone is.
+                s.progress?.let { runCatching { cookingSync.publish(it.copy(updatedAt = System.currentTimeMillis())) } }
+                val result = launcher.openRecipe(s.slug)
+                message(
+                    UiMessage(
+                        when (result) {
+                            WatchLauncher.Result.OPENED -> R.string.watch_opened
+                            WatchLauncher.Result.NO_WATCH -> R.string.watch_not_connected
+                            WatchLauncher.Result.APP_MISSING -> R.string.watch_app_missing
+                            WatchLauncher.Result.FAILED -> R.string.watch_failed
+                        },
+                    ),
+                )
+                if (result != WatchLauncher.Result.OPENED) _state.update { it.copy(watchAvailable = launcher.isWatchAvailable()) }
+            } finally {
+                _state.update { it.copy(sendingToWatch = false) }
+            }
+        }
+    }
 
     fun markMade() = action {
         client.recipes.markMade(_state.value.slug)
@@ -173,5 +248,3 @@ class RecipeDetailViewModel(private val client: MealieClient, slug: String) : Vi
         }
     }
 }
-
-private fun Set<Int>.toggle(value: Int) = if (value in this) this - value else this + value

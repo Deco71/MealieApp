@@ -179,4 +179,12 @@
     <string name="discard_text">The changes you made to this recipe have not been saved.</string>
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>
+
+    <!-- Watch -->
+    <string name="send_to_watch">Send to watch</string>
+    <string name="watch_opened">Recipe opened on the watch</string>
+    <string name="watch_not_connected">No watch connected</string>
+    <string name="watch_app_missing">Install Mealie on your watch</string>
+    <string name="watch_failed">Could not open the recipe on the watch</string>
+    <string name="reset_progress">Clear ticks</string>
 </resources>

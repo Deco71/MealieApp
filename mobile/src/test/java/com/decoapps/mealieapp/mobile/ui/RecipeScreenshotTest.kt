@@ -22,6 +22,7 @@ import com.decoapps.mealieapp.shared.api.model.RecipeIngredient
 import com.decoapps.mealieapp.shared.api.model.RecipeNote
 import com.decoapps.mealieapp.shared.api.model.RecipeStep
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import com.decoapps.mealieapp.shared.cooking.CookingProgress
 import com.decoapps.mealieapp.shared.recipe.RecipeDraft
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.serialization.json.Json
@@ -82,6 +83,8 @@ class RecipeScreenshotTest {
         override fun markMade() = Unit
         override fun shoppingList() = Unit
         override fun delete() = Unit
+        override fun sendToWatch() = Unit
+        override fun resetProgress() = Unit
         override fun imageUrl(recipe: Recipe): String? = null
     }
 
@@ -108,11 +111,11 @@ class RecipeScreenshotTest {
     @Test fun recipeList() = shot("recipe-list") { List() }
 
     @Test fun recipeDetail() = shot("recipe-detail") {
-        RecipeDetailContent(RecipeDetailState("l", recipe, checkedIngredients = setOf(0)), actions, SnackbarHostState())
+        RecipeDetailContent(RecipeDetailState("l", recipe, progress = CookingProgress.start(recipe).toggleIngredient(0), watchAvailable = true), actions, SnackbarHostState())
     }
 
     @Test fun recipeDetailScaledDark() = shot("recipe-detail-steps-dark", dark = true, scrollTo = 11) {
-        RecipeDetailContent(RecipeDetailState("l", recipe, scale = 4.0 / 6, checkedSteps = setOf(0)), actions, SnackbarHostState())
+        RecipeDetailContent(RecipeDetailState("l", recipe, scale = 4.0 / 6, progress = CookingProgress.start(recipe).toggleStep(0)), actions, SnackbarHostState())
     }
 
     @Test fun recipeEditor() = shot("recipe-editor", scrollTo = 3) {

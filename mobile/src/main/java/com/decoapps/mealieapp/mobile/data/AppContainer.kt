@@ -2,12 +2,20 @@ package com.decoapps.mealieapp.mobile.data
 
 import android.content.Context
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.mobile.watch.WatchLauncher
 import com.decoapps.mealieapp.shared.api.tls.mealieEngine
+import com.decoapps.mealieapp.shared.cooking.CookingSync
+import com.decoapps.mealieapp.shared.cooking.DataLayerCookingSync
 
 /** Hand-made dependency container: one per process, created by MealieApplication. */
 class AppContainer(context: Context) {
 
     val sessionStore = SessionStore(context)
+
+    /** Cooking progress shared with the watch. */
+    val cookingSync: CookingSync = DataLayerCookingSync(context)
+
+    val watchLauncher = WatchLauncher(context)
 
     private var cached: Pair<Session, MealieClient>? = null
 
