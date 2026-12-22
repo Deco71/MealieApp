@@ -22,6 +22,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import coil3.compose.SubcomposeAsyncImage
 import com.decoapps.mealieapp.shared.markdown.MarkdownStyle
 import com.decoapps.mealieapp.shared.markdown.MdBlock
+import androidx.compose.runtime.remember
 
 /**
  * Where an image written in a recipe text is loaded from (through the phone),
@@ -34,16 +35,18 @@ fun watchMarkdownStyle(text: TextStyle = MaterialTheme.typography.bodyLarge): Ma
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val color = colors.onSurface
-    return MarkdownStyle(
-        text = text.copy(color = color),
-        headings = listOf(type.titleLarge, type.titleMedium, type.titleSmall).map { it.copy(color = color, fontWeight = FontWeight.SemiBold) },
-        linkColor = colors.primary,
-        codeBackground = colors.surfaceContainerHigh,
-        accent = colors.primary,
-        blockSpacing = 6.dp,
-        linksClickable = false,
-        tableAsCards = true,
-    )
+    return remember(colors, type, text) {
+        MarkdownStyle(
+            text = text.copy(color = color),
+            headings = listOf(type.titleLarge, type.titleMedium, type.titleSmall).map { it.copy(color = color, fontWeight = FontWeight.SemiBold) },
+            linkColor = colors.primary,
+            codeBackground = colors.surfaceContainerHigh,
+            accent = colors.primary,
+            blockSpacing = 6.dp,
+            linksClickable = false,
+            tableAsCards = true,
+        )
+    }
 }
 
 /** Whether [block] is drawn: images only when the user turned them on. */

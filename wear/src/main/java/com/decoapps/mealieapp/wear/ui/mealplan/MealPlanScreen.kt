@@ -142,7 +142,7 @@ private fun TransformingLazyColumnScope.subHeader(
     label: Pair<Int, String?>,
     spec: TransformationSpec,
 ) {
-    item {
+    item(contentType = "header") {
         ListSubHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
             val (res, arg) = label
             Text(if (arg == null) stringResource(res) else stringResource(res, arg))
@@ -158,7 +158,7 @@ private fun TransformingLazyColumnScope.meals(
 ) {
     sections.forEach { section ->
         section.entries.forEach { entry ->
-            item(key = entry.id) {
+            item(key = entry.id, contentType = "meal") {
                 MealCard(
                     entry = entry,
                     imageUrl = entry.recipeId?.let(imageUrl),

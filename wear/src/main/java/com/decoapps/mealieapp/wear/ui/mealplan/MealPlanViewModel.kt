@@ -20,6 +20,9 @@ import kotlinx.datetime.LocalDate
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.decoapps.mealieapp.shared.api.RecipesApi
 
 /**
  * Read-only meal plan for the watch. [plan] stays on screen while a refresh runs
@@ -43,7 +46,8 @@ class MealPlanViewModel(
     private var loadJob: Job? = null
     private var loadedAt: TimeMark? = null
 
-    fun imageUrl(recipeId: String): String = client.recipes.imageUrl(recipeId)
+    /** The small size: the card shows it 40 dp wide, and every byte comes over Bluetooth. */
+    fun imageUrl(recipeId: String): String = client.recipes.imageUrl(recipeId, RecipesApi.ImageSize.SMALL)
 
     fun refresh() {
         loadJob?.cancel()
@@ -51,8 +55,11 @@ class MealPlanViewModel(
         _state.update { it.copy(today = day, loading = true, error = null) }
         loadJob = viewModelScope.launch {
             try {
-                val entries = client.mealPlans.listAll(day, lastWatchDay(day))
-                _state.update { it.copy(plan = buildWatchPlan(entries, day)) }
+                // Off the main thread: parsing the answer there would freeze the list.
+                val plan = withContext(Dispatchers.Default) {
+                    buildWatchPlan(client.mealPlans.listAll(day, lastWatchDay(day)), day)
+                }
+                _state.update { it.copy(plan = plan) }
                 loadedAt = TimeSource.Monotonic.markNow()
             } catch (e: CancellationException) {
                 throw e

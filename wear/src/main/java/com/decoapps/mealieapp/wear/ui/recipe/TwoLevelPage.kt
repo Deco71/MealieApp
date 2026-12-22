@@ -33,6 +33,9 @@ import androidx.wear.compose.foundation.hierarchicalFocusGroup
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 
 /**
  * A page with a second level under it, like a drawer: [main] on top, [below]
@@ -41,16 +44,21 @@ import kotlin.math.min
  *
  * Reading to the end never opens it by itself: the push has to start once the
  * end is already reached and go on for a margin ([EdgePull]). [main] and
- * [below] get how far the push is (0..1), to animate their hints.
+ * [below] get how far the push is (0..1), to animate their hints: read it while
+ * drawing, not while composing, or the page recomposes on every frame.
+ *
+ * [below] is composed only once the page [isSettled]: a sideways swipe then has
+ * one list to build instead of two.
  */
 @Composable
 fun TwoLevelPage(
     mainState: ScrollableState,
     belowState: ScrollableState,
-    isCurrentPage: Boolean,
+    isCurrentPage: () -> Boolean,
+    isSettled: () -> Boolean = isCurrentPage,
     initiallyOpen: Boolean = false,
-    main: @Composable (pull: Float) -> Unit,
-    below: @Composable (pull: Float) -> Unit,
+    main: @Composable (pull: () -> Float) -> Unit,
+    below: @Composable (pull: () -> Float) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     val position = remember { Animatable(if (initiallyOpen) 1f else 0f) }
@@ -60,7 +68,15 @@ fun TwoLevelPage(
 
     LaunchedEffect(open) { position.animateTo(if (open) 1f else 0f, tween(300)) }
     // Leaving the page closes the drawer: the next visit starts on the step.
-    LaunchedEffect(isCurrentPage) { if (!isCurrentPage && open) open = false }
+    val current by rememberUpdatedState(isCurrentPage)
+    LaunchedEffect(Unit) { snapshotFlow { current() }.collect { if (!it) open = false } }
+
+    var belowReady by remember { mutableStateOf(open) }
+    val settled by rememberUpdatedState(isSettled)
+    LaunchedEffect(Unit) {
+        snapshotFlow { settled() }.first { it }
+        belowReady = true
+    }
 
     val down = remember(threshold) {
         EdgePull(threshold, forward = true, atEdge = { !mainState.canScrollForward }) { scope.launch { open = true } }
@@ -68,6 +84,8 @@ fun TwoLevelPage(
     val up = remember(threshold) {
         EdgePull(threshold, forward = false, atEdge = { !belowState.canScrollBackward }) { scope.launch { open = false } }
     }
+    val downPull = remember(down) { { down.progress } }
+    val upPull = remember(up) { { up.progress } }
     val nudge = with(LocalDensity.current) { 20.dp.toPx() }
 
     Box(Modifier.fillMaxSize().onSizeChanged { height = it.height.toFloat() }) {
@@ -77,14 +95,14 @@ fun TwoLevelPage(
                 .graphicsLayer { translationY = -position.value * height - down.progress * nudge }
                 .hierarchicalFocusGroup(active = !open)
                 .then(down.modifier),
-        ) { main(down.progress) }
+        ) { main(downPull) }
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = (1 - position.value) * height + up.progress * nudge }
                 .hierarchicalFocusGroup(active = open)
                 .then(up.modifier),
-        ) { below(up.progress) }
+        ) { if (belowReady) below(upPull) }
     }
 }
 

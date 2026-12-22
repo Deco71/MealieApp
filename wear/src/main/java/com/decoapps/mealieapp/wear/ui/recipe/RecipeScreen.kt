@@ -124,9 +124,17 @@ private fun RecipePages(
     onRestart: () -> Unit,
     ingredientsOpenOn: Int?,
 ) {
-    val steps = stepSections(recipe.recipeInstructions).flatMap { section ->
-        section.steps.mapIndexed { i, step -> Triple(step, section.title.takeIf { i == 0 }, step.number) }
+    val steps = remember(recipe) {
+        stepSections(recipe.recipeInstructions).flatMap { section ->
+            section.steps.mapIndexed { i, step -> Triple(step, section.title.takeIf { i == 0 }, step.number) }
+        }
     }
+    val ingredients = remember(recipe) {
+        ingredientSections(recipe.recipeIngredient).map { section -> IngredientGroup(section.title, section.ingredients.map { it.text() }) }
+    }
+    // The pages get only the ticks, not the whole state: moving to another page
+    // changes the state too, and must not recompose their lists.
+    val checked = state.checkedIngredients
     val pageCount = CookingPages.pageCount(steps.size)
     val pagerState = rememberPagerState(initialPage = state.page.coerceIn(0, pageCount - 1)) { pageCount }
 
@@ -143,13 +151,14 @@ private fun RecipePages(
         HorizontalPager(state = pagerState) { page ->
             AnimatedPage(page, pagerState) {
                 when (page) {
-                    0 -> IngredientsPage(recipe, state, imageUrl, onToggleIngredient)
+                    0 -> IngredientsPage(recipe, ingredients, checked, imageUrl, onToggleIngredient)
                     pageCount - 1 -> DonePage(recipe, onRestart)
                     else -> {
                         val (numbered, section, number) = steps[page - 1]
                         StepPage(
-                            recipe, state, numbered.step.text, section, number, steps.size, onToggleIngredient,
-                            isCurrentPage = pagerState.currentPage == page,
+                            ingredients, checked, numbered.step.text, section, number, steps.size, onToggleIngredient,
+                            isCurrentPage = { pagerState.currentPage == page },
+                            isSettled = { pagerState.settledPage == page && !pagerState.isScrollInProgress },
                             initiallyOpen = ingredientsOpenOn == page,
                         )
                     }
@@ -160,7 +169,13 @@ private fun RecipePages(
 }
 
 @Composable
-private fun IngredientsPage(recipe: Recipe, state: WatchRecipeState, imageUrl: String?, onToggleIngredient: (Int) -> Unit) {
+private fun IngredientsPage(
+    recipe: Recipe,
+    ingredients: List<IngredientGroup>,
+    checked: Set<Int>,
+    imageUrl: String?,
+    onToggleIngredient: (Int) -> Unit,
+) {
     val listState = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = listState) { contentPadding ->
@@ -188,7 +203,7 @@ private fun IngredientsPage(recipe: Recipe, state: WatchRecipeState, imageUrl: S
             }
             info(recipe, spec)
             header("ingredients", R.string.ingredients, spec)
-            ingredients(recipe, state, spec, onToggleIngredient)
+            ingredients(ingredients, checked, spec, onToggleIngredient)
             if (recipe.notes.isNotEmpty()) {
                 header("notes", R.string.notes, spec)
                 recipe.notes.forEachIndexed { i, note ->
@@ -211,26 +226,28 @@ private fun IngredientsPage(recipe: Recipe, state: WatchRecipeState, imageUrl: S
 
 @Composable
 private fun StepPage(
-    recipe: Recipe,
-    state: WatchRecipeState,
+    ingredients: List<IngredientGroup>,
+    checked: Set<Int>,
     text: String,
     section: String?,
     number: Int,
     stepCount: Int,
     onToggleIngredient: (Int) -> Unit,
-    isCurrentPage: Boolean,
+    isCurrentPage: () -> Boolean,
+    isSettled: () -> Boolean,
     initiallyOpen: Boolean,
 ) {
     val stepList = rememberTransformingLazyColumnState()
     val ingredientList = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
-    val hasIngredients = recipe.recipeIngredient.isNotEmpty()
+    val hasIngredients = ingredients.isNotEmpty()
     val blocks = remember(text) { Markdown.parse(text) }
     val markdownStyle = watchMarkdownStyle()
     TwoLevelPage(
         mainState = stepList,
         belowState = ingredientList,
         isCurrentPage = isCurrentPage,
+        isSettled = isSettled,
         initiallyOpen = initiallyOpen && hasIngredients,
         main = { pull ->
             ScreenScaffold(scrollState = stepList) { contentPadding ->
@@ -250,7 +267,7 @@ private fun StepPage(
                     // Wider side margins than a plain text: list numbers sit at the
                     // very start of the line, where the round screen cuts in.
                     blocks.forEachIndexed { i, block ->
-                        item(key = "text-$i") {
+                        item(key = "text-$i", contentType = "text") {
                             if (isShown(block)) {
                                 MarkdownBlock(block, markdownStyle, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)) {
                                     WatchMarkdownImage(it)
@@ -269,7 +286,7 @@ private fun StepPage(
                 TransformingLazyColumn(state = ingredientList, contentPadding = contentPadding) {
                     item(key = "back") { LevelHint(stringResource(R.string.step_number_short, number), down = false, pull = pull) }
                     header("ingredients", R.string.ingredients, spec)
-                    ingredients(recipe, state, spec, onToggleIngredient)
+                    ingredients(ingredients, checked, spec, onToggleIngredient)
                 }
             }
         },
@@ -281,15 +298,15 @@ private fun StepPage(
  * brightens and moves with the push, so the user sees the gesture working.
  */
 @Composable
-private fun LevelHint(label: String, down: Boolean, pull: Float) {
+private fun LevelHint(label: String, down: Boolean, pull: () -> Float) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier
             .fillMaxWidth()
             .padding(top = if (down) 12.dp else 0.dp, bottom = if (down) 0.dp else 4.dp)
             .graphicsLayer {
-                alpha = 0.55f + 0.45f * pull
-                translationY = (if (down) -1 else 1) * pull * 6.dp.toPx()
+                alpha = 0.55f + 0.45f * pull()
+                translationY = (if (down) -1 else 1) * pull() * 6.dp.toPx()
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -350,21 +367,24 @@ private fun TransformingLazyColumnScope.info(recipe: Recipe, spec: Transformatio
     }
 }
 
+/** Ingredients under one heading, already as text. */
+private data class IngredientGroup(val title: String?, val ingredients: List<String>)
+
 /** The ingredients, ticked together on every page (and on the phone). */
 private fun TransformingLazyColumnScope.ingredients(
-    recipe: Recipe,
-    state: WatchRecipeState,
+    groups: List<IngredientGroup>,
+    checked: Set<Int>,
     spec: TransformationSpec,
     onToggleIngredient: (Int) -> Unit,
 ) {
-    if (recipe.recipeIngredient.isEmpty()) {
+    if (groups.isEmpty()) {
         item(key = "no-ing") { Hint(stringResource(R.string.none), Modifier.fillMaxWidth()) }
         return
     }
     var index = 0
-    ingredientSections(recipe.recipeIngredient).forEachIndexed { s, section ->
-        section.title?.let { title ->
-            item(key = "ing-s-$s") {
+    groups.forEachIndexed { s, group ->
+        group.title?.let { title ->
+            item(key = "ing-s-$s", contentType = "section") {
                 Text(
                     title.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
@@ -373,15 +393,15 @@ private fun TransformingLazyColumnScope.ingredients(
                 )
             }
         }
-        section.ingredients.forEach { ingredient ->
+        group.ingredients.forEach { ingredient ->
             val i = index++
-            item(key = "ing-$i") {
+            item(key = "ing-$i", contentType = "ingredient") {
                 CheckboxButton(
-                    checked = i in state.checkedIngredients,
+                    checked = i in checked,
                     onCheckedChange = { onToggleIngredient(i) },
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     transformation = SurfaceTransformation(spec),
-                    label = { Text(ingredient.text(), maxLines = 4) },
+                    label = { Text(ingredient, maxLines = 4) },
                 )
             }
         }

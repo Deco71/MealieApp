@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * A recipe on the watch, as pages: ingredients, one page per step, "done".
@@ -63,7 +65,8 @@ class RecipeViewModel(
         _state.update { it.copy(loading = true, error = null) }
         loadJob = viewModelScope.launch {
             try {
-                val recipe = client.recipes.get(slug)
+                // Parsed off the main thread, to keep the screen smooth.
+                val recipe = withContext(Dispatchers.Default) { client.recipes.get(slug) }
                 val progress = CookingProgress.start(recipe)
                 val keep = _state.value.progress?.takeIf { it.recipeId == progress.recipeId && it.fingerprint == progress.fingerprint }
                 _state.update { it.copy(recipe = recipe, progress = keep ?: progress) }
