@@ -112,7 +112,7 @@ class RecipeViewModel(
         val current = _state.value.progress ?: return
         val next = change(current).copy(updatedAt = System.currentTimeMillis())
         _state.update { it.copy(progress = next) }
-        viewModelScope.launch { runCatching { cookingSync.publish(next) } }
+        viewModelScope.launch { val _ = runCatching { cookingSync.publish(next) } }
     }
 
     private fun showPage(page: Int) {
@@ -124,7 +124,7 @@ class RecipeViewModel(
     private fun follow(recipe: Recipe) {
         syncJob?.cancel()
         syncJob = viewModelScope.launch {
-            runCatching {
+            val _ = runCatching {
                 cookingSync.observe(recipe.id).collect { remote -> applyRemote(remote) }
             }
         }

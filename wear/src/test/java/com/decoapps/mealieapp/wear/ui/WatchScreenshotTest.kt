@@ -1,7 +1,7 @@
 package com.decoapps.mealieapp.wear.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
@@ -25,7 +25,8 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.datetime.LocalDate
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
-import coil3.test.FakeImage
+import coil3.ColorImage
+import coil3.annotation.DelicateCoilApi
 import coil3.test.FakeImageLoaderEngine
 import org.robolectric.RuntimeEnvironment
 import org.junit.Rule
@@ -40,6 +41,7 @@ import org.robolectric.annotation.GraphicsMode
  * Record with: ./gradlew :wear:testDebugUnitTest -Proborazzi.record
  * (PNGs in wear/build/outputs/roborazzi/).
  */
+@OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = LARGE_ROUND)
@@ -126,7 +128,7 @@ class WatchScreenshotTest {
         openOn: Int? = null,
         stepImages: Boolean = false,
     ) {
-        val engine = FakeImageLoaderEngine.Builder().default(FakeImage(width = 1600, height = 900, color = 0xFFE58325.toInt())).build()
+        val engine = FakeImageLoaderEngine.Builder().default(ColorImage(0xFFE58325.toInt(), width = 1600, height = 900)).build()
         SingletonImageLoader.setUnsafe(ImageLoader.Builder(RuntimeEnvironment.getApplication()).components { add(engine) }.build())
         compose.setContent {
             Screen {

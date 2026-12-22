@@ -3,7 +3,7 @@ package com.decoapps.mealieapp.mobile.ui
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
@@ -36,7 +36,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.test.FakeImageLoaderEngine
-import coil3.test.FakeImage
+import coil3.ColorImage
+import coil3.annotation.DelicateCoilApi
 import com.decoapps.mealieapp.mobile.ui.common.LocalServerUrl
 import com.decoapps.mealieapp.mobile.ui.settings.SettingsContent
 import com.decoapps.mealieapp.shared.settings.WatchSettings
@@ -49,6 +50,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Recipe screens with sample data. Record with: ./gradlew :mobile:testDebugUnitTest -Proborazzi.record */
+@OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -109,7 +111,7 @@ class RecipeScreenshotTest {
         content: @Composable () -> Unit,
     ) {
         // Every image is a plain orange picture, 16:9.
-        val engine = FakeImageLoaderEngine.Builder().default(FakeImage(width = 1600, height = 900, color = 0xFFE58325.toInt())).build()
+        val engine = FakeImageLoaderEngine.Builder().default(ColorImage(0xFFE58325.toInt(), width = 1600, height = 900)).build()
         SingletonImageLoader.setUnsafe(ImageLoader.Builder(RuntimeEnvironment.getApplication()).components { add(engine) }.build())
         compose.setContent {
             CompositionLocalProvider(LocalServerUrl provides "https://mealie.test") { AppTheme(darkTheme = dark) { content() } }

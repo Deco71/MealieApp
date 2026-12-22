@@ -130,7 +130,7 @@ class RecipeDetailViewModel(
         val current = _state.value.progress ?: return
         val next = change(current).copy(updatedAt = System.currentTimeMillis())
         _state.update { it.copy(progress = next) }
-        viewModelScope.launch { runCatching { cookingSync.publish(next) } }
+        viewModelScope.launch { val _ = runCatching { cookingSync.publish(next) } }
     }
 
     /** Follows the ticks made on the watch for the same recipe (and restores earlier ones). */
@@ -139,7 +139,7 @@ class RecipeDetailViewModel(
         syncedRecipeId = recipe.id
         syncJob?.cancel()
         syncJob = viewModelScope.launch {
-            runCatching {
+            val _ = runCatching {
                 cookingSync.observe(recipe.id).collect { remote ->
                     _state.update { s ->
                         val local = s.progress
@@ -165,7 +165,7 @@ class RecipeDetailViewModel(
         viewModelScope.launch {
             try {
                 // The watch reads this when it opens the recipe, so it starts where the phone is.
-                s.progress?.let { runCatching { cookingSync.publish(it.copy(updatedAt = System.currentTimeMillis())) } }
+                s.progress?.let { val _ = runCatching { cookingSync.publish(it.copy(updatedAt = System.currentTimeMillis())) } }
                 val result = launcher.openRecipe(s.slug)
                 message(
                     UiMessage(

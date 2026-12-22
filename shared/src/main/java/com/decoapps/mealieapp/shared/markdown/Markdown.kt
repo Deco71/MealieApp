@@ -7,6 +7,7 @@ import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMElementTypes as GE
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes as GT
+import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 
 /** Inline content: text with its formatting. */
@@ -47,7 +48,9 @@ object Markdown {
     fun parse(source: String): List<MdBlock> {
         val src = source.replace("\r\n", "\n")
         if (src.isBlank()) return emptyList()
-        val root = MarkdownParser(GFMFlavourDescriptor()).buildMarkdownTreeFromString(src)
+        val parser = MarkdownParser(GFMFlavourDescriptor(), cancellationToken = CancellationToken.NonCancellable)
+        val text: CharSequence = src // picks the overload that is not deprecated
+        val root = parser.buildMarkdownTreeFromString(text)
         return Converter(src).blocks(root.children)
     }
 

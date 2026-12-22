@@ -3,7 +3,7 @@ package com.decoapps.mealieapp.mobile.ui
 import com.decoapps.mealieapp.shared.plan.buildPlanLayout
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.decoapps.mealieapp.mobile.theme.AppTheme
 import com.decoapps.mealieapp.mobile.ui.mealplan.DayActions
@@ -18,6 +18,7 @@ import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import com.decoapps.mealieapp.shared.api.tls.CertificateInfo
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlin.time.Instant
@@ -34,6 +35,7 @@ import org.robolectric.annotation.GraphicsMode
  * Run with: ./gradlew :mobile:testDebugUnitTest -Proborazzi.record
  * Images go to mobile/build/outputs/roborazzi.
  */
+@OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
