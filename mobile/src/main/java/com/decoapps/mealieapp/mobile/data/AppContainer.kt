@@ -12,6 +12,8 @@ class AppContainer(context: Context) {
 
     val sessionStore = SessionStore(context)
 
+    val settingsStore = SettingsStore(context)
+
     /** Cooking progress shared with the watch. */
     val cookingSync: CookingSync = DataLayerCookingSync(context)
 

@@ -84,6 +84,19 @@ iOS app is ever made:
   units and foods are picked from the server's lists, or created there.
 - "Import from link" sends only the address (`POST /api/recipes/create/url`):
   Mealie downloads and parses the page, then the app opens the new recipe.
+- Recipe texts (steps, descriptions, notes) are Markdown as Mealie's web app
+  shows it: parsed with JetBrains' multiplatform `org.jetbrains:markdown`
+  (GitHub flavour) into blocks (`shared/.../markdown/Markdown.kt`) and drawn
+  by one Compose renderer for phone and watch (`MarkdownView.kt`), each app
+  giving its own style. Mealie's HTML `<img>` (its "insert asset" button) is
+  an image and `<br>` a line break; other tags are dropped. Images are blocks
+  of their own, each loaded alone by Coil when it comes on screen; any
+  `/api/media/` address counts as the user's server.
+- Images in steps on the watch are off unless turned on in the phone's
+  Settings (`WatchSettings`, sent as a Data Layer item). They go through the
+  relay one per request; the phone shrinks any image too large for one answer
+  (`ImageShrinker`: WebP, at most 480 px). Images outside Mealie are not
+  relayed and stay hidden on the watch.
 - Cooking progress (ticked ingredients, done steps) is shared by phone and
   watch through the Wearable Data Layer (`shared/.../cooking`): each device
   writes its own data item `/mealie/cooking/<recipe id>` and readers take the

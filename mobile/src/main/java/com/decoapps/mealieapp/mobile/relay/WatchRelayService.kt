@@ -65,7 +65,7 @@ class WatchRelayService : WearableListenerService() {
         return try {
             // Shorter than the watch's own timeout, so the watch gets a real reason.
             val raw = withTimeout(SERVER_TIMEOUT_MS) { container.client(session).getRaw(request.path) }
-            RelayResponse(raw.status, raw.contentType, raw.body)
+            fitForWatch(RelayResponse(raw.status, raw.contentType, raw.body))
         } catch (e: TimeoutCancellationException) {
             RelayResponse.failure(RelayError.SERVER_UNREACHABLE, "Timeout")
         } catch (e: Exception) {
@@ -74,6 +74,17 @@ class WatchRelayService : WearableListenerService() {
             Log.w(TAG, "Relay request failed: ${e::class.simpleName}")
             RelayResponse.failure(RelayError.SERVER_UNREACHABLE, e::class.simpleName)
         }
+    }
+
+    /**
+     * Images too large for one answer (photos in recipe steps, original recipe
+     * images) are shrunk to watch size here, so the watch can load them one by one.
+     */
+    private fun fitForWatch(response: RelayResponse): RelayResponse {
+        val isImage = response.contentType?.startsWith("image/") == true
+        if (!isImage || response.body.size <= SHRINK_ABOVE_BYTES) return response
+        val small = ImageShrinker.shrink(response.body, SHRINK_ABOVE_BYTES) ?: return response
+        return RelayResponse(response.status, ImageShrinker.CONTENT_TYPE, small)
     }
 
     private fun isAllowed(request: RelayRequest) =
@@ -86,5 +97,8 @@ class WatchRelayService : WearableListenerService() {
     private companion object {
         const val TAG = "WatchRelay"
         const val SERVER_TIMEOUT_MS = 15_000L
+
+        /** Room left in an answer for its header. */
+        const val SHRINK_ABOVE_BYTES = RelayProtocol.MAX_RESPONSE_BYTES - 2 * 1024
     }
 }

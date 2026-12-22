@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,7 +58,7 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("$RECIPE/{$SLUG}") { entry ->
                             val slug = entry.arguments?.getString(SLUG).orEmpty()
-                            RecipeScreen(viewModel { RecipeViewModel(client, slug, app.cookingSync) })
+                            RecipeScreen(viewModel { RecipeViewModel(client, slug, app.cookingSync) }, remember { app.watchSettings.observe() })
                         }
                     }
                 }

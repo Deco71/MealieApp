@@ -28,6 +28,15 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import androidx.compose.runtime.CompositionLocalProvider
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.test.FakeImageLoaderEngine
+import coil3.test.FakeImage
+import com.decoapps.mealieapp.mobile.ui.common.LocalServerUrl
+import com.decoapps.mealieapp.mobile.ui.settings.SettingsContent
+import com.decoapps.mealieapp.shared.settings.WatchSettings
+import org.robolectric.RuntimeEnvironment
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,7 +98,12 @@ class RecipeScreenshotTest {
     }
 
     private fun shot(name: String, dark: Boolean = false, scrollTo: Int? = null, content: @Composable () -> Unit) {
-        compose.setContent { AppTheme(darkTheme = dark) { content() } }
+        // Every image is a plain orange picture, 16:9.
+        val engine = FakeImageLoaderEngine.Builder().default(FakeImage(width = 1600, height = 900, color = 0xFFE58325.toInt())).build()
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(RuntimeEnvironment.getApplication()).components { add(engine) }.build())
+        compose.setContent {
+            CompositionLocalProvider(LocalServerUrl provides "https://mealie.test") { AppTheme(darkTheme = dark) { content() } }
+        }
         scrollTo?.let { compose.onNode(hasScrollToIndexAction()).performScrollToIndex(it) }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
@@ -117,6 +131,17 @@ class RecipeScreenshotTest {
     @Test fun recipeDetailScaledDark() = shot("recipe-detail-steps-dark", dark = true, scrollTo = 11) {
         RecipeDetailContent(RecipeDetailState("l", recipe, scale = 4.0 / 6, progress = CookingProgress.start(recipe).toggleStep(0)), actions, SnackbarHostState())
     }
+
+    private val markdownRecipe = Recipe(
+        id = "m", name = "Lasagne alla bolognese", slug = "m",
+        recipeInstructions = listOf(RecipeStep(title = "Besciamella", text = "Prepara la besciamella:\n\n1. Sciogli **50 g di burro**\n2. Aggiungi la farina e mescola\n3. Versa il latte *a filo*\n\n<img src=\"https://mealie.test/api/media/recipes/l/assets/besciamella.jpg\">\n\n> Non smettere mai di mescolare, o si formano ~~grumi~~ i grumi.\n\n| Strato | Ragù | Besciamella |\n|---|---|---|\n| 1–5 | 2 mestoli | 1 mestolo |\n| 6 | 3 mestoli | tutto il resto |")),
+    )
+
+    @Test fun recipeMarkdown() = shot("recipe-markdown", scrollTo = 2) {
+        RecipeDetailContent(RecipeDetailState("m", markdownRecipe, progress = CookingProgress.start(markdownRecipe)), actions, SnackbarHostState())
+    }
+
+    @Test fun settings() = shot("settings") { SettingsContent(WatchSettings(stepImages = true), {}, {}) }
 
     @Test fun recipeEditor() = shot("recipe-editor", scrollTo = 3) {
         RecipeEditorContent(RecipeEditorState("l", loading = false, draft = RecipeDraft.from(recipeJson())), {}, { _, _ -> }, {}, {}, {})

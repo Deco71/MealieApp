@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.library)
     kotlin("plugin.serialization")
+    // Markdown is drawn by one renderer for phone and watch (MarkdownView.kt)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -28,6 +30,9 @@ android {
             )
         }
     }
+    buildFeatures {
+        compose = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -37,6 +42,10 @@ android {
 dependencies {
     implementation(platform(libs.compose.bom))
     api(libs.ui.graphics)
+    // Markdown in recipe steps, descriptions and notes (pure Kotlin, multiplatform)
+    implementation(libs.markdown)
+    api(libs.ui.text)
+    implementation(libs.androidx.foundation)
     implementation(libs.core.ktx)
     api(libs.kotlinx.serialization.json)
     api(libs.kotlinx.datetime)

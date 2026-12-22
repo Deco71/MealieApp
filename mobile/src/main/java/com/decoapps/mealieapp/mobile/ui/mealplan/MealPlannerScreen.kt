@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditOff
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.RiceBowl
 import androidx.compose.material.icons.outlined.SoupKitchen
 import androidx.compose.material3.DateRangePicker
@@ -84,6 +85,7 @@ fun MealPlannerScreen(
     viewModel: MealPlannerViewModel,
     onOpenRecipe: (slug: String) -> Unit,
     onLogout: () -> Unit,
+    onSettings: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -129,6 +131,7 @@ fun MealPlannerScreen(
         onToggleEdit = viewModel::toggleEditMode,
         onRefresh = viewModel::refresh,
         onLogout = onLogout,
+        onSettings = onSettings,
         bottomBar = bottomBar,
     )
 
@@ -167,6 +170,7 @@ fun <A> MealPlannerContent(
     onToggleEdit: () -> Unit,
     onRefresh: () -> Unit,
     onLogout: () -> Unit,
+    onSettings: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) where A : MealActions, A : DayActions {
     var menuOpen by remember { mutableStateOf(false) }
@@ -193,6 +197,11 @@ fun <A> MealPlannerContent(
                                 text = { Text(stringResource(R.string.refresh)) },
                                 leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
                                 onClick = { menuOpen = false; onRefresh() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.settings)) },
+                                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                                onClick = { menuOpen = false; onSettings() },
                             )
                             HorizontalDivider()
                             DropdownMenuItem(

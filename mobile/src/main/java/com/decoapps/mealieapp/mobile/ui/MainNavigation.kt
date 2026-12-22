@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,6 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.data.AppContainer
+import com.decoapps.mealieapp.mobile.ui.common.LocalServerUrl
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerScreen
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerViewModel
 import com.decoapps.mealieapp.mobile.ui.recipe.RecipeDetailScreen
@@ -33,6 +35,7 @@ import com.decoapps.mealieapp.mobile.ui.recipe.RecipeEditorScreen
 import com.decoapps.mealieapp.mobile.ui.recipe.RecipeEditorViewModel
 import com.decoapps.mealieapp.mobile.ui.recipe.RecipeListScreen
 import com.decoapps.mealieapp.mobile.ui.recipe.RecipeListViewModel
+import com.decoapps.mealieapp.mobile.ui.settings.SettingsScreen
 import com.decoapps.mealieapp.shared.api.MealieClient
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -46,6 +49,8 @@ import kotlin.reflect.KClass
 
 @Serializable data class RecipeEditRoute(val slug: String)
 
+@Serializable data object SettingsRoute
+
 /** Key under which the editor hands the saved recipe's slug back to the detail screen. */
 private const val SAVED_SLUG = "savedSlug"
 
@@ -55,12 +60,14 @@ fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDa
     val nav = rememberNavController()
     val bottomBar = @Composable { MainBar(nav) }
     val openRecipe = { slug: String -> nav.navigate(RecipeRoute(slug)) }
+    val openSettings = { nav.navigate(SettingsRoute) }
 
-    NavHost(nav, startDestination = PlanRoute) {
+    CompositionLocalProvider(LocalServerUrl provides client.baseUrl) { NavHost(nav, startDestination = PlanRoute) {
         composable<PlanRoute> {
             MealPlannerScreen(
                 viewModel = viewModel { MealPlannerViewModel(client, today) },
                 onOpenRecipe = openRecipe,
+                onSettings = openSettings,
                 onLogout = onLogout,
                 bottomBar = bottomBar,
             )
@@ -72,6 +79,7 @@ fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDa
                     nav.navigate(RecipeRoute(slug))
                     if (edit) nav.navigate(RecipeEditRoute(slug))
                 },
+                onSettings = openSettings,
                 onLogout = onLogout,
                 bottomBar = bottomBar,
             )
@@ -92,6 +100,9 @@ fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDa
                 onEdit = { slug -> nav.navigate(RecipeEditRoute(slug)) },
             )
         }
+        composable<SettingsRoute> {
+            SettingsScreen(container.settingsStore, onBack = { nav.popBackStack() })
+        }
         composable<RecipeEditRoute> { entry ->
             val route = entry.toRoute<RecipeEditRoute>()
             RecipeEditorScreen(
@@ -103,7 +114,7 @@ fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDa
                 },
             )
         }
-    }
+    } }
 }
 
 private data class Tab(val route: Any, val type: KClass<*>, val icon: ImageVector, val label: Int)

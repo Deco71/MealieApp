@@ -187,4 +187,8 @@
     <string name="watch_app_missing">Installa Mealie sull\'orologio</string>
     <string name="watch_failed">Non è stato possibile aprire la ricetta sull\'orologio</string>
     <string name="reset_progress">Togli le spunte</string>
+    <string name="settings">Impostazioni</string>
+    <string name="settings_watch">Orologio</string>
+    <string name="settings_watch_step_images">Immagini nei passaggi</string>
+    <string name="settings_watch_step_images_detail">Mostra sull\'orologio le immagini inserite nei passaggi delle ricette. Il telefono le rimpicciolisce una a una e vengono caricate solo quando il passaggio è sullo schermo.</string>
 </resources>

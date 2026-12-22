@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
@@ -81,6 +82,7 @@ fun RecipeListScreen(
     viewModel: RecipeListViewModel,
     onOpenRecipe: (slug: String, edit: Boolean) -> Unit,
     onLogout: () -> Unit,
+    onSettings: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -112,6 +114,7 @@ fun RecipeListScreen(
         onImport = viewModel::openImport,
         onCreate = viewModel::openCreate,
         onLogout = onLogout,
+        onSettings = onSettings,
         bottomBar = bottomBar,
     )
 
@@ -136,6 +139,7 @@ fun RecipeListContent(
     onImport: () -> Unit,
     onCreate: () -> Unit,
     onLogout: () -> Unit,
+    onSettings: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -180,6 +184,11 @@ fun RecipeListContent(
                                 text = { Text(stringResource(R.string.refresh)) },
                                 leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
                                 onClick = { menuOpen = false; onRefresh() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.settings)) },
+                                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                                onClick = { menuOpen = false; onSettings() },
                             )
                             HorizontalDivider()
                             DropdownMenuItem(

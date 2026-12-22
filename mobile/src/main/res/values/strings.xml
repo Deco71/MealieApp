@@ -187,4 +187,8 @@
     <string name="watch_app_missing">Install Mealie on your watch</string>
     <string name="watch_failed">Could not open the recipe on the watch</string>
     <string name="reset_progress">Clear ticks</string>
+    <string name="settings">Settings</string>
+    <string name="settings_watch">Watch</string>
+    <string name="settings_watch_step_images">Images in steps</string>
+    <string name="settings_watch_step_images_detail">Show on the watch the images written in recipe steps. The phone shrinks each one and it loads only when its step is on screen.</string>
 </resources>

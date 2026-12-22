@@ -149,18 +149,3 @@ fun RecipeSummary.times() = RecipeTimes(time(totalTimeSeconds, totalTime), time(
  * unknown (then the scaler works as a plain multiplier).
  */
 fun Recipe.baseServings(): Double = recipeServings.takeIf { it > 0 } ?: recipeYieldQuantity.takeIf { it > 0 } ?: 0.0
-
-/**
- * Markdown (as used in Mealie's descriptions, steps and notes) as plain text,
- * for places that cannot render it (the watch).
- */
-fun markdownToPlainText(markdown: String): String = markdown
-    .replace(Regex("!\\[[^]]*]\\([^)]*\\)"), "")
-    .replace(Regex("\\[([^]]+)]\\([^)]*\\)"), "$1")
-    .replace(Regex("<[^>]+>"), "")
-    .replace(Regex("(?m)^\\s{0,3}#{1,6}\\s*"), "")
-    .replace(Regex("(?m)^\\s*[-*+]\\s+"), "• ")
-    .replace(Regex("(\\*\\*|__|~~|`)"), "")
-    .replace(Regex("(?<![\\w*])[*_](?=\\S)([^*_]+)(?<=\\S)[*_](?![\\w*])"), "$1")
-    .replace(Regex("\\n{3,}"), "\n\n")
-    .trim()

@@ -8,6 +8,7 @@ import com.decoapps.mealieapp.shared.api.model.Recipe
 import com.decoapps.mealieapp.shared.cooking.CookingPages
 import com.decoapps.mealieapp.shared.cooking.CookingProgress
 import com.decoapps.mealieapp.shared.cooking.CookingSync
+import com.decoapps.mealieapp.shared.markdown.mealieImagePath
 import com.decoapps.mealieapp.wear.ui.mealplan.watchMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -76,6 +77,10 @@ class RecipeViewModel(
             }
         }
     }
+
+    /** An image written in a recipe text, through the phone; null for images outside Mealie (not relayed). */
+    fun markdownImageUrl(url: String): String? =
+        mealieImagePath(url)?.takeIf { it.startsWith("/api/") }?.let { client.baseUrl + it }
 
     fun imageUrl(recipe: Recipe): String? =
         recipe.image?.let { client.recipes.imageUrl(recipe.id) + "?v=$it" }

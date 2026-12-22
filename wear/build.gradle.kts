@@ -99,6 +99,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
+    // Fake image loading for screenshots
+    testImplementation(libs.coil.test)
     testImplementation(composeBom)
     testImplementation(libs.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit.v113)

@@ -1,27 +1,40 @@
 package com.decoapps.mealieapp.mobile.ui.common
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BrokenImage
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import coil3.compose.SubcomposeAsyncImage
+import com.decoapps.mealieapp.shared.markdown.MarkdownStyle
+import com.decoapps.mealieapp.shared.markdown.MdBlock
+import com.decoapps.mealieapp.shared.markdown.mealieImagePath
+import com.decoapps.mealieapp.shared.markdown.MarkdownText as SharedMarkdownText
 
-/**
- * Text that may hold the little Markdown Mealie's editor writes: headings,
- * lists, **bold**, *italic* and links. Anything else shows as plain text.
- */
+/** The Mealie server address, to load the images written in recipe text. */
+val LocalServerUrl = staticCompositionLocalOf<String?> { null }
+
+/** Markdown from Mealie (steps, descriptions, notes), images included. */
 @Composable
 fun MarkdownText(
     markdown: String,
@@ -29,53 +42,54 @@ fun MarkdownText(
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     color: Color = Color.Unspecified,
 ) {
-    val linkColor = MaterialTheme.colorScheme.primary
-    val text = remember(markdown, linkColor) { markdownToAnnotated(markdown, linkColor) }
-    Text(text, modifier = modifier, style = style, color = color)
+    SharedMarkdownText(markdown, markdownStyle(style, color), modifier) { MarkdownImage(it) }
 }
 
-private val INLINE = Regex("""\*\*(.+?)\*\*|__(.+?)__|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?!\w)|(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)|\[([^]]+)]\(([^)\s]+)\)|<[^>]+>""")
-
-fun markdownToAnnotated(markdown: String, linkColor: Color): AnnotatedString = buildAnnotatedString {
-    val lines = markdown.trim().replace("\r\n", "\n").lines()
-    lines.forEachIndexed { index, rawLine ->
-        var line = rawLine
-        val heading = Regex("^\\s{0,3}#{1,6}\\s+").find(line)
-        val bullet = Regex("^\\s*[-*+]\\s+").find(line)
-        when {
-            heading != null -> {
-                line = line.substring(heading.range.last + 1)
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { inline(line, linkColor) }
-            }
-            bullet != null -> {
-                append("•  ")
-                inline(line.substring(bullet.range.last + 1), linkColor)
-            }
-            else -> inline(line, linkColor)
-        }
-        if (index < lines.lastIndex) append('\n')
-    }
+@Composable
+fun markdownStyle(style: TextStyle, color: Color = Color.Unspecified): MarkdownStyle {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val textColor = color.takeOrElse { style.color.takeOrElse { colors.onSurface } }
+    return MarkdownStyle(
+        text = style.copy(color = textColor),
+        headings = listOf(type.titleLarge, type.titleMedium, type.titleSmall).map {
+            it.copy(color = textColor, fontWeight = FontWeight.SemiBold)
+        },
+        linkColor = colors.primary,
+        codeBackground = colors.surfaceContainerHighest,
+        accent = colors.primary,
+    )
 }
 
-private fun AnnotatedString.Builder.inline(text: String, linkColor: Color) {
-    var last = 0
-    INLINE.findAll(text).forEach { match ->
-        append(text.substring(last, match.range.first))
-        val g = match.groupValues
-        when {
-            g[1].isNotEmpty() || g[2].isNotEmpty() ->
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(g[1] + g[2], linkColor) }
-            g[3].isNotEmpty() || g[4].isNotEmpty() ->
-                withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { inline(g[3] + g[4], linkColor) }
-            g[5].isNotEmpty() -> withLink(
-                LinkAnnotation.Url(
-                    g[6],
-                    TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
-                ),
-            ) { append(g[5]) }
-            else -> Unit // HTML tag: dropped
-        }
-        last = match.range.last + 1
-    }
-    append(text.substring(last))
+/**
+ * One image of a recipe text, loaded on its own when it comes on screen.
+ * Mealie's images go to the app's server address; others are loaded as they are.
+ */
+@Composable
+private fun MarkdownImage(image: MdBlock.Image) {
+    val server = LocalServerUrl.current
+    val url = mealieImagePath(image.url, server)?.let { path -> server?.trimEnd('/')?.plus(path) }
+        ?: image.url.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+    val shape = RoundedCornerShape(12.dp)
+    SubcomposeAsyncImage(
+        model = url,
+        contentDescription = image.alt.ifBlank { null },
+        contentScale = ContentScale.FillWidth,
+        modifier = Modifier.fillMaxWidth().clip(shape),
+        loading = { Box(Modifier.fillMaxWidth().height(180.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh)) },
+        error = {
+            Row(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.BrokenImage, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    image.alt.ifBlank { image.url.substringAfterLast('/') },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    )
 }

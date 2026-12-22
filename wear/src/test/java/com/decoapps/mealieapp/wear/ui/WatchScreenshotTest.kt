@@ -23,6 +23,11 @@ import com.decoapps.mealieapp.wear.ui.mealplan.MealPlanState
 import com.decoapps.mealieapp.wear.ui.mealplan.buildWatchPlan
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.datetime.LocalDate
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.test.FakeImage
+import coil3.test.FakeImageLoaderEngine
+import org.robolectric.RuntimeEnvironment
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -114,11 +119,20 @@ class WatchScreenshotTest {
         notes = listOf(RecipeNote("Consiglio", "Il giorno dopo è ancora più buona.")),
     )
 
-    private fun captureRecipe(name: String, state: WatchRecipeState, scrollTo: Int? = null, openOn: Int? = null) {
+    private fun captureRecipe(
+        name: String,
+        state: WatchRecipeState,
+        scrollTo: Int? = null,
+        openOn: Int? = null,
+        stepImages: Boolean = false,
+    ) {
+        val engine = FakeImageLoaderEngine.Builder().default(FakeImage(width = 1600, height = 900, color = 0xFFE58325.toInt())).build()
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(RuntimeEnvironment.getApplication()).components { add(engine) }.build())
         compose.setContent {
             Screen {
                 RecipeContent(
                     state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onPageShown = {}, onRestart = {},
+                    stepImageUrl = if (stepImages) { url -> "https://mealie.relay$url" } else null,
                     ingredientsOpenOn = openOn,
                 )
             }
@@ -129,6 +143,24 @@ class WatchScreenshotTest {
     }
 
     private val progress = CookingProgress.start(recipe).toggleIngredient(0)
+
+    private val markdownRecipe = recipe.copy(
+        recipeInstructions = listOf(RecipeStep(title = "Besciamella", text = "Prepara la besciamella:\n\n1. Sciogli **50 g di burro**\n2. Aggiungi la farina e mescola\n3. Versa il latte *a filo*\n\n<img src=\"/api/media/recipes/l/assets/besciamella.jpg\">\n\n> Non smettere mai di mescolare, o si formano ~~grumi~~ i grumi.\n\n| Strato | Ragù | Besciamella |\n|---|---|---|\n| 1–5 | 2 mestoli | 1 mestolo |\n| 6 | 3 mestoli | tutto il resto |")),
+    )
+
+    @Test
+    @Config(qualifiers = "it-$LARGE_ROUND")
+    fun recipeMarkdown() = captureRecipe("watch-recipe-markdown-it", WatchRecipeState(markdownRecipe, page = 1))
+
+    @Test
+    @Config(qualifiers = "it-$LARGE_ROUND")
+    fun recipeMarkdownTable() = captureRecipe("watch-recipe-markdown-table-it", WatchRecipeState(markdownRecipe, page = 1), scrollTo = 5)
+
+    @Test
+    @Config(qualifiers = "it-$LARGE_ROUND")
+    fun recipeMarkdownImages() = captureRecipe(
+        "watch-recipe-markdown-images-it", WatchRecipeState(markdownRecipe, page = 1), scrollTo = 3, stepImages = true,
+    )
 
     @Test
     fun recipe() = captureRecipe("watch-recipe", WatchRecipeState(recipe, progress = progress))

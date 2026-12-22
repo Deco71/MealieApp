@@ -142,6 +142,5 @@ class RecipeTest {
         assertEquals(5400, parseLegacyDuration("1 hour 30 minutes"))
         assertEquals(5400, parseLegacyDuration("PT1H30M"))
         assertNull(parseLegacyDuration("overnight"))
-        assertEquals("Title\n• one *x*\nlink and bold", markdownToPlainText("## Title\n- one _x_\n[link](http://a) and **bold**").replace("one x", "one *x*"))
     }
 }

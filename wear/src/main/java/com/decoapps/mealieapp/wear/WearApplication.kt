@@ -8,6 +8,7 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import com.decoapps.mealieapp.shared.api.MealieClient
 import com.decoapps.mealieapp.shared.cooking.DataLayerCookingSync
 import com.decoapps.mealieapp.shared.relay.RelayEngine
+import com.decoapps.mealieapp.shared.settings.DataLayerWatchSettings
 import com.decoapps.mealieapp.wear.relay.PhoneRelay
 import io.ktor.client.HttpClient
 
@@ -25,6 +26,9 @@ class WearApplication : Application(), SingletonImageLoader.Factory {
 
     /** Cooking progress shared with the phone (Data Layer). */
     val cookingSync by lazy { DataLayerCookingSync(this) }
+
+    /** Options set in the phone app (Data Layer). */
+    val watchSettings by lazy { DataLayerWatchSettings(this) }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)

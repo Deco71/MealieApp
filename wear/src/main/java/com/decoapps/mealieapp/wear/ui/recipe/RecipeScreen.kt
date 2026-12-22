@@ -18,8 +18,10 @@ import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +60,11 @@ import com.decoapps.mealieapp.shared.cooking.CookingPages
 import com.decoapps.mealieapp.shared.recipe.baseServings
 import com.decoapps.mealieapp.shared.recipe.formatQuantity
 import com.decoapps.mealieapp.shared.recipe.ingredientSections
-import com.decoapps.mealieapp.shared.recipe.markdownToPlainText
+import com.decoapps.mealieapp.shared.markdown.Markdown
+import com.decoapps.mealieapp.shared.markdown.MarkdownBlock
+import com.decoapps.mealieapp.shared.markdown.MarkdownText
+import com.decoapps.mealieapp.shared.settings.WatchSettings
+import kotlinx.coroutines.flow.Flow
 import com.decoapps.mealieapp.shared.recipe.stepSections
 import com.decoapps.mealieapp.shared.recipe.text
 import com.decoapps.mealieapp.shared.recipe.times
@@ -66,8 +72,9 @@ import com.decoapps.mealieapp.wear.R
 import kotlin.math.roundToInt
 
 @Composable
-fun RecipeScreen(viewModel: RecipeViewModel) {
+fun RecipeScreen(viewModel: RecipeViewModel, settings: Flow<WatchSettings>) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val watchSettings by settings.collectAsStateWithLifecycle(WatchSettings())
     RecipeContent(
         state = state,
         imageUrl = viewModel::imageUrl,
@@ -75,6 +82,7 @@ fun RecipeScreen(viewModel: RecipeViewModel) {
         onToggleIngredient = viewModel::toggleIngredient,
         onPageShown = viewModel::onPageShown,
         onRestart = viewModel::restart,
+        stepImageUrl = if (watchSettings.stepImages) viewModel::markdownImageUrl else null,
     )
 }
 
@@ -87,6 +95,8 @@ fun RecipeContent(
     onToggleIngredient: (Int) -> Unit,
     onPageShown: (Int) -> Unit,
     onRestart: () -> Unit,
+    /** Where images in recipe texts load from; null hides them (the user's setting). */
+    stepImageUrl: ((String) -> String?)? = null,
     /** Screenshot tests only: the step page whose ingredients start open. */
     ingredientsOpenOn: Int? = null,
 ) {
@@ -94,7 +104,9 @@ fun RecipeContent(
     if (recipe == null) {
         Loading(state, onRefresh)
     } else {
-        RecipePages(recipe, state, imageUrl(recipe), onToggleIngredient, onPageShown, onRestart, ingredientsOpenOn)
+        CompositionLocalProvider(LocalStepImageUrl provides stepImageUrl) {
+            RecipePages(recipe, state, imageUrl(recipe), onToggleIngredient, onPageShown, onRestart, ingredientsOpenOn)
+        }
     }
 }
 
@@ -185,7 +197,7 @@ private fun IngredientsPage(recipe: Recipe, state: WatchRecipeState, imageUrl: S
                             if (note.title.isNotBlank()) {
                                 Text(note.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
-                            Text(markdownToPlainText(note.text), style = MaterialTheme.typography.bodySmall)
+                            MarkdownText(note.text, watchMarkdownStyle(MaterialTheme.typography.bodySmall)) { WatchMarkdownImage(it) }
                         }
                     }
                 }
@@ -213,6 +225,8 @@ private fun StepPage(
     val ingredientList = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     val hasIngredients = recipe.recipeIngredient.isNotEmpty()
+    val blocks = remember(text) { Markdown.parse(text) }
+    val markdownStyle = watchMarkdownStyle()
     TwoLevelPage(
         mainState = stepList,
         belowState = ingredientList,
@@ -231,13 +245,18 @@ private fun StepPage(
                             }
                         }
                     }
-                    item(key = "text") {
-                        Text(
-                            markdownToPlainText(text),
-                            style = MaterialTheme.typography.bodyLarge,
-                            // No scroll morphing: a long text would be squeezed while it is read.
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                        )
+                    // One item per block, so each image is loaded only when it comes on screen.
+                    // No scroll morphing: a long text would be squeezed while it is read.
+                    // Wider side margins than a plain text: list numbers sit at the
+                    // very start of the line, where the round screen cuts in.
+                    blocks.forEachIndexed { i, block ->
+                        item(key = "text-$i") {
+                            if (isShown(block)) {
+                                MarkdownBlock(block, markdownStyle, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)) {
+                                    WatchMarkdownImage(it)
+                                }
+                            }
+                        }
                     }
                     if (hasIngredients) {
                         item(key = "hint") { LevelHint(stringResource(R.string.ingredients), down = true, pull = pull) }
