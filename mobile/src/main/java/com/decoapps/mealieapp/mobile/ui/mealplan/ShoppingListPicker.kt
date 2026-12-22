@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material3.AlertDialog
@@ -38,7 +40,7 @@ fun ShoppingListPickerDialog(
                     CircularProgressIndicator()
                 }
                 lists.isEmpty() -> Text(stringResource(R.string.no_shopping_lists))
-                else -> Column {
+                else -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     lists.forEach { list ->
                         ListItem(
                             headlineContent = { Text(list.name ?: stringResource(R.string.untitled_list)) },

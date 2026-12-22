@@ -7,17 +7,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.Sort
@@ -28,9 +32,9 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -211,7 +215,8 @@ fun RecipeListContent(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = bottomBar,
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // Above the keyboard while searching: the last results must be reachable.
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             OutlinedTextField(
                 value = state.query,
                 onValueChange = onQuery,
@@ -257,9 +262,11 @@ fun RecipeListContent(
 
     if (addOpen) {
         ModalBottomSheet(onDismissRequest = { addOpen = false }) {
-            SheetAction(Icons.Outlined.Link, R.string.import_from_link, R.string.import_from_link_hint) { addOpen = false; onImport() }
-            SheetAction(Icons.Outlined.EditNote, R.string.create_recipe, R.string.create_recipe_hint) { addOpen = false; onCreate() }
-            Spacer(Modifier.height(24.dp))
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                SheetAction(Icons.Outlined.Link, R.string.import_from_link, R.string.import_from_link_hint) { addOpen = false; onImport() }
+                SheetAction(Icons.Outlined.EditNote, R.string.create_recipe, R.string.create_recipe_hint) { addOpen = false; onCreate() }
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }
@@ -337,7 +344,7 @@ fun ImportDialog(
         icon = { Icon(Icons.Outlined.Link, null) },
         title = { Text(stringResource(R.string.import_from_link)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.import_intro), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     value = state.url,
@@ -389,7 +396,7 @@ fun CreateDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.create_recipe)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = state.name,
                     onValueChange = { name -> onChange { (it as AddRecipeDialog.Create).copy(name = name, error = null) } },
