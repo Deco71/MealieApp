@@ -115,7 +115,10 @@ iOS app is ever made:
   then "done". Under each step the ingredients wait one level down
   (`TwoLevelPage`): a push past the end of the step (drag, or a crown turn
   after a pause) opens them, and a push past their top goes back. Reading to
-  the end never opens them by itself. Swiping forward marks the
+  the end never opens them by itself.
+- On a recipe's first page a swipe right from anywhere goes back
+  (`SwipeBackBox`): Wear's pager alone would leave only the left 15% of the
+  screen to it. It pops the recipe, so it returns to whatever opened it. Swiping forward marks the
   page left as done, swiping back undoes it; when the phone ticks steps, the
   watch moves to the first open one.
 - Display helpers (ingredient sections, scaling with fractions, durations,

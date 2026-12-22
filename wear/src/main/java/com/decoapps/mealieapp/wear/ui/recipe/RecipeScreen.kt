@@ -72,7 +72,7 @@ import com.decoapps.mealieapp.wear.R
 import kotlin.math.roundToInt
 
 @Composable
-fun RecipeScreen(viewModel: RecipeViewModel, settings: Flow<WatchSettings>) {
+fun RecipeScreen(viewModel: RecipeViewModel, settings: Flow<WatchSettings>, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val watchSettings by settings.collectAsStateWithLifecycle(WatchSettings())
     RecipeContent(
@@ -82,6 +82,7 @@ fun RecipeScreen(viewModel: RecipeViewModel, settings: Flow<WatchSettings>) {
         onToggleIngredient = viewModel::toggleIngredient,
         onPageShown = viewModel::onPageShown,
         onRestart = viewModel::restart,
+        onBack = onBack,
         stepImageUrl = if (watchSettings.stepImages) viewModel::markdownImageUrl else null,
     )
 }
@@ -95,6 +96,8 @@ fun RecipeContent(
     onToggleIngredient: (Int) -> Unit,
     onPageShown: (Int) -> Unit,
     onRestart: () -> Unit,
+    /** Swipe right on the first page: back to the screen the recipe was opened from. */
+    onBack: () -> Unit = {},
     /** Where images in recipe texts load from; null hides them (the user's setting). */
     stepImageUrl: ((String) -> String?)? = null,
     /** Screenshot tests only: the step page whose ingredients start open. */
@@ -105,7 +108,7 @@ fun RecipeContent(
         Loading(state, onRefresh)
     } else {
         CompositionLocalProvider(LocalStepImageUrl provides stepImageUrl) {
-            RecipePages(recipe, state, imageUrl(recipe), onToggleIngredient, onPageShown, onRestart, ingredientsOpenOn)
+            RecipePages(recipe, state, imageUrl(recipe), onToggleIngredient, onPageShown, onRestart, onBack, ingredientsOpenOn)
         }
     }
 }
@@ -122,6 +125,7 @@ private fun RecipePages(
     onToggleIngredient: (Int) -> Unit,
     onPageShown: (Int) -> Unit,
     onRestart: () -> Unit,
+    onBack: () -> Unit,
     ingredientsOpenOn: Int?,
 ) {
     val steps = remember(recipe) {
@@ -147,20 +151,25 @@ private fun RecipePages(
         snapshotFlow { pagerState.settledPage }.collect(onPageShown)
     }
 
-    HorizontalPagerScaffold(pagerState = pagerState) {
-        HorizontalPager(state = pagerState) { page ->
-            AnimatedPage(page, pagerState) {
-                when (page) {
-                    0 -> IngredientsPage(recipe, ingredients, checked, imageUrl, onToggleIngredient)
-                    pageCount - 1 -> DonePage(recipe, onRestart)
-                    else -> {
-                        val (numbered, section, number) = steps[page - 1]
-                        StepPage(
-                            ingredients, checked, numbered.step.text, section, number, steps.size, onToggleIngredient,
-                            isCurrentPage = { pagerState.currentPage == page },
-                            isSettled = { pagerState.settledPage == page && !pagerState.isScrollInProgress },
-                            initiallyOpen = ingredientsOpenOn == page,
-                        )
+    SwipeBackBox(
+        enabled = { pagerState.currentPage == 0 && !pagerState.isScrollInProgress },
+        onBack = onBack,
+    ) {
+        HorizontalPagerScaffold(pagerState = pagerState) {
+            HorizontalPager(state = pagerState) { page ->
+                AnimatedPage(page, pagerState) {
+                    when (page) {
+                        0 -> IngredientsPage(recipe, ingredients, checked, imageUrl, onToggleIngredient)
+                        pageCount - 1 -> DonePage(recipe, onRestart)
+                        else -> {
+                            val (numbered, section, number) = steps[page - 1]
+                            StepPage(
+                                ingredients, checked, numbered.step.text, section, number, steps.size, onToggleIngredient,
+                                isCurrentPage = { pagerState.currentPage == page },
+                                isSettled = { pagerState.settledPage == page && !pagerState.isScrollInProgress },
+                                initiallyOpen = ingredientsOpenOn == page,
+                            )
+                        }
                     }
                 }
             }

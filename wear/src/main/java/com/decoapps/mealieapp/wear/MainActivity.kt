@@ -58,7 +58,12 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("$RECIPE/{$SLUG}") { entry ->
                             val slug = entry.arguments?.getString(SLUG).orEmpty()
-                            RecipeScreen(viewModel { RecipeViewModel(client, slug, app.cookingSync) }, remember { app.watchSettings.observe() })
+                            RecipeScreen(
+                                viewModel = viewModel { RecipeViewModel(client, slug, app.cookingSync) },
+                                settings = remember { app.watchSettings.observe() },
+                                // Names the recipe, so a second call can never close the screen below it too.
+                                onBack = { nav.popBackStack("$RECIPE/{$SLUG}", inclusive = true) },
+                            )
                         }
                     }
                 }
