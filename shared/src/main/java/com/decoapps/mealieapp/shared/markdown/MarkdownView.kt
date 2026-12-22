@@ -1,6 +1,19 @@
 package com.decoapps.mealieapp.shared.markdown
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +30,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -50,6 +64,8 @@ data class MarkdownStyle(
     val blockSpacing: Dp = 8.dp,
     /** The watch has no browser: there links are only colored. */
     val linksClickable: Boolean = true,
+    /** Tables as one card per row (small screens) instead of a grid. */
+    val tableAsCards: Boolean = false,
 )
 
 /** [blocks] one under the other. [image] draws an image block (each app loads them its own way). */
@@ -128,26 +144,152 @@ fun MarkdownBlock(
 private fun Table(table: MdBlock.Table, style: MarkdownStyle, modifier: Modifier) {
     val columns = maxOf(table.header.size, table.rows.maxOfOrNull { it.size } ?: 0)
     if (columns == 0) return
-    val line = style.accent.copy(alpha = 0.4f)
-    Column(modifier.fillMaxWidth()) {
+    if (style.tableAsCards) TableCards(table, columns, style, modifier) else GridTable(table, columns, style, modifier)
+}
+
+/**
+ * A table as a grid. Each column is as wide as its content needs (up to
+ * [MAX_COLUMN]); narrow tables stretch to the full width, wide ones scroll
+ * sideways under a fixed first column.
+ */
+@Composable
+private fun GridTable(table: MdBlock.Table, columns: Int, style: MarkdownStyle, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val headerStyle = style.text.copy(fontWeight = FontWeight.SemiBold)
+    val natural = remember(table, style, density) {
+        (0 until columns).map { c ->
+            val cells = listOf(table.header.getOrNull(c) to headerStyle) + table.rows.map { it.getOrNull(c) to style.text }
+            val widest = cells.maxOf { (cell, textStyle) ->
+                if (cell.isNullOrEmpty()) 0 else measurer.measure(cell.toAnnotatedString(style), textStyle, maxLines = 1).size.width
+            }
+            with(density) { widest.toDp() }.coerceIn(MIN_COLUMN, MAX_COLUMN)
+        }
+    }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val gap = 12.dp
+        val needed = natural.fold(0.dp) { sum, w -> sum + w } + gap * (columns - 1)
+        val widths = if (needed < maxWidth) {
+            // Room to spare: share it out, wider columns getting more.
+            val extra = maxWidth - needed
+            val content = natural.fold(0.dp) { sum, w -> sum + w }
+            natural.map { it + extra * (it / content) }
+        } else {
+            natural
+        }
+        val scrolls = needed > maxWidth && columns > 1
+        // A wide table scrolls sideways under its first column, which stays put
+        // so each row keeps its name. All rows share one scroll position.
+        val frozen = if (scrolls) widths[0] else 0.dp
+        val moving = if (scrolls) widths.drop(1) else widths
+        val scroll = rememberScrollState()
+
         @Composable
-        fun row(cells: List<List<MdInline>>, cellStyle: TextStyle) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(columns) { c ->
-                    InlineText(cells.getOrElse(c) { emptyList() }, style, cellStyle, Modifier.weight(1f))
+        fun row(cells: List<List<MdInline>>, cellStyle: TextStyle, isHeader: Boolean = false) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                if (scrolls) {
+                    InlineText(cells.getOrElse(0) { emptyList() }, style, cellStyle, Modifier.width(frozen))
+                    Box(Modifier.weight(1f)) {
+                        Row(
+                            Modifier.fadingEdges(scroll).horizontalScroll(scroll),
+                            horizontalArrangement = Arrangement.spacedBy(gap),
+                        ) {
+                            moving.forEachIndexed { i, w -> InlineText(cells.getOrElse(i + 1) { emptyList() }, style, cellStyle, Modifier.width(w)) }
+                        }
+                        // On the header: arrows to the sides with more columns.
+                        if (isHeader) {
+                            if (scroll.value > 0) ScrollHint("‹", style, Modifier.align(Alignment.CenterStart))
+                            if (scroll.value < scroll.maxValue) ScrollHint("›", style, Modifier.align(Alignment.CenterEnd))
+                        }
+                    }
+                } else {
+                    widths.forEachIndexed { c, w -> InlineText(cells.getOrElse(c) { emptyList() }, style, cellStyle, Modifier.width(w)) }
                 }
             }
         }
-        if (table.header.isNotEmpty()) {
-            row(table.header, style.text.copy(fontWeight = FontWeight.SemiBold))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(style.accent.copy(alpha = 0.7f)))
-        }
-        table.rows.forEachIndexed { i, cells ->
-            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(line))
-            row(cells, style.text)
+
+        Column(Modifier.fillMaxWidth()) {
+            if (table.header.isNotEmpty()) {
+                row(table.header, headerStyle, isHeader = true)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(style.accent.copy(alpha = 0.7f)))
+            }
+            table.rows.forEachIndexed { i, cells ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(style.accent.copy(alpha = 0.4f)))
+                row(cells, style.text)
+            }
         }
     }
 }
+
+/**
+ * A table for a small round screen: one card per row, each value with its
+ * column's name ("Ragù 2 mestoli"). The first value leads the card, in bold.
+ */
+@Composable
+private fun TableCards(table: MdBlock.Table, columns: Int, style: MarkdownStyle, modifier: Modifier) {
+    val label = SpanStyle(color = style.accent, fontWeight = FontWeight.Normal)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(style.blockSpacing)) {
+        table.rows.forEach { cells ->
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(style.codeBackground).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                repeat(columns) { c ->
+                    val value = cells.getOrElse(c) { emptyList() }
+                    if (value.isNotEmpty()) {
+                        val name = table.header.getOrNull(c)?.let { Markdown.run { it.plainText() } }.orEmpty().trim()
+                        val text = remember(value, name, style) {
+                            buildAnnotatedString {
+                                if (name.isNotEmpty()) {
+                                    withStyle(label) { append(name) }
+                                    append("  ")
+                                }
+                                append(value.toAnnotatedString(style))
+                            }
+                        }
+                        val textStyle = if (c == 0) style.text.copy(fontWeight = FontWeight.SemiBold) else style.text
+                        BasicText(text, style = textStyle)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScrollHint(arrow: String, style: MarkdownStyle, modifier: Modifier) {
+    BasicText(
+        arrow,
+        modifier.clip(RoundedCornerShape(50)).background(style.codeBackground).padding(horizontal = 8.dp),
+        style = style.text.copy(color = style.accent, fontWeight = FontWeight.Bold),
+    )
+}
+
+/** Fades the sides a table can still scroll to, so the user sees there is more. */
+private fun Modifier.fadingEdges(scroll: ScrollState, width: Dp = 32.dp): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val w = width.toPx().coerceAtMost(size.width / 3)
+        if (scroll.value < scroll.maxValue) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = size.width - w, endX = size.width),
+                topLeft = Offset(size.width - w, 0f),
+                size = Size(w, size.height),
+                blendMode = BlendMode.DstOut,
+            )
+        }
+        if (scroll.value > 0) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = 0f, endX = w),
+                size = Size(w, size.height),
+                blendMode = BlendMode.DstOut,
+            )
+        }
+    }
+
+private val MIN_COLUMN = 48.dp
+private val MAX_COLUMN = 200.dp
 
 @Composable
 private fun InlineText(content: List<MdInline>, style: MarkdownStyle, textStyle: TextStyle, modifier: Modifier) {

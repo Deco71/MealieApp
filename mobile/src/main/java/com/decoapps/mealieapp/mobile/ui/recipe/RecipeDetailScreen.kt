@@ -1,6 +1,15 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -420,11 +429,16 @@ private fun ServingsScaler(state: RecipeDetailState, actions: RecipeDetailAction
 @Composable
 private fun StepCard(number: Int, summary: String?, text: String, done: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val toggle by rememberUpdatedState(onClick)
     OutlinedCard(
-        onClick = onClick,
         border = BorderStroke(1.dp, if (done) colors.outlineVariant else colors.outline.copy(alpha = 0.4f)),
         colors = CardDefaults.outlinedCardColors(containerColor = if (done) colors.surfaceContainer else colors.surface),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            // Taps only, not a clickable: a card-wide clickable kept wide tables
+            // in the step from scrolling sideways.
+            .pointerInput(Unit) { detectTapGestures(onTap = { toggle() }) }
+            .semantics { role = Role.Checkbox; toggleableState = ToggleableState(done); onClick { toggle(); true } },
     ) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = CircleShape, color = if (done) colors.surfaceContainerHighest else colors.primary, modifier = Modifier.size(28.dp)) {

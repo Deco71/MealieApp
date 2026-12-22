@@ -156,6 +156,12 @@ class WatchScreenshotTest {
     @Config(qualifiers = "it-$LARGE_ROUND")
     fun recipeMarkdownTable() = captureRecipe("watch-recipe-markdown-table-it", WatchRecipeState(markdownRecipe, page = 1), scrollTo = 5)
 
+    private val bigTableRecipe = recipe.copy(recipeInstructions = listOf(RecipeStep(text = "Scegli l'impasto:\n\n| Impasto | Farina | Acqua | Sale | Lievito | Riposo | Forno |\n|---|---|---|---|---|---|---|\n| Napoletana | 1000 g tipo 00 | 650 ml | 28 g | 3 g fresco | 24 h in frigo | 450 °C, 90 s |\n| In teglia | 1000 g tipo 1 | 800 ml | 25 g | 5 g fresco | 48 h | 250 °C, 15 min |\n| Romana | 1000 g tipo 0 | 600 ml | 22 g | 4 g secco | 8 h | 300 °C, 4 min |\n| Integrale | 600 g integrale + 400 g tipo 1 | 750 ml | 25 g | 6 g fresco | 12 h | 280 °C, 8 min |\n| Senza glutine | 1000 g mix | 900 ml | 20 g | 10 g fresco | 4 h | 230 °C, 18 min |\n| Pinsa | 800 g grano + 200 g riso | 780 ml | 24 g | 4 g fresco | 72 h | 260 °C, 12 min |")))
+
+    @Test
+    @Config(qualifiers = "it-$LARGE_ROUND")
+    fun recipeBigTable() = captureRecipe("watch-recipe-big-table-it", WatchRecipeState(bigTableRecipe, page = 1), scrollTo = 2)
+
     @Test
     @Config(qualifiers = "it-$LARGE_ROUND")
     fun recipeMarkdownImages() = captureRecipe(

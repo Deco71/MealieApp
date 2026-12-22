@@ -92,6 +92,11 @@ iOS app is ever made:
   an image and `<br>` a line break; other tags are dropped. Images are blocks
   of their own, each loaded alone by Coil when it comes on screen; any
   `/api/media/` address counts as the user's server.
+- Tables: on the phone a grid whose columns are as wide as their content;
+  when it does not fit, it scrolls sideways under a fixed first column, with
+  faded edges and arrows on the header. On the watch (`tableAsCards`) each
+  row is a card listing "column name value", as the pager already uses
+  sideways swipes.
 - Images in steps on the watch are off unless turned on in the phone's
   Settings (`WatchSettings`, sent as a Data Layer item). They go through the
   relay one per request; the phone shrinks any image too large for one answer

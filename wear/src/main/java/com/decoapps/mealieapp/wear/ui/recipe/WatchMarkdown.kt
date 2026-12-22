@@ -42,6 +42,7 @@ fun watchMarkdownStyle(text: TextStyle = MaterialTheme.typography.bodyLarge): Ma
         accent = colors.primary,
         blockSpacing = 6.dp,
         linksClickable = false,
+        tableAsCards = true,
     )
 }
 

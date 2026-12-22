@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollToIndex
 import com.decoapps.mealieapp.mobile.theme.AppTheme
 import com.decoapps.mealieapp.mobile.ui.recipe.RecipeDetailActions
@@ -97,7 +101,13 @@ class RecipeScreenshotTest {
         override fun imageUrl(recipe: Recipe): String? = null
     }
 
-    private fun shot(name: String, dark: Boolean = false, scrollTo: Int? = null, content: @Composable () -> Unit) {
+    private fun shot(
+        name: String,
+        dark: Boolean = false,
+        scrollTo: Int? = null,
+        swipeTableLeft: Boolean = false,
+        content: @Composable () -> Unit,
+    ) {
         // Every image is a plain orange picture, 16:9.
         val engine = FakeImageLoaderEngine.Builder().default(FakeImage(width = 1600, height = 900, color = 0xFFE58325.toInt())).build()
         SingletonImageLoader.setUnsafe(ImageLoader.Builder(RuntimeEnvironment.getApplication()).components { add(engine) }.build())
@@ -105,6 +115,15 @@ class RecipeScreenshotTest {
             CompositionLocalProvider(LocalServerUrl provides "https://mealie.test") { AppTheme(darkTheme = dark) { content() } }
         }
         scrollTo?.let { compose.onNode(hasScrollToIndexAction()).performScrollToIndex(it) }
+        if (swipeTableLeft) {
+            // A finger drag across the table, right to left: about half of it.
+            compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))[2].performTouchInput {
+                down(Offset(right - 40f, centerY))
+                repeat(12) { moveBy(Offset(-50f, 0f)) }
+                up()
+            }
+            compose.waitForIdle()
+        }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
@@ -139,6 +158,19 @@ class RecipeScreenshotTest {
 
     @Test fun recipeMarkdown() = shot("recipe-markdown", scrollTo = 2) {
         RecipeDetailContent(RecipeDetailState("m", markdownRecipe, progress = CookingProgress.start(markdownRecipe)), actions, SnackbarHostState())
+    }
+
+    private val bigTableRecipe = Recipe(
+        id = "p", name = "Impasti per pizza", slug = "p",
+        recipeInstructions = listOf(RecipeStep(text = "Scegli l'impasto:\n\n| Impasto | Farina | Acqua | Sale | Lievito | Riposo | Forno |\n|---|---|---|---|---|---|---|\n| Napoletana | 1000 g tipo 00 | 650 ml | 28 g | 3 g fresco | 24 h in frigo | 450 °C, 90 s |\n| In teglia | 1000 g tipo 1 | 800 ml | 25 g | 5 g fresco | 48 h | 250 °C, 15 min |\n| Romana | 1000 g tipo 0 | 600 ml | 22 g | 4 g secco | 8 h | 300 °C, 4 min |\n| Integrale | 600 g integrale + 400 g tipo 1 | 750 ml | 25 g | 6 g fresco | 12 h | 280 °C, 8 min |\n| Senza glutine | 1000 g mix | 900 ml | 20 g | 10 g fresco | 4 h | 230 °C, 18 min |\n| Pinsa | 800 g grano + 200 g riso | 780 ml | 24 g | 4 g fresco | 72 h | 260 °C, 12 min |")),
+    )
+
+    @Test fun recipeBigTable() = shot("recipe-big-table", scrollTo = 2) {
+        RecipeDetailContent(RecipeDetailState("p", bigTableRecipe, progress = CookingProgress.start(bigTableRecipe)), actions, SnackbarHostState())
+    }
+
+    @Test fun recipeBigTableScrolled() = shot("recipe-big-table-scrolled", swipeTableLeft = true) {
+        RecipeDetailContent(RecipeDetailState("p", bigTableRecipe, progress = CookingProgress.start(bigTableRecipe)), actions, SnackbarHostState())
     }
 
     @Test fun settings() = shot("settings") { SettingsContent(WatchSettings(stepImages = true), {}, {}) }
