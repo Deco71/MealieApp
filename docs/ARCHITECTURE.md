@@ -118,7 +118,10 @@ iOS app is ever made:
   the end never opens them by itself.
 - On a recipe's first page a swipe right from anywhere goes back
   (`SwipeBackBox`): Wear's pager alone would leave only the left 15% of the
-  screen to it, and up to Wear OS 5.1 only for swipes across half the screen. It pops the recipe, so it returns to whatever opened it. Swiping forward marks the
+  screen to it, and up to Wear OS 5.1 only for swipes across half the screen. On Wear OS 6 the window
+  itself competes for the gesture (`WearGestureInterceptionDetector`): the box
+  declares it can scroll that way, which makes the window leave it alone. Test
+  such gestures through the window, not only through Compose. It pops the recipe, so it returns to whatever opened it. Swiping forward marks the
   page left as done, swiping back undoes it; when the phone ticks steps, the
   watch moves to the first open one.
 - Display helpers (ingredient sections, scaling with fractions, durations,

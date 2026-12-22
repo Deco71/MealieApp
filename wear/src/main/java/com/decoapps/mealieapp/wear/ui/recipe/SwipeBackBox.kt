@@ -17,6 +17,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.semantics.ScrollAxisRange
+import androidx.compose.ui.semantics.horizontalScrollAxisRange
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -28,9 +31,13 @@ import kotlin.math.abs
  * go back" and takes every other swipe, even one to the right that has no page
  * to show. And from the edge, up to Wear OS 5.1, a slow swipe must cross half of
  * the screen. Here any drag that starts towards the right while [enabled] is
- * taken before the pager and the library see it, edge included; where the
- * system itself takes the gesture, this one is cancelled. Drags in any other
- * direction go to the content as usual.
+ * taken before the pager and the library see it, edge included. Drags in any
+ * other direction go to the content as usual.
+ *
+ * On Wear OS 6 the window also looks for swipes to the right and takes them
+ * from the app halfway when a move is long enough, as in a quick flick: which
+ * of the two won was a matter of luck. It leaves alone what says it can scroll
+ * that way, so this says so.
  */
 @Composable
 fun SwipeBackBox(enabled: () -> Boolean, onBack: () -> Unit, content: @Composable () -> Unit) {
@@ -40,7 +47,7 @@ fun SwipeBackBox(enabled: () -> Boolean, onBack: () -> Unit, content: @Composabl
     val scope = rememberCoroutineScope()
 
     Box(
-        Modifier.fillMaxSize().pointerInput(Unit) {
+        Modifier.fillMaxSize().semantics { horizontalScrollAxisRange = CAN_SCROLL_LEFT }.pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 if (!isEnabled()) return@awaitEachGesture
@@ -84,6 +91,9 @@ fun SwipeBackBox(enabled: () -> Boolean, onBack: () -> Unit, content: @Composabl
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = offset.value }) { content() }
     }
 }
+
+/** Any position but the first: "there is something to the left". */
+private val CAN_SCROLL_LEFT = ScrollAxisRange(value = { 1f }, maxValue = { 1f })
 
 /** How much of the screen a slow drag must cross. */
 private const val BACK_FRACTION = 0.25f
