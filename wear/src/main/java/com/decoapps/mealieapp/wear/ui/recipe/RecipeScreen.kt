@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.RestartAlt
@@ -22,6 +24,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -84,18 +87,20 @@ fun RecipeContent(
     onToggleIngredient: (Int) -> Unit,
     onPageShown: (Int) -> Unit,
     onRestart: () -> Unit,
+    /** Screenshot tests only: the step page whose ingredients start open. */
+    ingredientsOpenOn: Int? = null,
 ) {
     val recipe = state.recipe
     if (recipe == null) {
         Loading(state, onRefresh)
     } else {
-        RecipePages(recipe, state, imageUrl(recipe), onToggleIngredient, onPageShown, onRestart)
+        RecipePages(recipe, state, imageUrl(recipe), onToggleIngredient, onPageShown, onRestart, ingredientsOpenOn)
     }
 }
 
 /**
- * Ingredients, then one page per step, then "done", swiped sideways. On every
- * step page the ingredients follow the step, one scroll down away.
+ * Ingredients, then one page per step, then "done", swiped sideways. Under every
+ * step the ingredients wait one level down (see [TwoLevelPage]).
  */
 @Composable
 private fun RecipePages(
@@ -105,6 +110,7 @@ private fun RecipePages(
     onToggleIngredient: (Int) -> Unit,
     onPageShown: (Int) -> Unit,
     onRestart: () -> Unit,
+    ingredientsOpenOn: Int?,
 ) {
     val steps = stepSections(recipe.recipeInstructions).flatMap { section ->
         section.steps.mapIndexed { i, step -> Triple(step, section.title.takeIf { i == 0 }, step.number) }
@@ -129,7 +135,11 @@ private fun RecipePages(
                     pageCount - 1 -> DonePage(recipe, onRestart)
                     else -> {
                         val (numbered, section, number) = steps[page - 1]
-                        StepPage(recipe, state, numbered.step.text, section, number, steps.size, onToggleIngredient)
+                        StepPage(
+                            recipe, state, numbered.step.text, section, number, steps.size, onToggleIngredient,
+                            isCurrentPage = pagerState.currentPage == page,
+                            initiallyOpen = ingredientsOpenOn == page,
+                        )
                     }
                 }
             }
@@ -196,34 +206,77 @@ private fun StepPage(
     number: Int,
     stepCount: Int,
     onToggleIngredient: (Int) -> Unit,
+    isCurrentPage: Boolean,
+    initiallyOpen: Boolean,
 ) {
-    val listState = rememberTransformingLazyColumnState()
+    val stepList = rememberTransformingLazyColumnState()
+    val ingredientList = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
-    ScreenScaffold(scrollState = listState) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
-            item(key = "number") {
-                ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        section?.let {
-                            Text(it.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+    val hasIngredients = recipe.recipeIngredient.isNotEmpty()
+    TwoLevelPage(
+        mainState = stepList,
+        belowState = ingredientList,
+        isCurrentPage = isCurrentPage,
+        initiallyOpen = initiallyOpen && hasIngredients,
+        main = { pull ->
+            ScreenScaffold(scrollState = stepList) { contentPadding ->
+                TransformingLazyColumn(state = stepList, contentPadding = contentPadding) {
+                    item(key = "number") {
+                        ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                section?.let {
+                                    Text(it.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                                Text(stringResource(R.string.step_of, number, stepCount))
+                            }
                         }
-                        Text(stringResource(R.string.step_of, number, stepCount))
+                    }
+                    item(key = "text") {
+                        Text(
+                            markdownToPlainText(text),
+                            style = MaterialTheme.typography.bodyLarge,
+                            // No scroll morphing: a long text would be squeezed while it is read.
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        )
+                    }
+                    if (hasIngredients) {
+                        item(key = "hint") { LevelHint(stringResource(R.string.ingredients), down = true, pull = pull) }
                     }
                 }
             }
-            item(key = "text") {
-                Text(
-                    markdownToPlainText(text),
-                    style = MaterialTheme.typography.bodyLarge,
-                    // No scroll morphing: a long text would be squeezed while it is read.
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                )
+        },
+        below = { pull ->
+            ScreenScaffold(scrollState = ingredientList) { contentPadding ->
+                TransformingLazyColumn(state = ingredientList, contentPadding = contentPadding) {
+                    item(key = "back") { LevelHint(stringResource(R.string.step_number_short, number), down = false, pull = pull) }
+                    header("ingredients", R.string.ingredients, spec)
+                    ingredients(recipe, state, spec, onToggleIngredient)
+                }
             }
-            if (recipe.recipeIngredient.isNotEmpty()) {
-                header("ingredients", R.string.ingredients, spec)
-                ingredients(recipe, state, spec, onToggleIngredient)
-            }
-        }
+        },
+    )
+}
+
+/**
+ * Quiet hint that another level is there: a chevron and a word, dimmed. It
+ * brightens and moves with the push, so the user sees the gesture working.
+ */
+@Composable
+private fun LevelHint(label: String, down: Boolean, pull: Float) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = if (down) 12.dp else 0.dp, bottom = if (down) 0.dp else 4.dp)
+            .graphicsLayer {
+                alpha = 0.55f + 0.45f * pull
+                translationY = (if (down) -1 else 1) * pull * 6.dp.toPx()
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (!down) Icon(Icons.Outlined.KeyboardArrowUp, null, Modifier.size(18.dp), tint = color)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = color)
+        if (down) Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(18.dp), tint = color)
     }
 }
 

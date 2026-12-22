@@ -93,8 +93,11 @@ iOS app is ever made:
 - "Send to watch" opens `mealieapp://recipe/<slug>` on the watch with
   `RemoteActivityHelper`; the watch app declares the `mealie_watch_v1`
   capability so the phone only offers it when the app is installed there.
-- On the watch a recipe is a horizontal pager: ingredients, one page per step
-  (with the ingredients below the step), then "done". Swiping forward marks the
+- On the watch a recipe is a horizontal pager: ingredients, one page per step,
+  then "done". Under each step the ingredients wait one level down
+  (`TwoLevelPage`): a push past the end of the step (drag, or a crown turn
+  after a pause) opens them, and a push past their top goes back. Reading to
+  the end never opens them by itself. Swiping forward marks the
   page left as done, swiping back undoes it; when the phone ticks steps, the
   watch moves to the first open one.
 - Display helpers (ingredient sections, scaling with fractions, durations,

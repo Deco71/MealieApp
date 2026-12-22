@@ -114,9 +114,14 @@ class WatchScreenshotTest {
         notes = listOf(RecipeNote("Consiglio", "Il giorno dopo è ancora più buona.")),
     )
 
-    private fun captureRecipe(name: String, state: WatchRecipeState, scrollTo: Int? = null) {
+    private fun captureRecipe(name: String, state: WatchRecipeState, scrollTo: Int? = null, openOn: Int? = null) {
         compose.setContent {
-            Screen { RecipeContent(state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onPageShown = {}, onRestart = {}) }
+            Screen {
+                RecipeContent(
+                    state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onPageShown = {}, onRestart = {},
+                    ingredientsOpenOn = openOn,
+                )
+            }
         }
         // The first scrollable node is the pager; the page's list comes after it.
         scrollTo?.let { compose.onAllNodes(hasScrollToIndexAction())[1].performScrollToIndex(it) }
@@ -137,7 +142,7 @@ class WatchScreenshotTest {
     fun recipeStep() = captureRecipe("watch-recipe-step-it", WatchRecipeState(recipe, progress = progress, page = 2))
 
     @Test
-    fun recipeStepIngredients() = captureRecipe("watch-recipe-step-ingredients", WatchRecipeState(recipe, progress = progress, page = 1), scrollTo = 3)
+    fun recipeStepIngredients() = captureRecipe("watch-recipe-step-ingredients", WatchRecipeState(recipe, progress = progress, page = 1), openOn = 1)
 
     @Test
     fun recipeDone() = captureRecipe("watch-recipe-done", WatchRecipeState(recipe, progress = progress, page = 3))
