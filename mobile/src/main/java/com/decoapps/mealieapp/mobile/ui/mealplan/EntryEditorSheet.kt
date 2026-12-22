@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,12 +8,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Add
@@ -46,13 +46,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +69,7 @@ import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import kotlin.math.roundToInt
 
 /** Bottom sheet to create or edit a meal: recipe or note, days, type, servings. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,11 +86,29 @@ fun EntryEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        EntryEditorContent(state, imageUrl, onChange, onSearch, onSave, onDismiss)
+    }
+}
+
+/**
+ * The sheet's content, without the sheet (for tests). The form scrolls and the
+ * buttons stay below it, so nothing is squeezed when the keyboard takes half
+ * of the screen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EntryEditorContent(
+    state: EditorState,
+    imageUrl: (RecipeSummary) -> String?,
+    onChange: ((EditorState) -> EditorState) -> Unit,
+    onSearch: (String) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+            Modifier.weight(1f, fill = false).verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
@@ -128,7 +153,7 @@ fun EntryEditorSheet(
             TypeField(state.type) { type -> onChange { it.copy(type = type) } }
 
             when (state.mode) {
-                EditorMode.RECIPE -> RecipeFields(state, imageUrl, onChange, onSearch)
+                EditorMode.RECIPE -> RecipeFields(state, scroll, imageUrl, onChange, onSearch)
                 EditorMode.NOTE -> {
                     OutlinedTextField(
                         value = state.title,
@@ -146,12 +171,12 @@ fun EntryEditorSheet(
                     )
                 }
             }
+        }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = onSave, enabled = state.canSave) {
-                    Text(stringResource(if (state.isNew) R.string.create else R.string.save))
-                }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            Button(onClick = onSave, enabled = state.canSave) {
+                Text(stringResource(if (state.isNew) R.string.create else R.string.save))
             }
         }
     }
@@ -247,6 +272,7 @@ private fun TypeField(type: PlanEntryType, onSelect: (PlanEntryType) -> Unit) {
 @Composable
 private fun RecipeFields(
     state: EditorState,
+    scroll: ScrollState,
     imageUrl: (RecipeSummary) -> String?,
     onChange: ((EditorState) -> EditorState) -> Unit,
     onSearch: (String) -> Unit,
@@ -263,34 +289,46 @@ private fun RecipeFields(
         }
     }
 
+    // While searching, the field goes to the top so the results show above the
+    // keyboard. The scroll range grows as the keyboard opens and results arrive.
+    var searchTop by remember { mutableIntStateOf(0) }
+    var searchFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(searchFocused, scroll.maxValue) {
+        if (searchFocused) scroll.animateScrollTo(searchTop.coerceAtMost(scroll.maxValue))
+    }
     OutlinedTextField(
         value = state.query,
         onValueChange = onSearch,
         label = { Text(stringResource(R.string.search_recipe)) },
         leadingIcon = { Icon(Icons.Outlined.Search, null) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .onPlaced { searchTop = it.positionInParent().y.roundToInt() }
+            .onFocusChanged { searchFocused = it.isFocused },
     )
     if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
 
     // The selected recipe stays on top even when the search no longer finds it.
     val results = listOfNotNull(state.recipe) + state.results.filter { it.id != state.recipe?.id }
-    LazyColumn(Modifier.heightIn(max = 320.dp)) {
-        items(results, key = { it.id }) { recipe ->
-            val selected = recipe.id == state.recipe?.id
-            ListItem(
-                headlineContent = { Text(recipe.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                supportingContent = recipe.description?.takeIf { it.isNotBlank() }?.let {
-                    { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                },
-                leadingContent = {
-                    RecipeImage(imageUrl(recipe), Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)), iconSize = 24.dp)
-                },
-                trailingContent = if (selected) {
-                    { Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }
-                } else null,
-                modifier = Modifier.clickable { onChange { it.copy(recipe = recipe) } },
-            )
+    Column {
+        results.forEach { recipe ->
+            key(recipe.id) {
+                val selected = recipe.id == state.recipe?.id
+                ListItem(
+                    headlineContent = { Text(recipe.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = recipe.description?.takeIf { it.isNotBlank() }?.let {
+                        { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    },
+                    leadingContent = {
+                        RecipeImage(imageUrl(recipe), Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)), iconSize = 24.dp)
+                    },
+                    trailingContent = if (selected) {
+                        { Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }
+                    } else null,
+                    modifier = Modifier.clickable { onChange { it.copy(recipe = recipe) } },
+                )
+            }
         }
     }
 }
