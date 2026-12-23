@@ -90,6 +90,7 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     // Fake image loading for screenshots
     testImplementation(libs.coil.test)
+    testImplementation(libs.ktor.client.mock)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.ui.test.junit4)
     androidTestImplementation(libs.ext.junit)

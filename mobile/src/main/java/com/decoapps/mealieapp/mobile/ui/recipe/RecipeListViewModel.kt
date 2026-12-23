@@ -89,7 +89,7 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
     private fun load(reset: Boolean, debounce: Boolean = false) {
         if (reset) loadJob?.cancel()
         val s = _state.value
-        _state.update { if (reset) it.copy(loading = true, loadError = null) else it.copy(loadingMore = true) }
+        _state.update { if (reset) it.copy(loading = true, loadingMore = false, loadError = null) else it.copy(loadingMore = true) }
         loadJob = viewModelScope.launch {
             try {
                 if (debounce) delay(300)
@@ -106,16 +106,20 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
                     it.copy(
                         recipes = if (reset) result.items else (it.recipes + result.items).distinctBy { r -> r.id },
                         hasMore = result.hasNext,
+                        // Together with the recipes: the screen asks for more as soon as it sees them.
+                        loading = false,
+                        loadingMore = false,
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (reset) _state.update { it.copy(loadError = e.toUiMessage()) }
-                else _state.update { it.copy(message = e.toUiMessage()) }
-            } finally {
-                _state.update { it.copy(loading = false, loadingMore = false) }
+                _state.update {
+                    val idle = it.copy(loading = false, loadingMore = false)
+                    if (reset) idle.copy(loadError = e.toUiMessage()) else idle.copy(message = e.toUiMessage())
+                }
             }
+            // Not in a finally: a load cancelled by a newer one must leave its flags alone.
         }
     }
 

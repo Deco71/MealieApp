@@ -1,14 +1,15 @@
 package com.decoapps.mealieapp.shared.api.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Mealie's paginated response (PaginationBase). */
+/** Mealie's paginated response (PaginationBase). Unlike the rest of its API, these fields are snake_case. */
 @Serializable
 data class Page<T>(
     val page: Int = 1,
-    val perPage: Int = 0,
+    @SerialName("per_page") val perPage: Int = 0,
     val total: Int = 0,
-    val totalPages: Int = 0,
+    @SerialName("total_pages") val totalPages: Int = 0,
     val items: List<T> = emptyList(),
     val next: String? = null,
     val previous: String? = null,

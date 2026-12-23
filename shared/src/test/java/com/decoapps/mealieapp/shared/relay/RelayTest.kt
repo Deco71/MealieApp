@@ -30,7 +30,7 @@ class RelayTest {
             request.url.encodedPath.endsWith(".webp") ->
                 respond(image, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/webp"))
             request.url.encodedPath.endsWith("/mealplans") -> respond(
-                """{"page":1,"perPage":50,"total":1,"totalPages":1,"items":[
+                """{"page":1,"per_page":50,"total":1,"total_pages":1,"items":[
                    {"id":7,"date":"2026-12-21","entryType":"dinner","title":"","recipeId":"r1",
                     "recipe":{"id":"r1","slug":"lasagne","name":"Lasagne"}}]}""",
                 HttpStatusCode.OK,

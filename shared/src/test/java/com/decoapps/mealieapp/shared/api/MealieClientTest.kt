@@ -82,7 +82,7 @@ class MealieClientTest {
     fun `recipes list sends token, paging and filters`() = runTest {
         val page = client {
             json(
-                """{"page":1,"perPage":2,"total":3,"totalPages":2,"items":[
+                """{"page":1,"per_page":2,"total":3,"total_pages":2,"items":[
                   {"id":"r1","name":"Pasta","slug":"pasta","tags":[{"id":"t1","name":"Quick","slug":"quick"}],
                    "orgURL":"https://x","dateAdded":"2026-12-01","unknownField":true},
                   {"id":"r2","name":"Soup","slug":"soup","rating":null}]}"""
@@ -136,7 +136,7 @@ class MealieClientTest {
 
     @Test
     fun `meal plan list sends date range`() = runTest {
-        client { json("""{"page":1,"totalPages":1,"items":[]}""") }
+        client { json("""{"page":1,"total_pages":1,"items":[]}""") }
             .mealPlans.listAll(LocalDate(2026, 12, 21), LocalDate(2026, 12, 27))
 
         val params = requests.single().url.parameters
@@ -218,7 +218,7 @@ class MealieClientTest {
 
     @Test
     fun `units asks for all of them`() = runTest {
-        val units = client { json("""{"page":1,"perPage":-1,"total":1,"totalPages":1,"items":[{"id":"u1","name":"cup","x":1}]}""") }
+        val units = client { json("""{"page":1,"per_page":-1,"total":1,"total_pages":1,"items":[{"id":"u1","name":"cup","x":1}]}""") }
             .ingredients.units()
 
         assertEquals("cup", units.single().refName)
