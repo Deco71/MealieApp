@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.OutdoorGrill
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Watch
@@ -199,13 +198,11 @@ fun RecipeDetailContent(state: RecipeDetailState, actions: RecipeDetailActions, 
                         IconButton(onClick = actions::shoppingList) {
                             Icon(Icons.Outlined.AddShoppingCart, stringResource(R.string.choose_shopping_list))
                         }
-                    }
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            if (recipe != null) {
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.cooked_today)) },
                                     leadingIcon = { Icon(Icons.Outlined.OutdoorGrill, null) },
@@ -225,13 +222,6 @@ fun RecipeDetailContent(state: RecipeDetailState, actions: RecipeDetailActions, 
                                         onClick = { menuOpen = false; runCatching { uriHandler.openUri(url) }.let { } },
                                     )
                                 }
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.refresh)) },
-                                leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
-                                onClick = { menuOpen = false; actions.refresh() },
-                            )
-                            if (recipe != null) {
                                 HorizontalDivider()
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.delete_recipe)) },

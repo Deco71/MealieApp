@@ -1,0 +1,4 @@
+<resources>
+    <!-- Same as backgroundLight / backgroundDark in shared/theme/Color.kt. -->
+    <color name="window_background">#FFFFF8F5</color>
+</resources>

@@ -48,6 +48,8 @@ data class RecipeListState(
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
     val hasMore: Boolean = false,
+    /** The search and order [recipes] answer to; behind [query] and [sort] while a new list loads. */
+    val shownFor: String = "",
     val loadError: UiMessage? = null,
     val dialog: AddRecipeDialog? = null,
     /** A recipe just added: the screen opens it (and its editor when [openEditor]) once. */
@@ -106,6 +108,7 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
                     it.copy(
                         recipes = if (reset) result.items else (it.recipes + result.items).distinctBy { r -> r.id },
                         hasMore = result.hasNext,
+                        shownFor = "${s.sort.name}/${s.query.trim()}",
                         // Together with the recipes: the screen asks for more as soon as it sees them.
                         loading = false,
                         loadingMore = false,

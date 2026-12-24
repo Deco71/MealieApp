@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -65,6 +64,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,6 +156,15 @@ fun RecipeListContent(
             info.totalItemsCount > 0 && (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 5
         }
     }
+    // The results of another search or order start from the top; the list would stay on the recipe
+    // it was showing. Remembered across screens: coming back from a recipe keeps the position.
+    var topShownFor by rememberSaveable { mutableStateOf(state.shownFor) }
+    LaunchedEffect(state.shownFor) {
+        if (topShownFor != state.shownFor) {
+            topShownFor = state.shownFor
+            listState.requestScrollToItem(0)
+        }
+    }
     LaunchedEffect(nearEnd, state.recipes.size) { if (nearEnd) onLoadMore() }
 
     Scaffold(
@@ -184,11 +193,6 @@ fun RecipeListContent(
                             Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.refresh)) },
-                                leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
-                                onClick = { menuOpen = false; onRefresh() },
-                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.settings)) },
                                 leadingIcon = { Icon(Icons.Outlined.Settings, null) },

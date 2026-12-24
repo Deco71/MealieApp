@@ -1,4 +1,7 @@
 <resources>
-    <!-- Window theme only: the UI theme lives in Compose (theme/Theme.kt). -->
-    <style name="Theme.MealieApp" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Window theme only: the UI theme lives in Compose (theme/Theme.kt). The background
+         is the app's own, light or dark: it shows at start and behind screens that fade. -->
+    <style name="Theme.MealieApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditOff
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.RiceBowl
 import androidx.compose.material.icons.outlined.SoupKitchen
@@ -192,11 +191,6 @@ fun <A> MealPlannerContent(
                                 text = { Text(stringResource(R.string.add_all_to_list)) },
                                 leadingIcon = { Icon(Icons.Outlined.AddShoppingCart, null) },
                                 onClick = { menuOpen = false; actions.toShoppingList(ShoppingTarget.All) },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.refresh)) },
-                                leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
-                                onClick = { menuOpen = false; onRefresh() },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.settings)) },
