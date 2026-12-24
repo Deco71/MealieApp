@@ -47,6 +47,10 @@ class SetupViewModel(private val container: AppContainer) : ViewModel() {
 
     val canConnect get() = _state.value.let { it.url.isNotBlank() && it.token.isNotBlank() && !it.connecting }
 
+    fun localNetworkAsked() {
+        container.localNetworkAsked = true
+    }
+
     /** Checks the server and the token, then saves the session (which opens the app). */
     fun connect() {
         val url = MealieClient.normalizeBaseUrl(_state.value.url)

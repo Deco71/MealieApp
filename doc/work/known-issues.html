@@ -17,12 +17,6 @@
 <div class="note">Found on 24 December 2026, at commit <code>89dca8b</code>. "Run" means the behaviour was reproduced with a throwaway test; "read" means it follows from the code. Remove an entry when you fix it, together with the gotcha on its page.</div>
 
 <h2 id="fix">Worth fixing</h2>
-<h3 id="local-network">Local network permission is asked only at setup (phone)</h3>
-<ul>
-  <li><b>Seen by:</b> users who update to Android 17 after setup, or revoke the permission. The app only shows timeouts. <i>Read.</i></li>
-  <li><b>Why:</b> only <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupScreen.kt" data-sym="fun SetupScreen(">SetupScreen</a> requests it. The relay service checks it, so the watch does explain the problem, and tells the user to open the phone app, which then does not ask.</li>
-  <li><b>Idea:</b> check it in <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MealieRoot.kt" data-sym="fun MealieRoot(">MealieRoot</a> once a session exists.</li>
-</ul>
 <h3 id="durations">Compact durations are misread (shared)</h3>
 <ul>
   <li><b>Seen by:</b> editing a recipe whose old text time is written like this. <i>Run:</i></li>
@@ -86,7 +80,7 @@
   <tr><td>The watch "keeps a local cache and stays usable offline", and "shows cached data first"</td><td>No cache beyond the running process</td></tr>
   <tr><td>The phone "returns only the fields the watch shows"</td><td>It returns Mealie's whole answer, compressed</td></tr>
   <tr><td>"The relay relies on Google Play Services waking <code>RelayService</code>"</td><td>The class is <code>WatchRelayService</code></td></tr>
-  <tr><td>The phone app and the relay service "must request and check this permission" (local network)</td><td>It is requested at setup only; the relay service just checks it</td></tr>
+  <tr><td>The phone app and the relay service "must request and check this permission" (local network)</td><td>The phone app does both. The relay service only checks it, as it has no screen to ask from</td></tr>
 </table>
 <p>Comments in the code that are out of date:</p>
 <ul>

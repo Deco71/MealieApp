@@ -190,4 +190,6 @@
     <string name="settings_watch">Orologio</string>
     <string name="settings_watch_step_images">Immagini nei passaggi</string>
     <string name="settings_watch_step_images_detail">Mostra sull\'orologio le immagini inserite nei passaggi delle ricette. Il telefono le rimpicciolisce una a una e vengono caricate solo quando il passaggio è sullo schermo.</string>
+    <string name="local_network_hint">Android sta bloccando l\'accesso di questa app alla rete locale. Se il server è in casa o dietro una VPN, consentilo nelle impostazioni dell\'app, alla voce Autorizzazioni.</string>
+    <string name="local_network_settings">Apri le impostazioni dell\'app</string>
 </resources>

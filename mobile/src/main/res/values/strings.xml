@@ -190,4 +190,6 @@
     <string name="settings_watch">Watch</string>
     <string name="settings_watch_step_images">Images in steps</string>
     <string name="settings_watch_step_images_detail">Show on the watch the images written in recipe steps. The phone shrinks each one and it loads only when its step is on screen.</string>
+    <string name="local_network_hint">Android is blocking this app from the local network. If your server is at home or behind a VPN, allow it in the app\'s settings, under Permissions.</string>
+    <string name="local_network_settings">Open app settings</string>
 </resources>

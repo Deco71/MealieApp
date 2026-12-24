@@ -1,10 +1,5 @@
 package com.decoapps.mealieapp.mobile.ui.setup
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -41,11 +36,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.theme.AppTheme
 import com.decoapps.mealieapp.mobile.ui.common.ErrorMessage
+import com.decoapps.mealieapp.mobile.ui.common.missesLocalNetwork
+import com.decoapps.mealieapp.mobile.ui.common.rememberLocalNetworkRequest
 
 @Composable
 fun SetupScreen(viewModel: SetupViewModel) {
@@ -53,15 +49,14 @@ fun SetupScreen(viewModel: SetupViewModel) {
     val context = LocalContext.current
 
     // Android 17+: without this permission, servers on the local network or VPN time out.
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { viewModel.connect() }
+    val askLocalNetwork = rememberLocalNetworkRequest(onAnswer = viewModel::connect)
     val connect = {
-        val needsPermission = Build.VERSION.SDK_INT >= 37 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) !=
-            PackageManager.PERMISSION_GRANTED
-        if (needsPermission) permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-        else viewModel.connect()
+        if (context.missesLocalNetwork()) {
+            viewModel.localNetworkAsked()
+            askLocalNetwork()
+        } else {
+            viewModel.connect()
+        }
     }
 
     SetupContent(

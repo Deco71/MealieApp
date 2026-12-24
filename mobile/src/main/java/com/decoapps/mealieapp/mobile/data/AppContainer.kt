@@ -19,6 +19,9 @@ class AppContainer(context: Context) {
 
     val watchLauncher = WatchLauncher(context)
 
+    /** The local network permission was asked since the app started: once is enough. */
+    var localNetworkAsked = false
+
     @Volatile private var cached: Pair<Session, MealieClient>? = null
 
     /** Loads images from the server in use, with the certificate approved for it. */

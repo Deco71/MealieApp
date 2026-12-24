@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Common UI &amp; errors</div>
 <h1>Common UI &amp; errors</h1>
 <p class="tldr">Pieces every phone screen uses: error messages, recipe photos and Markdown with the app's style.</p>
-<p class="files">Components.kt · 85 · Errors.kt · 30 · Markdown.kt · 95</p>
+<p class="files">Components.kt · 87 · Errors.kt · 30 · Markdown.kt · 95 · LocalNetwork.kt · 89</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -28,7 +28,9 @@
   <tr><th>Item</th><th>What it is</th></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Errors.kt" data-sym="data class UiMessage(">UiMessage</a></td><td>A string resource and an optional detail, such as Mealie's own text.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Errors.kt" data-sym="fun Throwable.toUiMessage()">toUiMessage</a></td><td>Exception → <code>UiMessage</code>.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Components.kt" data-sym="fun ErrorMessage(">ErrorMessage</a></td><td>Red box with message and detail.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Components.kt" data-sym="fun ErrorMessage(">ErrorMessage</a></td><td>Red box with message and detail; on Android 17+ also a hint, when a missing permission may be the cause.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/LocalNetwork.kt" data-sym="fun missesLocalNetwork(">missesLocalNetwork</a></td><td>Whether Android keeps the app off the local network.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/LocalNetwork.kt" data-sym="fun rememberLocalNetworkRequest(">rememberLocalNetworkRequest</a></td><td>Asks for the permission. Used by setup and by the app shell.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Components.kt" data-sym="fun RecipeImage(">RecipeImage</a></td><td>Photo or placeholder.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Markdown.kt" data-sym="fun MarkdownText(">MarkdownText</a></td><td>Markdown in the phone's style.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Markdown.kt" data-sym="fun markdownStyle(">markdownStyle</a></td><td>Builds the <code>MarkdownStyle</code> from the theme.</td></tr>
@@ -51,6 +53,8 @@
   <tr><td>other <code>IOException</code></td><td>Network error</td></tr>
   <tr><td>anything else</td><td>Unexpected error</td></tr>
 </table>
+
+<p>Three of them (server not found, does not answer, network error) can come from the missing local network permission of Android 17+. When it is missing, <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/LocalNetwork.kt" data-sym="fun LocalNetworkHint(">LocalNetworkHint</a> is added below the message.</p>
 
 <h2 id="example">Example</h2>
 <pre><code>try { client.recipes.get(&quot;missing&quot;) }

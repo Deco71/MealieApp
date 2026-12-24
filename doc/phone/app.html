@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · App shell &amp; navigation</div>
 <h1>App shell &amp; navigation</h1>
 <p class="tldr">How the phone app starts, decides between setup and content, and moves between screens.</p>
-<p class="files">AndroidManifest.xml · 48 · MainActivity.kt · 28 · MealieApplication.kt · 24 · AppContainer.kt · 34 · MealieRoot.kt · 48 · MainNavigation.kt · 159 · ServerImageCalls.kt · 36</p>
+<p class="files">AndroidManifest.xml · 48 · MainActivity.kt · 28 · MealieApplication.kt · 24 · AppContainer.kt · 37 · MealieRoot.kt · 58 · MainNavigation.kt · 159 · ServerImageCalls.kt · 36</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -76,6 +76,15 @@ composable&lt;CookbooksRoute&gt; {                                   // 2. in Ma
 </div></details>
 <details><summary>One-shot events <span class="lvl">depth 2</span></summary><div class="body">
 <p>Messages, "open this recipe" and "saved" are nullable fields in the state. The screen acts on them in a <code>LaunchedEffect</code> and calls the view model back (<code>messageShown()</code>, <code>openedHandled()</code>) to clear them. So nothing is lost on rotation, and nothing happens twice.</p>
+</div></details>
+<details id="local-network"><summary>Local network permission, Android 17+ <span class="lvl">depth 2</span></summary><div class="body">
+<p>Setup asks for it, but it can be missing later: revoked, or the phone moved to Android 17 after setup. So <code>MealieRoot</code> puts <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/LocalNetwork.kt" data-sym="fun LocalNetworkGate(">LocalNetworkGate</a> before the app.</p>
+<ul>
+  <li><b>Missing, not asked yet since the app started:</b> Android's question comes first and the app opens after the answer. The first requests would only time out behind it.</li>
+  <li><b>Refused:</b> the app opens anyway, as a server on the internet does not need it. If a connection then fails, <a href="../phone/common.html#errors">the error box</a> adds what may be wrong and a button to the app's settings. After a second "no" Android stops asking, so that is the only way left.</li>
+  <li><b>Granted, or Android 15 and 16:</b> nothing changes.</li>
+</ul>
+<p>"Asked" is <code>AppContainer.localNetworkAsked</code>: it lasts as long as the process, and setup sets it too.</p>
 </div></details>
 <details id="images"><summary>Images and the approved certificate <span class="lvl">depth 2</span></summary><div class="body">
 <p>Coil keeps one image loader for the life of the process, while the user can sign in to another server or approve another certificate at any time. So the loader gets a call factory that looks at the current session for every image:</p>

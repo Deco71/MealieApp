@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Setup &amp; session</div>
 <h1>Setup &amp; session</h1>
 <p class="tldr">Connecting to a server, with the two security questions, and keeping the token encrypted.</p>
-<p class="files">SessionStore.kt · 56 · TokenCipher.kt · 52 · SetupViewModel.kt · 102 · SetupScreen.kt · 161 · CertificateDialog.kt · 90</p>
+<p class="files">SessionStore.kt · 56 · TokenCipher.kt · 52 · SetupViewModel.kt · 106 · SetupScreen.kt · 156 · CertificateDialog.kt · 90</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -128,7 +128,7 @@ certificate_sha256 = 3F:A2:…          (only for an approved certificate; not a
 </ol>
 </div>
 </div></details>
-<div class="gotcha">The local network permission is requested <b>only here</b>. If it is missing later (revoked, or the phone was updated to Android 17 after setup) the app shows timeouts and never asks again. The relay reports the reason to the watch; the phone's own screens do not. See <a href="../work/known-issues.html#local-network">known issues</a>.</div>
+<p>The local network permission is asked here before the first connection, and again when the app opens without it: see <a href="../phone/app.html#local-network">App shell</a>.</p>
 
 <h2 id="related">Related</h2>
 <p><a href="../core/tls.html">Certificates</a> · <a href="../phone/app.html">App shell</a> · <a href="../formats/data-layer.html#storage">What is stored where</a> · <a href="../glossary.html#api-token">API token</a></p>
