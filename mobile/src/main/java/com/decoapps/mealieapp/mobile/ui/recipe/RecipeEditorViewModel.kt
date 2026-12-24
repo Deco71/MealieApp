@@ -139,7 +139,10 @@ class RecipeEditorViewModel(private val client: MealieClient, slug: String) : Vi
         viewModelScope.launch {
             try {
                 val created = when (picker.kind) {
-                    RefPicker.Kind.UNIT -> client.ingredients.createUnit(name).also { units = units.orEmpty() + it }
+                    RefPicker.Kind.UNIT -> client.ingredients.createUnit(name).also { unit ->
+                        // Null when loading failed: the next picker then loads them all, this one included.
+                        units = units?.plus(unit)
+                    }
                     RefPicker.Kind.FOOD -> client.ingredients.createFood(name)
                 }
                 setRef(picker, created)

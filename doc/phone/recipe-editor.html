@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Recipe editor</div>
 <h1>Recipe editor</h1>
 <p class="tldr">Edits a recipe's text, times, ingredients, steps and notes, and leaves everything else as it was.</p>
-<p class="files">RecipeEditorViewModel.kt · 194 · RecipeEditorScreen.kt · 561</p>
+<p class="files">RecipeEditorViewModel.kt · 197 · RecipeEditorScreen.kt · 561</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -112,7 +112,7 @@ viewModel.state.value.savedSlug   // the slug Mealie answered with, e.g. &quot;p
 </div>
 </div></details>
 <div class="gotcha">The editor saves the recipe as it was <b>when it was opened</b>, plus your edits. A change made elsewhere in between (the web app, another person) is overwritten without a warning. Read-modify-write protects unknown fields, not simultaneous edits.</div>
-<div class="gotcha">If loading the units fails, the picker shows an empty list, and creating a unit from there makes it the only one offered until the editor is reopened. Errors in the picker appear on the form behind it. See <a href="../work/known-issues.html#units">known issues</a>.</div>
+<div class="gotcha">If loading the units fails, the picker shows an empty list. A unit can still be created from there, and the next picker tries to load them all again. Errors in the picker appear on the form behind it.</div>
 
 <h2 id="related">Related</h2>
 <p><a href="../core/recipe-draft.html">Recipe draft</a> · <a href="../algorithms/safe-updates.html">Updates that lose nothing</a> · <a href="../core/api-areas.html#ingredients">Units and foods</a> · <a href="../phone/app.html">Handing back the slug</a></p>

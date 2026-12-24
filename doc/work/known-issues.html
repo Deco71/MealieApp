@@ -20,8 +20,6 @@
 <p>Nothing left from the first review.</p>
 
 <h2 id="minor">Minor</h2>
-<h3 id="units">One created unit hides the others</h3>
-<p>If the units cannot be loaded and the user creates one from the empty picker, only that one is offered until the editor is reopened. <i>Run.</i> <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="fun createAndPick()">createAndPick</a> adds to a list that was never loaded.</p>
 <h3 id="watch-photos">The watch asks for photos that do not exist</h3>
 <p><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanScreen.kt" data-sym="entry.recipeId?.let(imageUrl)">MealPlanScreen</a> does not check <code>recipe.image</code>. Each recipe without a photo costs a relay round trip. The address has no version either, so a replaced photo can stay old. <i>Read.</i></p>
 <h3 id="watch-loading">The watch's loading flag clears too early</h3>
