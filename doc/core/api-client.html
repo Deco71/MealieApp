@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API client · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: talking to Mealie · API client</div>
+<h1>API client</h1>
+<p class="tldr">One small Ktor client for the Mealie v3 REST API, used unchanged by the phone and the watch.</p>
+<p class="files">MealieClient.kt · 129 · MealieApiException.kt · 46 · AppApi.kt · 37 · AndroidManifest.xml · 9</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Turns Kotlin calls such as <code>client.recipes.get(&quot;soup&quot;)</code> into HTTP requests with the token attached, and the JSON answers into <a href="../core/models.html">models</a>.</li>
+  <li>Splits the API into areas: <code>app</code>, <code>users</code>, <code>recipes</code>, <code>mealPlans</code>, <code>shoppingLists</code>, <code>ingredients</code> (the last four are on <a href="../core/api-areas.html">API areas</a>).</li>
+  <li>Turns HTTP errors into <a href="../glossary.html#mealieapiexception">MealieApiException</a>, carrying Mealie's own explanation.</li>
+  <li>Takes its transport as a parameter: OkHttp on the phone, the <a href="../core/relay.html">relay engine</a> on the watch, a mock in tests.</li>
+  <li>Does not store the token. It asks a <code>tokenProvider</code> for it on every request.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="class MealieClient(">MealieClient</a></td><td>The client. <code>AutoCloseable</code>: <code>close()</code> shuts its connections.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="internal suspend fun call(">call</a></td><td>Every normal request goes through here: method, path, token, error check.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="internal suspend inline fun &lt;reified T&gt; callWithBody(">callWithBody</a></td><td><code>call</code> with a JSON body.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="internal suspend fun modify(">modify</a></td><td><a href="../glossary.html#read-modify-write">Read-modify-write</a>: GET raw JSON, change it, PUT it back.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="suspend fun getRaw(">getRaw</a></td><td>GET that returns status, content type and bytes as they are, errors included. Only the <a href="../phone/relay-service.html">relay service</a> uses it.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="fun normalizeBaseUrl(">normalizeBaseUrl</a></td><td>Trims, drops trailing slashes, adds <code>https://</code> when there is no scheme.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="suspend fun about()">about</a></td><td><code>GET api/app/about</code>: server version. The only call that sends no token.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="suspend fun checkServer()">checkServer</a></td><td><code>about()</code> plus the "v3 or later" check.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="fun majorVersion(">majorVersion</a></td><td><code>&quot;v3.33.0&quot;</code> → <code>3</code>; <code>null</code> for names like <code>&quot;nightly&quot;</code>, which are accepted.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="suspend fun self()">self</a></td><td><code>GET api/users/self</code>: whose token this is. Doubles as a token check.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieApiException.kt" data-sym="open class MealieApiException(">MealieApiException</a></td><td>Mealie answered with an HTTP error; <code>status</code> and a readable <code>message</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieApiException.kt" data-sym="class MealieUnauthorizedException(">MealieUnauthorizedException</a></td><td>401 or 403, or no token at all.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieApiException.kt" data-sym="class MealieNotFoundException(">MealieNotFoundException</a></td><td>404.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieApiException.kt" data-sym="class UnsupportedServerException(">UnsupportedServerException</a></td><td>The server is older than v3. Not an HTTP error, so not a <code>MealieApiException</code>.</td></tr>
+</table>
+
+<h2 id="settings">Settings baked into the client</h2>
+<table>
+  <tr><th>Setting</th><th>Value</th><th>Why</th></tr>
+  <tr><td>connect timeout</td><td>10 s</td><td>An unreachable VPN or blocked local network shows up as a timeout.</td></tr>
+  <tr><td>request timeout</td><td>30 s</td><td>Whole request. Import from a link raises it to 90 s.</td></tr>
+  <tr><td><code>ignoreUnknownKeys</code></td><td>on</td><td>New Mealie fields never break parsing.</td></tr>
+  <tr><td><code>encodeDefaults</code></td><td>on</td><td>Defaults such as <code>entryType</code> are sent, so Mealie never falls back to its own.</td></tr>
+  <tr><td><code>explicitNulls</code></td><td>off</td><td>Null properties of our models are left out of request bodies.</td></tr>
+  <tr><td><code>coerceInputValues</code></td><td>on</td><td>A null or an unknown enum value for a property with a default becomes that default.</td></tr>
+  <tr><td><code>expectSuccess</code></td><td>off</td><td>The client reads the error body itself before throwing.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>val client = MealieClient(&quot;mealie.lan&quot;, { token }, mealieEngine(pinnedSha256 = null))
+client.app.checkServer()                  // throws UnsupportedServerException on v2
+val soup = client.recipes.get(&quot;soup&quot;)     // GET https://mealie.lan/api/recipes/soup
+client.close()</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Base URL and sub-paths <span class="lvl">depth 2</span></summary><div class="body">
+<ul>
+  <li>The user may type <code>mealie.lan</code>, <code>http://10.0.0.5:9000/</code> or <code>https://example.lan/mealie</code>. <code>normalizeBaseUrl</code> cleans it once, in the constructor.</li>
+  <li>Ktor's <code>defaultRequest</code> gets the base URL <b>with a trailing slash</b>, and every path in the code is relative (<code>api/recipes</code>, no leading slash). That is what keeps a sub-path such as <code>/mealie</code> in the final address.</li>
+  <li>A path that started with <code>/</code> would replace the sub-path. <code>getRaw</code> strips the leading slash for this reason: the watch sends paths like <code>/api/…</code>.</li>
+</ul>
+</div></details>
+<details><summary>Walkthrough: call() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>internal suspend fun call(
+<b class="n"></b>    method: HttpMethod,
+<b class="n"></b>    path: String,
+<b class="n">1</b>    authenticated: Boolean = true,
+<b class="n"></b>    block: HttpRequestBuilder.() -&gt; Unit = {},
+<b class="n"></b>): HttpResponse {
+<b class="n"></b>    val response = http.request {
+<b class="n"></b>        this.method = method
+<b class="n">2</b>        url(path)
+<b class="n"></b>        if (authenticated) {
+<b class="n"></b>            val token = tokenProvider() ?:
+<b class="n">3</b>                throw MealieUnauthorizedException(401, &quot;No API token&quot;)
+<b class="n"></b>            bearerAuth(token)
+<b class="n"></b>        }
+<b class="n">4</b>        block()
+<b class="n"></b>    }
+<b class="n"></b>    if (!response.status.isSuccess())
+<b class="n">5</b>        throw MealieApiException.from(response, json)
+<b class="n"></b>    return response
+<b class="n"></b>}</pre>
+<ol>
+  <li>Only <code>about()</code> passes <code>false</code>: the version is checked before the token is sent anywhere.</li>
+  <li>Relative, so it is resolved against the base URL.</li>
+  <li>No token means no request at all. The test <code>no token fails before any request</code> checks it.</li>
+  <li>The caller adds query parameters, a body or a longer timeout.</li>
+  <li>The body is read here, once, to find Mealie's explanation.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: error details <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private fun detailOf(body: JsonObject): String? =
+<b class="n"></b>  when (val detail = body[&quot;detail&quot;]) {
+<b class="n">1</b>    is JsonPrimitive -&gt; detail.contentOrNull
+<b class="n"></b>    is JsonObject -&gt; (detail[&quot;message&quot;] as? JsonPrimitive)
+<b class="n">2</b>        ?.contentOrNull ?: detail.toString()
+<b class="n"></b>    is JsonArray -&gt; detail.joinToString(&quot;; &quot;) { item -&gt;
+<b class="n"></b>        ((item as? JsonObject)?.get(&quot;msg&quot;) as? JsonPrimitive)
+<b class="n">3</b>            ?.contentOrNull ?: item.toString()
+<b class="n"></b>    }
+<b class="n">4</b>    else -&gt; null
+<b class="n"></b>  }</pre>
+<ol>
+  <li><code>{&quot;detail&quot;: &quot;Could not validate credentials&quot;}</code></li>
+  <li><code>{&quot;detail&quot;: {&quot;message&quot;: &quot;Recipe not found&quot;}}</code>. Without a <code>message</code>, the raw JSON is shown.</li>
+  <li>FastAPI validation errors: a list, each with a <code>msg</code>. They are joined with "; ".</li>
+  <li>No detail, or a body that is not JSON (a proxy's HTML page): the message becomes <code>HTTP 502</code>.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha"><code>MealieApiException</code> covers HTTP errors only. No connection, a bad certificate or a timeout arrive as <code>IOException</code>, <code>SSLException</code> or Ktor's timeout exceptions. The phone sorts them out in <a href="../phone/common.html#errors">toUiMessage</a>, the watch in <a href="../watch/meal-plan.html">watchMessage</a>.</div>
+<div class="note">The shared module's <a class="src" data-src="shared/src/main/AndroidManifest.xml" data-sym="&lt;application">AndroidManifest.xml</a> only sets <code>allowBackup=&quot;false&quot;</code> and right-to-left support, matching both apps.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/api-areas.html">API areas &amp; endpoints</a> · <a href="../core/tls.html">Certificates</a> · <a href="../algorithms/safe-updates.html">Updates that lose nothing</a> · <a href="../glossary.html#tokenprovider">tokenProvider</a></p>
+</main>
+</body>
+</html>

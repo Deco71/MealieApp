@@ -27,6 +27,9 @@ the server directly when it can reach it.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions.
 
+How the code works, page by page, is in the maintainer book in `doc/`. To read it,
+run `python3 -I doc/tools/serve.py` and open <http://localhost:8769/doc/>.
+
 ## Credits
 
 - [Mealie](https://github.com/mealie-recipes/mealie) (AGPL-3.0): this is an

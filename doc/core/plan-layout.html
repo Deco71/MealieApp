@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan layout · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: logic &amp; drawing · Plan layout</div>
+<h1>Plan layout</h1>
+<p class="tldr">Groups meal plan entries into days, weeks and meal types, and works out reordering and serving steps.</p>
+<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt · 77 lines</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Builds one block for every day of a range, empty days included, and one for each whole-week plan.</li>
+  <li>Orders each block by meal type (breakfast first), then by Mealie's position.</li>
+  <li>Works out the new order when an entry moves up or down.</li>
+  <li>Works out the scale for one serving more or less.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun buildPlanLayout(">buildPlanLayout</a></td><td>Entries + range → <code>PlanLayout</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class PlanLayout(">PlanLayout</a></td><td><code>weeks</code> and <code>days</code>; <code>weekEntryCount</code> for the "hidden meals" note.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class DayPlan(">DayPlan</a></td><td>One date and its sections.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class WeekPlan(">WeekPlan</a></td><td>A 7-day block and its sections.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class MealSection(">MealSection</a></td><td>One meal type and its entries.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun sectionsOf(">sectionsOf</a></td><td>Sorting inside one block.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun reorderedBucket(">reorderedBucket</a></td><td>The block's new order, or null when the entry cannot move.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="object Servings">Servings</a></td><td><code>shown</code> and <code>step</code> for the − / + buttons.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>val layout = buildPlanLayout(entries, start = monday, end = sunday)
+layout.days.size                       // always 7
+layout.days[0].sections.map { it.type }  // [BREAKFAST, DINNER], in meal order
+layout.weeks.firstOrNull()?.sections   // meals planned for the whole week</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Meal order comes from the enum <span class="lvl">depth 2</span></summary><div class="body">
+<p>Sections are sorted by <code>PlanEntryType.ordinal</code>: the order the values are declared in (<a href="../core/models.html#mealplan">models</a>). Reordering that enum reorders every screen.</p>
+</div></details>
+<details><summary>Servings <span class="lvl">depth 2</span></summary><div class="body">
+<table>
+  <tr><th>Recipe</th><th>Shown</th><th>One step</th></tr>
+  <tr><td>Serves 4, scale 1.5</td><td>6 servings</td><td>one serving: 7/4 = 1.75</td></tr>
+  <tr><td>Serves 4, scale 0.25</td><td>1 serving</td><td>down: not possible (null, button disabled)</td></tr>
+  <tr><td>Servings unknown, scale 1</td><td><code>1×</code></td><td>half a recipe: 1.5</td></tr>
+</table>
+</div></details>
+<details><summary>Walkthrough: reorderedBucket <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun reorderedBucket(bucket: List&lt;MealPlanEntry&gt;, entry: MealPlanEntry, up: Boolean)
+<b class="n"></b>        : List&lt;MealPlanEntry&gt;? {
+<b class="n">1</b>    val ordered = sectionsOf(bucket).flatMap { it.entries }.toMutableList()
+<b class="n"></b>    val index = ordered.indexOfFirst { it.id == entry.id }
+<b class="n"></b>    val target = if (up) index - 1 else index + 1
+<b class="n"></b>    if (index &lt; 0 || target !in ordered.indices
+<b class="n">2</b>        || ordered[target].entryType != entry.entryType) return null
+<b class="n">3</b>    ordered[index] = ordered[target].also { ordered[target] = ordered[index] }
+<b class="n"></b>    return ordered
+<b class="n"></b>}</pre>
+<ol>
+  <li>The order as shown on screen, across all meal types of the day.</li>
+  <li>A dinner cannot climb above lunch: moving works only within one type. Null also disables the arrow.</li>
+  <li>Swap. <code>also</code> runs before the assignment, so both reads see the old values.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: buildPlanLayout <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n">1</b>val (weekEntries, dayEntries) = entries.partition { it.endDate != null }
+<b class="n"></b>val byDate = dayEntries.groupBy { it.date }
+<b class="n">2</b>val days = (0..start.daysUntil(end)).map { offset -&gt;
+<b class="n"></b>    val date = start + DatePeriod(days = offset)
+<b class="n"></b>    DayPlan(date, sectionsOf(byDate[date].orEmpty()))
+<b class="n"></b>}
+<b class="n"></b>val weeks = weekEntries
+<b class="n"></b>    .groupBy { it.date to it.endDate!! }
+<b class="n">3</b>    .toSortedMap(compareBy { it.first })
+<b class="n"></b>    .map { (range, list) -&gt; WeekPlan(range.first, range.second, sectionsOf(list)) }</pre>
+<ol>
+  <li><code>endDate</code> is what makes an entry a week entry.</li>
+  <li>Every date of the range, so empty days can offer "add a meal". The watch filters empty days out later.</li>
+  <li>Compares start dates only, so two week blocks with the same start would count as one key. Mealie fixes the length at 7 days, so it cannot happen.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">Week entries never show inside a day, even if the week covers it. The phone hides them in "Days" mode and says how many are hidden.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/planner.html">Meal planner</a> · <a href="../watch/meal-plan.html">Watch meal plan</a> · <a href="../glossary.html#bucket">Bucket</a> · <a href="../glossary.html#whole-week-entry">Whole-week entry</a></p>
+</main>
+</body>
+</html>

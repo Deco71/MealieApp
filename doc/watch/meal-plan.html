@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meal plan · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Watch app · Meal plan</div>
+<h1>Meal plan</h1>
+<p class="tldr">Today and the next six days, read-only, kept on screen while it refreshes.</p>
+<p class="files">MealPlanViewModel.kt · 102 · MealPlanScreen.kt · 247 · WatchPlan.kt · 30 · DateText.kt · 18</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Shows whole-week meals first, then today, then the coming days that have meals.</li>
+  <li>Always lists today, even when nothing is planned.</li>
+  <li>Reloads on return if the data is older than five minutes, or if the day has changed.</li>
+  <li>Keeps the old plan on screen while loading, and when loading fails.</li>
+  <li>Opens a recipe with a tap. Notes have nothing more to show.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/WatchPlan.kt" data-sym="fun buildWatchPlan(">buildWatchPlan</a></td><td>The shared <a href="../core/plan-layout.html">layout</a>, minus empty days other than today.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/WatchPlan.kt" data-sym="data class WatchPlan(">WatchPlan</a></td><td><code>weeks</code>, <code>days</code>, <code>hasMeals</code>.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanViewModel.kt" data-sym="data class MealPlanState(">MealPlanState</a></td><td>Today, plan, loading, error.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanViewModel.kt" data-sym="fun refresh()">refresh</a></td><td>Loads seven days through the phone.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanViewModel.kt" data-sym="fun refreshIfStale()">refreshIfStale</a></td><td>Called every time the screen resumes.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanViewModel.kt" data-sym="fun Throwable.watchMessage()">watchMessage</a></td><td>Any exception → a short text for the wrist.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanScreen.kt" data-sym="fun MealPlanContent(">MealPlanContent</a></td><td>The stateless screen.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanScreen.kt" data-sym="fun MealCard(">MealCard</a></td><td>Photo, meal type, name.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/DateText.kt" data-sym="fun LocalDate.watchDayText(">watchDayText</a></td><td>"Mon, Dec 21" in the user's language.</td></tr>
+</table>
+
+<h2 id="messages">Messages</h2>
+<table>
+  <tr><th>Cause</th><th>Text on the watch</th></tr>
+  <tr><td><code>NO_PHONE</code></td><td>Phone not connected</td></tr>
+  <tr><td><code>PHONE_APP_MISSING</code></td><td>Install Mealie on your phone</td></tr>
+  <tr><td><code>NOT_SIGNED_IN</code></td><td>Connect to Mealie in the phone app</td></tr>
+  <tr><td><code>LOCAL_NETWORK_PERMISSION</code></td><td>Open Mealie on your phone and allow local network access</td></tr>
+  <tr><td><code>SERVER_UNREACHABLE</code></td><td>Your phone can't reach the Mealie server</td></tr>
+  <tr><td><code>TIMEOUT</code></td><td>Your phone didn't answer</td></tr>
+  <tr><td><code>TOO_LARGE</code></td><td>Too much data for the watch</td></tr>
+  <tr><td><code>VERSION_MISMATCH</code></td><td>Update Mealie on your phone and watch</td></tr>
+  <tr><td><code>CERTIFICATE_CHANGED</code></td><td>The server's certificate changed. Check it in the phone app</td></tr>
+  <tr><td>401 or 403 from Mealie</td><td>The API token was rejected. Connect again in the phone app</td></tr>
+  <tr><td>another HTTP error</td><td>Mealie returned an error</td></tr>
+  <tr><td><code>NOT_ALLOWED</code>, <code>UNKNOWN</code>, anything else</td><td>Something went wrong</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>val plan = buildWatchPlan(entries, today = LocalDate(2026, 12, 21))
+plan.days.map { it.date }   // [Dec 21 (empty, but shown), Dec 23]
+plan.hasMeals               // true</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Working off the main thread <span class="lvl">depth 2</span></summary><div class="body">
+<p>A watch is slow enough for JSON parsing to freeze a scrolling list. Loading, parsing and layout run on <code>Dispatchers.Default</code>; only the finished plan reaches the screen.</p>
+</div></details>
+<details><summary>Nothing is saved on the watch <span class="lvl">depth 2</span></summary><div class="body">
+<p>The plan lives in the view model. When the system ends the process, it is gone and the next start loads it again through the phone. The local cache described in <code>docs/ARCHITECTURE.md</code> is not built yet.</p>
+</div></details>
+<details><summary>Walkthrough: refreshIfStale <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun refreshIfStale() {
+<b class="n">1</b>    val mark = loadedAt
+<b class="n"></b>    if (mark == null
+<b class="n">2</b>        || mark.elapsedNow() &gt; STALE_AFTER
+<b class="n">3</b>        || _state.value.today != today()) refresh()
+<b class="n"></b>}</pre>
+<ol>
+  <li>Set only after a successful load, so a failed one is tried again on every resume.</li>
+  <li>Five minutes, on a monotonic clock: changing the watch's time has no effect.</li>
+  <li><code>today</code> is a function here, not a value, so a new day is noticed. The phone's planner does not do this.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: buildWatchPlan <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun lastWatchDay(today: LocalDate) =
+<b class="n">1</b>    today + DatePeriod(days = WATCH_DAYS - 1)
+<b class="n"></b>
+<b class="n"></b>fun buildWatchPlan(entries: List&lt;MealPlanEntry&gt;, today: LocalDate): WatchPlan {
+<b class="n"></b>    val layout = buildPlanLayout(entries, today, lastWatchDay(today))
+<b class="n"></b>    return WatchPlan(
+<b class="n"></b>        weeks = layout.weeks,
+<b class="n">2</b>        days = layout.days.filter { it.date == today || !it.isEmpty },
+<b class="n"></b>    )
+<b class="n"></b>}</pre>
+<ol>
+  <li>Seven days counting today.</li>
+  <li>"Nothing planned" is useful for today, and only noise for the others.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">The card asks for a photo whenever the entry has a recipe, without checking that the recipe has one. A recipe without a photo costs a relay request that ends in 404 each time its card is loaded. The address also has no <code>?v=</code>, so a changed photo can stay old in Coil's cache. See <a href="../work/known-issues.html#watch-photos">known issues</a>.</div>
+<div class="gotcha">A refresh that replaces a running one loses its <code>loading</code> flag: the cancelled load ends later, because its work is on another thread, and its <code>finally</code> clears the flag of the new one. The effect is small: the refresh button lights up again too early. The recipe page has the same code. See <a href="../work/known-issues.html#watch-loading">known issues</a>.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/plan-layout.html">Plan layout</a> · <a href="../phone/planner.html">Phone planner</a> · <a href="../watch/app.html">PhoneRelay</a> · <a href="../formats/relay-v1.html#errors">Relay errors</a></p>
+</main>
+</body>
+</html>

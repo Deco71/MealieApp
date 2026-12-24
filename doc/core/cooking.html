@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cooking progress · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: logic &amp; drawing · Cooking progress</div>
+<h1>Cooking progress</h1>
+<p class="tldr">Ticked ingredients and done steps, kept in step between phone and watch, never written to Mealie.</p>
+<p class="files">CookingProgress.kt · 125 · DataLayerCookingSync.kt · 76</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Holds how far the user is in a recipe: which ingredients are ticked, which steps are done.</li>
+  <li>Ties those ticks to one exact version of the recipe with a <a href="../glossary.html#cooking-fingerprint">fingerprint</a>.</li>
+  <li>Maps progress to the watch's pages, and swipes back to progress.</li>
+  <li>Shares it over the <a href="../glossary.html#wearable-data-layer">Wearable Data Layer</a>. For the whole story see <a href="../algorithms/cooking-sync.html">Cooking together</a>.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="data class CookingProgress(">CookingProgress</a></td><td>Immutable state: <code>recipeId</code>, <code>fingerprint</code>, <code>checkedIngredients</code>, <code>doneSteps</code>, <code>ingredientsDone</code>, <code>updatedAt</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="fun Recipe.cookingFingerprint()">cookingFingerprint</a></td><td>FNV-1a hash of ingredient texts and step texts.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="object CookingPages">CookingPages</a></td><td>Watch pages: 0 = ingredients, 1…n = steps, n+1 = done.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="fun pageOf(">pageOf</a></td><td>The page for some progress: the first thing not done.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="fun moved(">moved</a></td><td>New progress after a swipe.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="interface CookingSync">CookingSync</a></td><td><code>observe</code> and <code>publish</code>. <code>CookingSync.None</code> for tests and previews.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="object CookingProtocol">CookingProtocol</a></td><td>Paths, capability, deep link, the 12-hour limit.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/DataLayerCookingSync.kt" data-sym="class DataLayerCookingSync(">DataLayerCookingSync</a></td><td>The real sync, over Google Play Services.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>var p = CookingProgress.start(recipe)      // 3 steps, nothing done
+p = CookingPages.moved(p, from = 0, to = 1)  // left the ingredients: ingredientsDone
+p = CookingPages.moved(p, from = 1, to = 3)  // steps 1 and 2 done: doneSteps = {0, 1}
+CookingPages.pageOf(p, stepCount = 3)      // 3: the third step is the first open one
+p = CookingPages.moved(p, from = 3, to = 2)  // swiped back: step 2 open again</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>The fingerprint <span class="lvl">depth 2</span></summary><div class="body">
+<p>Ticks are stored as positions (ingredient 0, step 2). If the recipe is edited, the same positions mean other things, so progress whose fingerprint differs is dropped.</p>
+<ul>
+  <li>It covers each ingredient's text and each step's text.</li>
+  <li>It leaves out the name, section titles and notes: changing those keeps the ticks.</li>
+  <li>FNV-1a is written out by hand so that every platform computes the same value. <code>hashCode()</code> would not guarantee that.</li>
+</ul>
+</div></details>
+<details><summary>Walkthrough: cookingFingerprint <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun Recipe.cookingFingerprint(): String {
+<b class="n">1</b>    var hash = -0x340d631b7bdddcdbL
+<b class="n"></b>    fun add(text: String) {
+<b class="n">2</b>        (text + &quot;\u0000&quot;).encodeToByteArray().forEach { b -&gt;
+<b class="n">3</b>            hash = (hash xor (b.toLong() and 0xff)) * 0x100000001b3L
+<b class="n"></b>        }
+<b class="n"></b>    }
+<b class="n"></b>    recipeIngredient.forEach { add(it.text()) }
+<b class="n">4</b>    add(&quot;|&quot;)
+<b class="n"></b>    recipeInstructions.forEach { add(it.text) }
+<b class="n"></b>    return hash.toULong().toString(16)
+<b class="n"></b>}</pre>
+<ol>
+  <li>FNV's 64-bit starting value, <code>cbf29ce484222325</code>, written as a signed number.</li>
+  <li>The zero byte separates texts: "ab" + "c" must differ from "a" + "bc".</li>
+  <li>FNV-1a: XOR the byte, multiply by the FNV prime.</li>
+  <li>Separates ingredients from steps, so moving a line from one to the other changes the hash.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: observe() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>override fun observe(recipeId: String) = callbackFlow {
+<b class="n"></b>    val me = runCatching { localNodeId() }.getOrNull()
+<b class="n"></b>    val listener = DataClient.OnDataChangedListener { events -&gt;
+<b class="n">1</b>        events.filter { it.type == TYPE_CHANGED &amp;&amp; it.dataItem.uri.host != me }
+<b class="n"></b>            .mapNotNull { decode(it.dataItem) }
+<b class="n"></b>            .maxByOrNull { it.updatedAt }
+<b class="n"></b>            ?.let { trySend(it) }
+<b class="n"></b>    }
+<b class="n">2</b>    dataClient.addListener(listener, anyDevice, FILTER_LITERAL).await()
+<b class="n"></b>    runCatching {
+<b class="n"></b>        val items = dataClient.getDataItems(uri, FILTER_LITERAL).await()
+<b class="n">3</b>        // … newest of all items, this device&#x27;s own included
+<b class="n"></b>    }.getOrNull()
+<b class="n">4</b>        ?.takeIf { now - it.updatedAt &lt; STALE_AFTER_MS }
+<b class="n"></b>        ?.let { trySend(it) }
+<b class="n"></b>    awaitClose { dataClient.removeListener(listener) }
+<b class="n"></b>}</pre>
+<ol>
+  <li>Live changes: skip the echo of this device's own writes.</li>
+  <li>Listen first, read after. The other order could miss a change made in between.</li>
+  <li>The device's own item matters here: it is how progress survives closing the app.</li>
+  <li>Older than 12 hours is another day's cooking. Live changes are not filtered by age.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">"Newest wins" compares clocks of two devices (<code>System.currentTimeMillis()</code>). If the watch's clock is ahead of the phone's, a tick made on the phone right after one on the watch is ignored.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../algorithms/cooking-sync.html">Cooking together</a> · <a href="../formats/data-layer.html#cooking">The data item</a> · <a href="../phone/recipe-detail.html">Recipe detail</a> · <a href="../watch/recipe.html">Watch recipe pages</a></p>
+</main>
+</body>
+</html>

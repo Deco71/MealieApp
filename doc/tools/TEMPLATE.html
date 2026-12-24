@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PAGE TITLE · MealieApp book</title>
+<!-- Relative paths: pages in a subfolder (core/, formats/, …) use ../ ; top-level pages drop it. -->
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">SECTION · PAGE TITLE</div>
+<h1>PAGE TITLE</h1>
+<p class="tldr">One sentence: what this part is for, in plain words.</p>
+<p class="files">src/example.rs · 420 lines <span class="tag hot">hot path</span></p>
+
+<!-- LAYER 1 (always open): enough for a quick reader. -->
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Keeps … so that … (see <a href="../algorithms/example.html">the algorithm</a>).</li>
+  <li>Called by … ; calls … .</li>
+</ul>
+
+<!-- Map: one row per important item. First column = code link: data-src is the repo path,
+     data-sym is text that occurs in the file exactly at the definition (escape & < > " as entities). -->
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="src/example.rs" data-sym="pub fn update(">update</a></td><td>…</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>// real usage, a few lines
+</code></pre>
+
+<!-- LAYER 2 (folded): one <details> per mechanism. -->
+<h2 id="how">How it works</h2>
+<details><summary>Mechanism name <span class="lvl">depth 2</span></summary><div class="body">
+  <p>Short paragraphs or bullets. Diagrams: inline &lt;svg class="map"&gt; inside &lt;div class="mapwrap"&gt;.</p>
+</div></details>
+
+<!-- LAYER 3 (folded): line-by-line walkthroughs of the least obvious code. Real code (shortened
+     with // … ). Every line starts with <b class="n"></b>; the lines the notes explain have their
+     number in it, in the same order as the notes. -->
+<details><summary>Walkthrough: function name <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>pub fn update(&amp;mut self, ch: Change) -> usize {
+<b class="n">1</b>    let moved = self.apply(&amp;ch);
+<b class="n"></b>    // …
+<b class="n"></b>}</pre>
+<ol>
+  <li><mark>apply</mark> moves … and returns what changed.</li>
+</ol>
+</div>
+</div></details>
+
+<div class="gotcha">Something that surprises people, and why it is that way.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/other.html">Other page</a> · <a href="../glossary.html#some-term">some term</a></p>
+</main>
+</body>
+</html>

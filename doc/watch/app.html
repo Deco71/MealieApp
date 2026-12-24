@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App shell &amp; phone relay · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Watch app · App shell &amp; phone relay</div>
+<h1>App shell &amp; phone relay</h1>
+<p class="tldr">How the watch app starts, opens recipes sent by the phone, and reaches Mealie through it.</p>
+<p class="files">AndroidManifest.xml · 45 · MainActivity.kt · 92 · WearApplication.kt · 41 · PhoneRelay.kt · 60 · wear.xml · 7</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Has two screens: the meal plan, and a recipe on top of it. There is no recipe list, on purpose.</li>
+  <li>Sends every request, API calls and photos alike, through one <a href="../core/relay.html">relay engine</a> to the phone.</li>
+  <li>Holds no server address and no token. Its client is built with placeholders.</li>
+  <li>Opens <code>mealieapp://recipe/{slug}</code> links, which is how "Send to watch" works.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/WearApplication.kt" data-sym="class WearApplication">WearApplication</a></td><td>Creates engine, client, sync and settings, each on first use.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/WearApplication.kt" data-sym="override fun newImageLoader(">newImageLoader</a></td><td>Makes Coil load photos through the same engine.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="class PhoneRelay(">PhoneRelay</a></td><td>Sends one request to the phone and waits for the answer.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="private suspend fun findPhone()">findPhone</a></td><td>The nearest phone with the app, or a reason why there is none.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/MainActivity.kt" data-sym="class MainActivity">MainActivity</a></td><td>Navigation, and recipes sent from the phone.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/MainActivity.kt" data-sym="private fun Intent.recipeSlug()">recipeSlug</a></td><td>Slug from the deep link, or null.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/res/values/wear.xml" data-sym="mealie_watch_v1">wear.xml</a></td><td>Declares the capability that lets the phone offer "Send to watch".</td></tr>
+</table>
+
+<h2 id="manifest">Manifest</h2>
+<table>
+  <tr><th>Entry</th><th>Why</th></tr>
+  <tr><td><code>standalone</code> = false</td><td>The app needs its phone app.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/AndroidManifest.xml" data-sym="android:launchMode=&quot;singleTask&quot;">singleTask</a></td><td>A recipe sent while the app is open arrives in <code>onNewIntent</code>, in the same screen stack.</td></tr>
+  <tr><td><code>VIEW</code> + <code>BROWSABLE</code> for <code>mealieapp://recipe</code></td><td><code>RemoteActivityHelper</code> needs both.</td></tr>
+  <tr><td>no <code>INTERNET</code> here</td><td>The app opens no connection of its own. The permission is still in the built APK: OkHttp's library manifest adds it.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>https://mealie.relay/api/recipes/soup      what the watch&#x27;s client builds
+/api/recipes/soup                          what leaves the watch
+https://home.lan/mealie/api/recipes/soup   what the phone calls</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Why the phone is cached <span class="lvl">depth 2</span></summary><div class="body">
+<p>Looking up the phone costs a round trip, so <code>PhoneRelay</code> remembers its node id. Any Data Layer error clears it, and the next request looks again: that covers another phone, or the app installed later. A timeout does not clear it.</p>
+</div></details>
+<details><summary>Walkthrough: PhoneRelay.send <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>suspend fun send(request: RelayRequest): RelayResponse {
+<b class="n">1</b>    val node = phoneNodeId ?: findPhone().also { phoneNodeId = it }
+<b class="n"></b>    val answer = try {
+<b class="n">2</b>        withTimeout(TIMEOUT_MS) {
+<b class="n"></b>            messageClient.sendRequest(node, RelayProtocol.PATH,
+<b class="n"></b>                RelayProtocol.encodeRequest(request)).await()
+<b class="n"></b>        }
+<b class="n"></b>    } catch (e: TimeoutCancellationException) {
+<b class="n">3</b>        throw RelayException(RelayError.TIMEOUT)
+<b class="n"></b>    } catch (e: ApiException) {
+<b class="n"></b>        phoneNodeId = null
+<b class="n">4</b>        throw RelayException(RelayError.NO_PHONE, /* … */)
+<b class="n"></b>    }
+<b class="n"></b>    return RelayProtocol.decodeResponse(answer)
+<b class="n"></b>}</pre>
+<ol>
+  <li><code>findPhone</code> throws <code>NO_PHONE</code> or <code>PHONE_APP_MISSING</code> itself.</li>
+  <li>20 s, longer than the phone's 15 s for the server.</li>
+  <li>Caught before anything else: it is a <code>CancellationException</code>, and letting it out would look like a cancelled screen.</li>
+  <li>Every Data Layer error reads as "Phone not connected".</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: a recipe arrives from the phone <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>override fun onCreate(savedInstanceState: Bundle?) {
+<b class="n">1</b>    if (savedInstanceState == null) sentRecipe.value = intent.recipeSlug()
+<b class="n"></b>    // …
+<b class="n"></b>    LaunchedEffect(sent) {
+<b class="n"></b>        val slug = sent ?: return@LaunchedEffect
+<b class="n">2</b>        sentRecipe.value = null
+<b class="n">3</b>        nav.navigate(recipeRoute(slug)) { popUpTo(PLAN) }
+<b class="n"></b>    }
+<b class="n"></b>}
+<b class="n"></b>
+<b class="n"></b>override fun onNewIntent(intent: Intent) {
+<b class="n"></b>    super.onNewIntent(intent)
+<b class="n">4</b>    intent.recipeSlug()?.let { sentRecipe.value = it }
+<b class="n"></b>}</pre>
+<ol>
+  <li>Only on a real start. After a recreation the navigation state is restored, and the old intent must not open the recipe again.</li>
+  <li>Handled once.</li>
+  <li>The plan stays underneath and any other recipe goes, so swiping back always returns to the plan.</li>
+  <li>The app was already running.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha"><code>findPhone</code> runs outside the <code>try</code>. If Google Play Services itself fails there, the <code>ApiException</code> is not translated and the watch says "Something went wrong" instead of naming the phone.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../algorithms/watch-request.html">A watch request</a> · <a href="../phone/relay-service.html">Relay service</a> · <a href="../watch/gestures.html">Gestures</a> · <a href="../formats/data-layer.html">Links and capabilities</a></p>
+</main>
+</body>
+</html>

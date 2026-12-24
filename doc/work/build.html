@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build &amp; dependencies · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Working on MealieApp · Build &amp; dependencies</div>
+<h1>Build &amp; dependencies</h1>
+<p class="tldr">Three Gradle modules, one version catalog, and the few settings that matter.</p>
+<p class="files">build.gradle.kts · 8 · settings.gradle.kts · 28 · libs.versions.toml · 96 · build.gradle.kts · 102 · build.gradle.kts · 67 · build.gradle.kts · 110 · proguard-rules.pro · 6 · proguard-rules.pro · 0 · consumer-rules.pro · 3 · proguard-rules.pro · 6</p>
+
+<h2 id="commands">Commands</h2>
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>./gradlew :mobile:assembleDebug</code></td><td>Phone APK</td></tr>
+  <tr><td><code>./gradlew :wear:assembleDebug</code></td><td>Watch APK</td></tr>
+  <tr><td><code>./gradlew testDebugUnitTest</code></td><td>All <a href="../work/tests.html">tests</a>, on the JVM</td></tr>
+  <tr><td><code>./gradlew testDebugUnitTest --rerun-tasks</code></td><td>The same from scratch. The only way to see <b>every</b> compiler warning: tasks that are up to date print none.</td></tr>
+  <tr><td><code>./gradlew :mobile:testDebugUnitTest -Proborazzi.record</code></td><td>Tests, and writes screenshots</td></tr>
+  <tr><td><code>python3 -I doc/tools/check.py</code></td><td>Checks this book against the code</td></tr>
+</table>
+<p>Needs JDK 21 for the Gradle daemon (Gradle can fetch it), and the Android SDK with platform 37.2.</p>
+
+<h2 id="modules">Modules</h2>
+<table>
+  <tr><th></th><th><code>mobile</code></th><th><code>wear</code></th><th><code>shared</code></th></tr>
+  <tr><td>Kind</td><td>application</td><td>application</td><td>library</td></tr>
+  <tr><td>Application id</td><td><code>com.decoapps.mealieapp</code></td><td>the same</td><td></td></tr>
+  <tr><td><code>minSdk</code></td><td>35 (Android 15)</td><td>35 (Wear OS 5.1)</td><td>35</td></tr>
+  <tr><td><code>targetSdk</code></td><td>37</td><td>36</td><td></td></tr>
+  <tr><td><code>compileSdk</code></td><td>37.2</td><td>37.2</td><td>37.2</td></tr>
+  <tr><td>Release build</td><td>R8, resources shrunk</td><td>R8, resources shrunk</td><td>not minified itself</td></tr>
+  <tr><td>Build file</td><td><a class="src" data-src="mobile/build.gradle.kts" data-sym="applicationId = ">mobile</a></td><td><a class="src" data-src="wear/build.gradle.kts" data-sym="applicationId = ">wear</a></td><td><a class="src" data-src="shared/build.gradle.kts" data-sym="consumerProguardFiles">shared</a></td></tr>
+</table>
+<div class="gotcha">Phone and watch must have the same application id and be signed with the same key. Otherwise the Data Layer silently connects nothing.</div>
+
+<h2 id="libraries">Main libraries</h2>
+<table>
+  <tr><th>Library</th><th>Version</th><th>Used for</th></tr>
+  <tr><td>Kotlin, AGP, Gradle</td><td>2.5.0, 9.5.3, 9.6.0</td><td>Build</td></tr>
+  <tr><td>Ktor</td><td>3.6.3</td><td>HTTP client. Chosen because it works in Kotlin Multiplatform</td></tr>
+  <tr><td>kotlinx.serialization, kotlinx-datetime</td><td>1.13.0, 0.9.0</td><td>JSON, dates</td></tr>
+  <tr><td>Compose BOM, Material 3</td><td>2026.06.01, 1.4.0</td><td>Phone UI</td></tr>
+  <tr><td>Wear Compose</td><td>1.6.2</td><td>Watch UI</td></tr>
+  <tr><td>Navigation Compose</td><td>2.9.8</td><td>Phone screens</td></tr>
+  <tr><td>Coil</td><td>3.7.0</td><td>Images: OkHttp on the phone, Ktor on the watch</td></tr>
+  <tr><td>JetBrains Markdown</td><td>0.7.18</td><td>Recipe text</td></tr>
+  <tr><td>Play Services Wearable</td><td>20.0.1</td><td>Data Layer</td></tr>
+  <tr><td>Wear Remote Interactions</td><td>1.2.0</td><td>"Send to watch"</td></tr>
+  <tr><td>DataStore</td><td>1.3.0</td><td>Session and settings, phone only</td></tr>
+  <tr><td>Robolectric, Roborazzi</td><td>4.18.1, 1.82.0</td><td>UI tests and screenshots on the JVM</td></tr>
+</table>
+<p>All versions live in <a class="src" data-src="gradle/libs.versions.toml" data-sym="[versions]">libs.versions.toml</a>.</p>
+
+<h2 id="how">How it works</h2>
+<details><summary>Keeping the door open for iOS <span class="lvl">depth 2</span></summary><div class="body">
+<p>The project may get an iPhone app one day. That is why:</p>
+<ul>
+  <li><code>shared</code> avoids Android where it can. The exceptions sit behind interfaces or in files of their own: the Data Layer classes and the TLS code.</li>
+  <li>Its files are pure Kotlin where a comment at the top says so.</li>
+  <li>Libraries are multiplatform where there was a choice: Ktor, Coil 3, kotlinx-datetime, JetBrains Markdown.</li>
+</ul>
+</div></details>
+<details><summary>R8 rules <span class="lvl">depth 2</span></summary><div class="body">
+<table>
+  <tr><th>File</th><th>Rule</th></tr>
+  <tr><td><a class="src" data-src="mobile/proguard-rules.pro" data-sym="-assumenosideeffects">mobile</a>, <a class="src" data-src="wear/proguard-rules.pro" data-sym="-assumenosideeffects">wear</a></td><td>Remove <code>Log.v</code>, <code>Log.d</code> and <code>Log.i</code> from release builds. <code>Log.w</code> and <code>Log.e</code> stay.</td></tr>
+  <tr><td><a class="src" data-src="shared/consumer-rules.pro" data-sym="-dontwarn">shared/consumer-rules.pro</a></td><td>Silences a warning about a Java class that kotlinx-datetime only mentions. Applies to both apps.</td></tr>
+  <tr><td><code>shared/proguard-rules.pro</code></td><td>Empty: the library is not minified on its own.</td></tr>
+</table>
+</div></details>
+<details><summary>Repositories <span class="lvl">depth 2</span></summary><div class="body">
+<p>Only Google's and Maven Central, declared once in <a class="src" data-src="settings.gradle.kts" data-sym="repositoriesMode">settings.gradle.kts</a>. <code>FAIL_ON_PROJECT_REPOS</code> makes a module that adds its own fail. The Gradle wrapper is pinned by SHA-256.</p>
+<p>Robolectric downloads Android itself from Maven Central when tests first run. Its address is set in the test options of both apps.</p>
+</div></details>
+
+<h2 id="related">Related</h2>
+<p><a href="../work/tests.html">Tests</a> · <a href="../work/known-issues.html">Known issues &amp; gaps</a> · <a href="../core/theme.html">Generated colours</a></p>
+</main>
+</body>
+</html>

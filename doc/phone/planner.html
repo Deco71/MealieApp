@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meal planner · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Meal planner</div>
+<h1>Meal planner</h1>
+<p class="tldr">The meal plan for a range of days: view, change servings, reorder, random meals, send to a shopping list.</p>
+<p class="files">MealPlannerViewModel.kt · 322 · MealPlannerScreen.kt · 464 · MealCards.kt · 245 · DateText.kt · 25</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Shows a range, by default today and the next six days, one block per day plus whole-week blocks.</li>
+  <li>View mode: photo cards with servings buttons and "Cooking it today". Edit mode: compact rows with reorder, dice and delete.</li>
+  <li>Adds Mealie's random meals, for a day or a week, by meal type.</li>
+  <li>Sends the ingredients of a day, a week or the whole range to a shopping list.</li>
+  <li>After every change on the server it reloads the range. There is no optimistic update.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="data class MealPlannerState(">MealPlannerState</a></td><td>Everything on screen: range, entries, layout, editor, picker, message.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun refresh()">refresh</a></td><td>Loads the range and builds the <a href="../core/plan-layout.html">layout</a>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun shiftRange(">shiftRange</a></td><td>Moves by the range's own length.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="private fun mutate(">mutate</a></td><td>Change, then reload.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun replaceWithRandom(">replaceWithRandom</a></td><td>New random entry first, then delete the old one.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun move(">move</a></td><td>One place up or down within the meal type.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun saveEditor()">saveEditor</a></td><td>Saves the <a href="../phone/meal-editor.html">meal editor</a>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun addToShoppingList(">addToShoppingList</a></td><td>Sends recipes with their scale.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="sealed interface ShoppingTarget">ShoppingTarget</a></td><td><code>Day</code>, <code>Week</code> or <code>All</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerScreen.kt" data-sym="fun MealPlannerScreen(">MealPlannerScreen</a></td><td>Wires the view model, editor sheet and list picker.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerScreen.kt" data-sym="fun &lt;A&gt; MealPlannerContent(">MealPlannerContent</a></td><td>The stateless screen.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerScreen.kt" data-sym="interface DayActions">DayActions</a></td><td>Callbacks of a day or week block.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealCards.kt" data-sym="interface MealActions">MealActions</a></td><td>Callbacks of a meal.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealCards.kt" data-sym="fun MealCard(">MealCard</a></td><td>View mode.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealCards.kt" data-sym="fun MealEditRow(">MealEditRow</a></td><td>Edit mode.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/DateText.kt" data-sym="fun LocalDate.dayTitle(">dayTitle</a></td><td>"Monday, December 21" in the user's language.</td></tr>
+</table>
+
+<h2 id="actions">What each action sends</h2>
+<table>
+  <tr><th>Action</th><th>Request</th></tr>
+  <tr><td>− / + servings</td><td><code>PUT …/mealplans/{id}</code> with the new <code>recipeScale</code></td></tr>
+  <tr><td>Up / down</td><td><code>PUT …/mealplans/reorder</code> with the whole day in its new order</td></tr>
+  <tr><td>Dice on a meal</td><td><code>POST …/random</code>, then <code>DELETE</code> the old entry</td></tr>
+  <tr><td>Random dinner / side / meal</td><td><code>POST …/random</code></td></tr>
+  <tr><td>Cooking it today</td><td><code>PATCH api/recipes/{slug}/last-made</code></td></tr>
+  <tr><td>Remove from plan</td><td><code>DELETE …/mealplans/{id}</code>, without asking</td></tr>
+  <tr><td>Add to shopping list</td><td><code>POST …/lists/{id}/recipe</code> with every recipe and its scale</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>val vm = MealPlannerViewModel(client, today)    // loads today … today + 6
+vm.setRange(monday, sunday)                     // reloads
+vm.changeServings(entry, up = true)             // serves 4, scale 1.0 → PUT recipeScale 1.25</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Which meals go to the shopping list <span class="lvl">depth 2</span></summary><div class="body">
+<table>
+  <tr><th>Target</th><th>Entries</th></tr>
+  <tr><td>Day</td><td>That day's own entries. Whole-week meals are not included.</td></tr>
+  <tr><td>Week</td><td>The week block's entries.</td></tr>
+  <tr><td>All</td><td>The whole range; whole-week meals only while "Weeks" is on, that is, while they are visible.</td></tr>
+</table>
+<p>Notes have no recipe and are skipped. If nothing is left, a message says so.</p>
+</div></details>
+<details><summary>Date text <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>DateText.kt</code> is the planner's only Android-specific code: it asks Android for the best date pattern in the user's language. An iOS version would replace this file.</p>
+</div></details>
+<details><summary>Walkthrough: refresh() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun refresh() {
+<b class="n">1</b>    loadJob?.cancel()
+<b class="n"></b>    val (start, end) = _state.value.let { it.start to it.end }
+<b class="n"></b>    _state.update { it.copy(loading = true, loadError = null) }
+<b class="n"></b>    loadJob = viewModelScope.launch {
+<b class="n"></b>        try {
+<b class="n"></b>            val entries = client.mealPlans.listAll(start, end)
+<b class="n"></b>            _state.update { it.copy(entries = entries,
+<b class="n">2</b>                layout = buildPlanLayout(entries, start, end)) }
+<b class="n"></b>        } catch (e: CancellationException) {
+<b class="n">3</b>            throw e
+<b class="n"></b>        } catch (e: Exception) {
+<b class="n">4</b>            _state.update { it.copy(loadError = e.toUiMessage()) }
+<b class="n"></b>        } finally {
+<b class="n">5</b>            _state.update { it.copy(loading = false) }
+<b class="n"></b>        }
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>Tapping "next" three times loads only the last range.</li>
+  <li>Entries and layout change together, so the screen never mixes two ranges.</li>
+  <li>Every view model does this: a cancelled coroutine is not an error to show.</li>
+  <li>The old entries stay on screen under the error.</li>
+  <li>A cancelled load gets here too, but before line 1 returns, so the new load's <code>loading = true</code> comes after it.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: withEditor() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private fun JsonObject.withEditor(editor: EditorState): JsonObject {
+<b class="n"></b>    val date = editor.dates.first()
+<b class="n"></b>    val recipeMode = editor.mode == EditorMode.RECIPE
+<b class="n"></b>    return with(
+<b class="n"></b>        &quot;date&quot; to JsonPrimitive(date.toString()),
+<b class="n"></b>        &quot;endDate&quot; to (editor.endDateFor(date)
+<b class="n">1</b>            ?.let { JsonPrimitive(it.toString()) } ?: JsonNull),
+<b class="n">2</b>        &quot;entryType&quot; to JsonPrimitive(editor.type.name.lowercase()),
+<b class="n"></b>        &quot;recipeId&quot; to (if (recipeMode) JsonPrimitive(editor.recipe!!.id)
+<b class="n">3</b>            else JsonNull),
+<b class="n"></b>        &quot;title&quot; to JsonPrimitive(if (recipeMode) &quot;&quot; else editor.title.trim()),
+<b class="n"></b>        // …
+<b class="n"></b>    )
+<b class="n"></b>}</pre>
+<ol>
+  <li>An explicit null turns a whole-week meal back into a day's meal.</li>
+  <li>The enum names match Mealie's values in lower case.</li>
+  <li>Turning a recipe into a note clears the recipe, and the other way round clears the text.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">The <code>finally</code> is safe here only because the load runs entirely on the main thread, where cancelling it finishes it at once. Move the work to another dispatcher and the old load's <code>loading = false</code> arrives late and hides the new load's spinner. The <a href="../watch/meal-plan.html">watch&#x27;s plan</a> does have that problem; <a href="../phone/recipe-list.html">the recipe list</a> avoids it by not using a <code>finally</code>.</div>
+<div class="gotcha">If the shopping lists cannot be loaded, the error message appears but the dialog keeps spinning until "Cancel". The recipe page closes it. See <a href="../work/known-issues.html#planner-picker">known issues</a>.</div>
+<div class="gotcha"><code>today</code> is fixed when the view model is created. An app left open past midnight keeps highlighting yesterday until its process or screen state is recreated.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/meal-editor.html">Meal editor</a> · <a href="../core/plan-layout.html">Plan layout</a> · <a href="../core/api-areas.html#mealplans">Meal plan endpoints</a> · <a href="../watch/meal-plan.html">Watch meal plan</a></p>
+</main>
+</body>
+</html>

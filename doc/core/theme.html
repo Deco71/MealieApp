@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme &amp; colours · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: logic &amp; drawing · Theme &amp; colours</div>
+<h1>Theme &amp; colours</h1>
+<p class="tldr">One generated palette from Mealie's official colours, used by both apps.</p>
+<p class="files">Color.kt · 81 · generate_theme.py · 76 · Theme.kt · 99 · Theme.kt · 43</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li><code>tools/generate_theme.py</code> builds a Material 3 colour scheme from Mealie's four web colours and prints <code>Color.kt</code>.</li>
+  <li>The phone uses the light and dark schemes, following the system. The watch is always dark.</li>
+  <li>Both ignore the wallpaper colours of Android 12+ on purpose: the app should look like Mealie.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/theme/Color.kt" data-sym="val mealieOrange">mealieOrange</a></td><td>Brand orange, <code>#E58325</code>. Also <code>mealieBurgundy</code> and <code>mealieTeal</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/theme/Color.kt" data-sym="val primaryLight">primaryLight</a></td><td>First of the 35 light roles; the <code>…Dark</code> ones follow.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/theme/Theme.kt" data-sym="fun AppTheme(">AppTheme (phone)</a></td><td>Material 3 theme, light or dark.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/theme/Theme.kt" data-sym="fun AppTheme(">AppTheme (watch)</a></td><td>Wear Material 3 theme, dark only.</td></tr>
+  <tr><td><a class="src" data-src="tools/generate_theme.py" data-sym="def scheme(">scheme</a></td><td>One scheme for a variant and a brightness.</td></tr>
+  <tr><td><a class="src" data-src="tools/generate_theme.py" data-sym="ROLES = [">ROLES</a></td><td>The roles written out, in order.</td></tr>
+</table>
+
+<h2 id="source">Source colours</h2>
+<table>
+  <tr><th>Mealie colour</th><th>Value</th><th>Becomes</th></tr>
+  <tr><td>Primary (orange)</td><td><code>#E58325</code></td><td>primary palette, and a hint in the greys</td></tr>
+  <tr><td>Secondary (burgundy)</td><td><code>#973542</code></td><td>secondary palette</td></tr>
+  <tr><td>Accent (teal)</td><td><code>#007A99</code></td><td>tertiary palette</td></tr>
+  <tr><td>Error</td><td><code>#EF5350</code></td><td>error palette</td></tr>
+</table>
+
+<h2 id="regenerate">Regenerate</h2>
+<pre><code>pip install materialyoucolor
+python3 tools/generate_theme.py &gt; shared/src/main/java/com/decoapps/mealieapp/shared/theme/Color.kt</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Two variants mixed <span class="lvl">depth 2</span></summary><div class="body">
+<p>Material's "tonal spot" variant gives calm, readable tones, but turns the orange into a brown. "Fidelity" keeps the source colour exact. The script takes everything from tonal spot except <code>primaryContainer</code> and <code>onPrimaryContainer</code>. So the highlighted areas are exactly Mealie's orange, in light and in dark.</p>
+</div></details>
+<details><summary>Walkthrough: scheme() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>def scheme(dark: bool, variant: Variant) -&gt; DynamicScheme:
+<b class="n">1</b>    source = Hct.from_int(MEALIE_PRIMARY)
+<b class="n"></b>    return DynamicScheme(
+<b class="n"></b>        source_color_hct=source,
+<b class="n"></b>        variant=variant,
+<b class="n"></b>        is_dark=dark,
+<b class="n">2</b>        spec_version=&quot;2021&quot;,
+<b class="n"></b>        primary_palette=TonalPalette.from_hct(source),
+<b class="n">3</b>        secondary_palette=TonalPalette.from_int(MEALIE_SECONDARY),
+<b class="n"></b>        # …
+<b class="n"></b>        neutral_palette=TonalPalette
+<b class="n">4</b>            .from_hue_and_chroma(source.hue, 2.0),
+<b class="n"></b>    )</pre>
+<ol>
+  <li>HCT is Google's hue / chroma / tone colour space.</li>
+  <li>Pinned, so a library update does not change the app's colours.</li>
+  <li>Normally derived from the primary colour; here Mealie's own.</li>
+  <li>Almost grey, with a trace of the orange.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: main() picks the variant per role <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>for dark, suffix in ((False, &quot;Light&quot;), (True, &quot;Dark&quot;)):
+<b class="n"></b>    calm = scheme(dark, Variant.TONAL_SPOT)
+<b class="n"></b>    brand = scheme(dark, Variant.FIDELITY)
+<b class="n"></b>    for role in ROLES:
+<b class="n"></b>        s = brand if role in (&quot;primaryContainer&quot;,
+<b class="n">1</b>                              &quot;onPrimaryContainer&quot;) else calm
+<b class="n">2</b>        argb = getattr(colors, role).get_argb(s) &amp; 0xFFFFFFFF
+<b class="n">3</b>        print(f&quot;val {role}{suffix} = Color(0x{argb:08X})&quot;)</pre>
+<ol>
+  <li>The only two roles taken from the "fidelity" variant.</li>
+  <li>Masked to 32 bits, so the hex below always has eight digits.</li>
+  <li>The naming rule the two themes rely on: role name plus <code>Light</code> or <code>Dark</code>.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha"><code>Color.kt</code> is generated: change the script, not the file. The phone's window background in <code>res/values/colors.xml</code> and <code>res/values-night/colors.xml</code> is a hand-made copy of <code>backgroundLight</code> and <code>backgroundDark</code>. Update it too, or the app flashes another colour at start.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/app.html">Phone app shell</a> · <a href="../watch/app.html">Watch app shell</a> · <a href="../work/build.html">Build &amp; dependencies</a></p>
+</main>
+</body>
+</html>

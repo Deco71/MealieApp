@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>source</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="toc.js"></script>
+<style>
+  body { margin: 0; } header { position: sticky; top: 0; background: var(--soft); border-bottom: 1px solid var(--line); padding: 8px 16px; display: flex; gap: 16px; align-items: center; font-size: 14px; z-index: 2; }
+  header b { font-family: var(--mono); } header .sp { flex: 1; }
+  #code { margin: 0; border: 0; border-radius: 0; padding: 8px 0; counter-reset: ln; font-size: 13px; }
+  #code span.l { display: block; padding: 0 16px 0 0; white-space: pre; }
+  #code span.l::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 4.5em; padding-right: 1em; text-align: right; color: #9aa3ae; user-select: none; }
+  #code span.l.hit { background: #fff3b0; } #code span.l.blk { background: #fffbe3; } #code .c { color: #6a737d; }
+</style>
+</head>
+<body>
+<header><a href="index.html">← book</a><b id="path"></b><span id="where" class="files"></span><span class="sp"></span><a id="repo" target="_blank" rel="noopener" style="display:none">open in repository ↗</a></header>
+<pre id="code">loading…</pre>
+<script>
+// Source viewer. ?f=<repo path>&s=<symbol text>: shows the file from this server (serve the repo root),
+// jumps to the first line containing the symbol and tints the block that follows it.
+// BOOK.repo (toc.js), e.g. 'https://github.com/org/repo/blob/main/', adds a link to the same line.
+(async () => {
+  const p = new URLSearchParams(location.search), f = p.get('f') || '', sym = p.get('s') || '';
+  document.getElementById('path').textContent = f; document.title = f;
+  if (!/^[\w./ -]+$/.test(f) || f.includes('..')) { document.getElementById('code').textContent = 'bad path'; return; }
+  const res = await fetch('../' + f, { cache: 'no-store' });
+  if (!res.ok) { document.getElementById('code').textContent = `cannot load ${f} (${res.status}): serve the repository root (doc/tools/serve.py)`; return; }
+  const lines = (await res.text()).split('\n');
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const hit = sym ? lines.findIndex(l => l.includes(sym)) : -1;
+  let end = hit;   // the block: until a line at the same or lower indentation (closing bracket included)
+  if (hit >= 0) {
+    const ind = lines[hit].match(/^\s*/)[0].length;
+    for (let i = hit + 1; i < Math.min(lines.length, hit + 400); i++) { const t = lines[i]; if (t.trim() && t.match(/^\s*/)[0].length <= ind) { end = /^\s*[}\])]/.test(t) ? i : i - 1; break; } end = i; }
+  }
+  document.getElementById('code').innerHTML = lines.map((l, i) => {
+    const m = l.match(/^(\s*)((\/\/|#|--).*)$/);
+    const body = m ? esc(m[1]) + '<span class="c">' + esc(m[2]) + '</span>' : esc(l);
+    return `<span class="l${i === hit ? ' hit' : i > hit && i <= end ? ' blk' : ''}" id="L${i + 1}">${body || ' '}</span>`;
+  }).join('');
+  document.getElementById('where').textContent = hit >= 0 ? `line ${hit + 1}  ·  ${sym}` : sym ? `symbol not found: ${sym}` : `${lines.length} lines`;
+  const repo = (window.BOOK || {}).repo;
+  if (repo) { const a = document.getElementById('repo'); a.href = repo + f + (hit >= 0 ? '#L' + (hit + 1) : ''); a.style.display = ''; }
+  const target = hit >= 0 ? hit + 1 : +(location.hash.slice(2)) || 0;
+  if (target) document.getElementById('L' + target)?.scrollIntoView({ block: 'center' });
+})();
+</script>
+</body>
+</html>

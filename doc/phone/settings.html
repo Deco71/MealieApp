@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Settings</div>
+<h1>Settings</h1>
+<p class="tldr">One setting today, for the watch: show the images written in recipe steps.</p>
+<p class="files">SettingsStore.kt · 36 · SettingsScreen.kt · 69 · WatchSettings.kt · 70</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Keeps the setting on the phone, in DataStore.</li>
+  <li>Sends the watch's settings to it as a <a href="../glossary.html#data-item">data item</a>, which the Data Layer keeps until the watch is back.</li>
+  <li>On the watch, delivers them as a flow, starting with the saved value or the defaults.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/settings/SettingsScreen.kt" data-sym="fun SettingsScreen(">SettingsScreen</a></td><td>Connects the store to the content. No view model: it is too small to need one.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/settings/SettingsScreen.kt" data-sym="fun SettingsContent(">SettingsContent</a></td><td>The stateless screen.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/SettingsStore.kt" data-sym="class SettingsStore(">SettingsStore</a></td><td><code>watch</code> as a flow; <code>setWatchStepImages</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/settings/WatchSettings.kt" data-sym="data class WatchSettings(">WatchSettings</a></td><td><code>stepImages</code>, off by default. Shared by both apps.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/settings/WatchSettings.kt" data-sym="class DataLayerWatchSettings(">DataLayerWatchSettings</a></td><td><code>publish</code> on the phone, <code>observe</code> on the watch.</td></tr>
+</table>
+
+<h2 id="example">Example: adding a watch setting</h2>
+<pre><code>@Serializable
+data class WatchSettings(
+    val stepImages: Boolean = false,
+    val keepScreenOn: Boolean = false,   // 1. a field with a default: older apps ignore it
+)
+// 2. SettingsStore: a preferences key, a setter, and the field in the `watch` flow
+// 3. SettingsContent: a switch
+// 4. the watch reads it from app.watchSettings.observe()</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Walkthrough: setWatchStepImages <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>suspend fun setWatchStepImages(enabled: Boolean) {
+<b class="n">1</b>    context.settingsDataStore.edit { it[WATCH_STEP_IMAGES] = enabled }
+<b class="n">2</b>    runCatching { watchSync.publish(watch.first()) }
+<b class="n">3</b>        .onFailure { Log.w(TAG, &quot;Watch settings not sent: …&quot;) }
+<b class="n"></b>}</pre>
+<ol>
+  <li>The phone's own copy, which the switch shows.</li>
+  <li>Reads everything back and sends the whole object, so a second setting cannot be forgotten.</li>
+  <li>No Google Play Services: the phone still remembers the choice.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: observe() on the watch <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun observe(): Flow&lt;WatchSettings&gt; = callbackFlow {
+<b class="n"></b>    val listener = DataClient.OnDataChangedListener { events -&gt; /* … trySend */ }
+<b class="n">1</b>    dataClient.addListener(listener, anyDevice, FILTER_LITERAL).await()
+<b class="n"></b>    val saved = runCatching {
+<b class="n">2</b>        // … first data item at /mealie/settings/watch
+<b class="n"></b>    }.getOrNull()
+<b class="n">3</b>    trySend(saved ?: WatchSettings())
+<b class="n"></b>    awaitClose { dataClient.removeListener(listener) }
+<b class="n"></b>}.distinctUntilChanged()</pre>
+<ol>
+  <li>Listen first, then read, so no change falls in between.</li>
+  <li>Whatever device wrote it.</li>
+  <li>Defaults until the phone has sent something.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">The settings are sent only when a switch changes. If sending fails, it is not tried again until the next change, and the watch keeps the old value.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../formats/data-layer.html#settings">The data item</a> · <a href="../watch/recipe.html">Watch recipe pages</a> · <a href="../phone/relay-service.html">Images through the relay</a></p>
+</main>
+</body>
+</html>

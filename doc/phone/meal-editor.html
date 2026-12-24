@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meal editor &amp; list picker · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Meal editor &amp; list picker</div>
+<h1>Meal editor &amp; list picker</h1>
+<p class="tldr">The bottom sheet that creates or edits a planned meal, and the dialog that picks a shopping list.</p>
+<p class="files">EntryEditor.kt · 51 · EntryEditorSheet.kt · 341 · ShoppingListPicker.kt · 57</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>One form for a new meal and for an existing one: recipe or note, days, whole week, type, scale.</li>
+  <li>When creating, the same meal can go on several days at once. When editing, there is one day.</li>
+  <li>Searches recipes on the server while typing, 300 ms after the last key.</li>
+  <li>Keeps the search field and its results visible above the keyboard.</li>
+  <li><code>ShoppingListPickerDialog</code> is shared by the planner and the recipe page.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="data class EditorState(">EditorState</a></td><td>The form's state. Pure Kotlin.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="val canSave">canSave</a></td><td>Needs a day, and a recipe or a title, and no save in progress.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="fun forNew(">forNew</a></td><td>Empty form for a date.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="fun forEdit(">forEdit</a></td><td>Form filled from an entry.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="fun EntryEditorSheet(">EntryEditorSheet</a></td><td>The modal sheet.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="fun EntryEditorContent(">EntryEditorContent</a></td><td>Its content, without the sheet, for tests.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="private fun RecipeFields(">RecipeFields</a></td><td>Scale, search field and results.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="internal fun LocalDate.toEpochMillis()">toEpochMillis</a></td><td>Dates to and from Material's date picker, which works in UTC milliseconds.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/ShoppingListPicker.kt" data-sym="fun ShoppingListPickerDialog(">ShoppingListPickerDialog</a></td><td><code>lists == null</code> or <code>adding</code> shows a spinner.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>val form = EditorState.forNew(LocalDate(2026, 12, 21))
+form.canSave                                    // false: no recipe yet
+form.copy(recipe = lasagne).canSave             // true
+form.copy(mode = EditorMode.NOTE, title = &quot;Leftovers&quot;).canSave   // true</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Changes are functions <span class="lvl">depth 2</span></summary><div class="body">
+<p>The sheet does not send new states but edits: <code>onChange { it.copy(type = type) }</code>. The view model applies them to the current state, so a search result that arrives in the meantime is not overwritten.</p>
+</div></details>
+<details><summary>Whole week <span class="lvl">depth 2</span></summary><div class="body">
+<p>The switch adds <code>endDate = date + 6 days</code> on save. With several days chosen, each one starts its own week, but the caption shows only the first.</p>
+</div></details>
+<details><summary>Walkthrough: search above the keyboard <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>var searchTop by remember { mutableIntStateOf(0) }
+<b class="n"></b>var searchFocused by remember { mutableStateOf(false) }
+<b class="n">1</b>LaunchedEffect(searchFocused, scroll.maxValue) {
+<b class="n"></b>    if (searchFocused)
+<b class="n">2</b>        scroll.animateScrollTo(searchTop.coerceAtMost(scroll.maxValue))
+<b class="n"></b>}
+<b class="n"></b>OutlinedTextField(
+<b class="n"></b>    // …
+<b class="n"></b>    modifier = Modifier
+<b class="n">3</b>        .onPlaced { searchTop = it.positionInParent().y.roundToInt() }
+<b class="n"></b>        .onFocusChanged { searchFocused = it.isFocused },
+<b class="n"></b>)</pre>
+<ol>
+  <li>Runs again when the scroll range grows: the keyboard opens, or results arrive.</li>
+  <li>The field goes to the top, which leaves the rest for results.</li>
+  <li>The field's position inside the form.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: results list <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n">1</b>val results = listOfNotNull(state.recipe) +
+<b class="n">2</b>    state.results.filter { it.id != state.recipe?.id }
+<b class="n">3</b>Column {
+<b class="n"></b>    results.forEach { recipe -&gt;
+<b class="n"></b>        key(recipe.id) {
+<b class="n"></b>            val selected = recipe.id == state.recipe?.id
+<b class="n"></b>            ListItem(/* … */)
+<b class="n"></b>        }
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>The chosen recipe stays on top even when the search no longer finds it.</li>
+  <li>And is not listed twice.</li>
+  <li>A plain column: the form around it already scrolls, and there are at most 30 results.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">Several days are created one request at a time. If the second fails, the first is already saved but the form stays open with all days. "Create" again adds the first day twice. See <a href="../work/known-issues.html#multi-day">known issues</a>.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/planner.html">Meal planner</a> · <a href="../core/models.html#mealplan">Meal plan models</a> · <a href="../work/tests.html">EntryEditorKeyboardTest</a></p>
+</main>
+</body>
+</html>

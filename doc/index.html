@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here · MealieApp book</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="toc.js"></script>
+<script src="assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Start · Start here</div>
+<h1>Start here</h1>
+<p class="tldr">MealieApp is an unofficial Android and Wear OS client for Mealie, the self-hosted recipe manager. This book explains how it works, for whoever maintains it.</p>
+<div class="note"><b>How to read this book.</b> Every page starts with the short version: what it does, a map of the important items, an example. Mechanisms and line-by-line walkthroughs are folded below; open them when you need them. Links with ↗ open the source at the right line. Press <code>/</code> to search.</div>
+
+<h2 id="where">Where to start</h2>
+<div class="grid">
+  <div class="card"><h3>New to the project</h3><a href="overview.html">Architecture map</a>, then <a href="algorithms/watch-request.html">A watch request</a>. Unknown word? <a href="glossary.html">Glossary</a>.</div>
+  <div class="card"><h3>The server does something odd</h3><a href="core/api-areas.html">Every endpoint we call</a> · <a href="core/api-client.html">API client</a> · <a href="phone/common.html#errors">Which error gives which message</a></div>
+  <div class="card"><h3>The watch shows an error</h3><a href="watch/meal-plan.html#messages">Message → cause</a> · <a href="algorithms/watch-request.html#failures">Where a request can fail</a> · <a href="phone/relay-service.html">Relay service</a></div>
+  <div class="card"><h3>Ticks do not match</h3><a href="algorithms/cooking-sync.html">Cooking together</a> · <a href="core/cooking.html">Cooking progress</a></div>
+  <div class="card"><h3>Connection or certificate trouble</h3><a href="phone/setup.html">Setup &amp; session</a> · <a href="core/tls.html">Certificates (TOFU)</a></div>
+  <div class="card"><h3>Adding a screen or endpoint</h3><a href="phone/app.html#example">Adding a screen</a> · <a href="algorithms/safe-updates.html#checklist">Before you send a PUT</a></div>
+  <div class="card"><h3>Something looks like a bug</h3><a href="work/known-issues.html">Known issues &amp; gaps</a> may already list it.</div>
+  <div class="card"><h3>Before you commit</h3><a href="work/tests.html">Tests</a> · <a href="work/build.html#commands">Commands</a> · update this book</div>
+</div>
+
+<h2 id="tour">A 60-second tour</h2>
+<ul>
+  <li>The <b>phone app</b> talks to a Mealie server (v3 or later) with an API token that never leaves the phone.</li>
+  <li>The <b>watch app</b> knows neither server nor token. Each of its requests travels to the phone as a message, and the phone calls Mealie. That is the <i>relay</i>, and it works even through the phone's VPN.</li>
+  <li>Both apps share one <b>module</b> with the API client, the models, the relay, the Markdown renderer and the logic that needs no screen.</li>
+  <li>While cooking, <b>ticks</b> are shared between phone and watch directly. Mealie never sees them.</li>
+  <li>Changes to existing recipes and meals are made on <b>raw JSON</b>, so fields the app does not know survive.</li>
+</ul>
+
+<h2 id="repository">The repository</h2>
+<table>
+  <tr><th>Folder</th><th>What is in it</th></tr>
+  <tr><td><code>shared/</code></td><td><a href="core/api-client.html">API client</a>, <a href="core/models.html">models</a>, <a href="core/relay.html">relay</a>, <a href="core/markdown.html">Markdown</a>, recipe and plan logic</td></tr>
+  <tr><td><code>mobile/</code></td><td><a href="phone/app.html">Phone app</a>, Jetpack Compose</td></tr>
+  <tr><td><code>wear/</code></td><td><a href="watch/app.html">Watch app</a>, Compose for Wear OS</td></tr>
+  <tr><td><code>tools/</code></td><td><a href="core/theme.html">Colour generator</a></td></tr>
+  <tr><td><code>docs/</code></td><td><code>ARCHITECTURE.md</code>: goals and decisions, including things not built yet</td></tr>
+  <tr><td><code>doc/</code></td><td>This book: what the code does today</td></tr>
+</table>
+
+<h2 id="true">Keeping it true</h2>
+<pre><code>python3 -I doc/tools/check.py     # must print DOC GATE: PASS
+python3 -I doc/tools/serve.py     # then open http://localhost:8769/doc/</code></pre>
+<p>The checker fails when a source file has no page, a linked symbol is gone, a link is broken, or an API method, model, route or stored key is not described. The rules for changes are in <code>AGENTS.md</code>.</p>
+</main>
+</body>
+</html>

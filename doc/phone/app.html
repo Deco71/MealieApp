@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App shell &amp; navigation · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · App shell &amp; navigation</div>
+<h1>App shell &amp; navigation</h1>
+<p class="tldr">How the phone app starts, decides between setup and content, and moves between screens.</p>
+<p class="files">AndroidManifest.xml · 48 · MainActivity.kt · 28 · MealieApplication.kt · 14 · AppContainer.kt · 31 · MealieRoot.kt · 48 · MainNavigation.kt · 159</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>One process-wide <a href="../glossary.html#appcontainer">AppContainer</a> holds the stores, the watch helpers and the current API client. No dependency injection library.</li>
+  <li><code>MealieRoot</code> shows setup until a <a href="../glossary.html#session">Session</a> is saved, then the app.</li>
+  <li><code>MainNavigation</code> has five screens: two tabs, plus recipe, recipe editor and settings on top.</li>
+  <li>Each screen gets its view model with the client passed in by hand.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MealieApplication.kt" data-sym="class MealieApplication">MealieApplication</a></td><td>Creates the container. The relay service uses it too, with no screen open.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="class AppContainer(">AppContainer</a></td><td><code>sessionStore</code>, <code>settingsStore</code>, <code>cookingSync</code>, <code>watchLauncher</code>, <code>client(session)</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="fun client(session">client</a></td><td>The client for a session, reused while the session does not change.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MainActivity.kt" data-sym="class MainActivity">MainActivity</a></td><td>The only activity: theme, background, <code>MealieRoot</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MealieRoot.kt" data-sym="fun MealieRoot(">MealieRoot</a></td><td>Loading → setup or app.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="fun MainNavigation(">MainNavigation</a></td><td>Routes, and the wiring of screens to view models.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="private fun MainBar(">MainBar</a></td><td>Bottom bar: Meal plan, Recipes.</td></tr>
+</table>
+
+<h2 id="routes">Routes</h2>
+<table>
+  <tr><th>Route</th><th>Screen</th><th>Notes</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data object PlanRoute">PlanRoute</a></td><td><a href="../phone/planner.html">Meal planner</a></td><td>Start screen, tab</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data object RecipesRoute">RecipesRoute</a></td><td><a href="../phone/recipe-list.html">Recipe list</a></td><td>Tab</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data class RecipeRoute(">RecipeRoute</a></td><td><a href="../phone/recipe-detail.html">Recipe detail</a></td><td>By slug</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data class RecipeEditRoute(">RecipeEditRoute</a></td><td><a href="../phone/recipe-editor.html">Recipe editor</a></td><td>By slug</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data object SettingsRoute">SettingsRoute</a></td><td><a href="../phone/settings.html">Settings</a></td><td>From either tab's menu</td></tr>
+</table>
+
+<h2 id="manifest">Manifest</h2>
+<table>
+  <tr><th>Entry</th><th>Why</th></tr>
+  <tr><td><code>INTERNET</code></td><td>To talk to the server.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/AndroidManifest.xml" data-sym="ACCESS_LOCAL_NETWORK">ACCESS_LOCAL_NETWORK</a></td><td>Android 17+: without it, connections to a home network or VPN are dropped silently and end in a timeout.</td></tr>
+  <tr><td><code>networkSecurityConfig</code></td><td>Allows <code>http://</code> and user-installed CAs (<a href="../core/tls.html">Certificates</a>).</td></tr>
+  <tr><td><code>allowBackup=&quot;false&quot;</code></td><td>App data stays on the device. The encrypted token would be useless on another one anyway.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/AndroidManifest.xml" data-sym=".relay.WatchRelayService">WatchRelayService</a></td><td>Exported, started by Google Play Services for paths under <code>/mealie/relay/</code>.</td></tr>
+</table>
+
+<h2 id="example">Example: adding a screen</h2>
+<pre><code>@Serializable data object CookbooksRoute                       // 1. a route
+
+composable&lt;CookbooksRoute&gt; {                                   // 2. in MainNavigation&#x27;s NavHost
+    CookbooksScreen(viewModel { CookbooksViewModel(client) }, onBack = { nav.popBackStack() })
+}
+// 3. a tab: add a Tab(...) to `tabs`. Otherwise: nav.navigate(CookbooksRoute)</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Screen, content, view model <span class="lvl">depth 2</span></summary><div class="body">
+<p>Every screen follows the same split:</p>
+<ul>
+  <li>A <b>view model</b> holds one immutable state object in a <code>StateFlow</code> and exposes plain functions.</li>
+  <li><code>XxxScreen</code> connects the two: collects the state, shows snackbars and dialogs.</li>
+  <li><code>XxxContent</code> is <a href="../glossary.html#stateless-content">stateless</a>: state in, callbacks out. Previews and screenshot tests call it directly.</li>
+</ul>
+</div></details>
+<details><summary>One-shot events <span class="lvl">depth 2</span></summary><div class="body">
+<p>Messages, "open this recipe" and "saved" are nullable fields in the state. The screen acts on them in a <code>LaunchedEffect</code> and calls the view model back (<code>messageShown()</code>, <code>openedHandled()</code>) to clear them. So nothing is lost on rotation, and nothing happens twice.</p>
+</div></details>
+<details><summary>Walkthrough: AppContainer.client <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private var cached: Pair&lt;Session, MealieClient&gt;? = null
+<b class="n"></b>
+<b class="n">1</b>@Synchronized
+<b class="n"></b>fun client(session: Session): MealieClient {
+<b class="n"></b>    cached?.let { (s, client) -&gt;
+<b class="n">2</b>        if (s == session) return client else client.close()
+<b class="n"></b>    }
+<b class="n"></b>    return MealieClient(
+<b class="n"></b>        session.serverUrl,
+<b class="n"></b>        { session.token },
+<b class="n">3</b>        mealieEngine(session.certificateSha256),
+<b class="n"></b>    ).also { cached = session to it }
+<b class="n"></b>}</pre>
+<ol>
+  <li>The UI and the relay service can ask at the same time.</li>
+  <li><code>Session</code> is a data class: same server, token and certificate means the same client, with its connections still open. A changed session closes the old one.</li>
+  <li>The engine is built with the certificate the user approved, if any.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: the editor hands back the slug <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>// in RecipeEditRoute
+<b class="n"></b>onSaved = { slug -&gt;
+<b class="n"></b>    nav.previousBackStackEntry?.savedStateHandle
+<b class="n">1</b>        ?.set(SAVED_SLUG, slug)
+<b class="n"></b>    nav.popBackStack()
+<b class="n"></b>}
+<b class="n"></b>
+<b class="n"></b>// in RecipeRoute
+<b class="n"></b>val saved by entry.savedStateHandle
+<b class="n"></b>    .getStateFlow&lt;String?&gt;(SAVED_SLUG, null)
+<b class="n"></b>    .collectAsStateWithLifecycle()
+<b class="n"></b>LaunchedEffect(saved) {
+<b class="n"></b>    saved?.let {
+<b class="n">2</b>        entry.savedStateHandle[SAVED_SLUG] = null
+<b class="n">3</b>        viewModel.reload(it)
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>Leaves the slug with the screen below, because Mealie changes it when the name changes.</li>
+  <li>Handled once.</li>
+  <li>The detail screen loads the recipe under its new slug.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">The setup view model belongs to the <b>activity</b>, not to a navigation entry. After "Disconnect" in the same run in which you connected, setup shows again with the same view model: address, token and trusted certificate still filled in. See <a href="../work/known-issues.html#setup-state">known issues</a>.</div>
+<div class="note">Screens change at once, without the library's default 0.7 s cross-fade: the old screen stayed visible through the new one.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/setup.html">Setup &amp; session</a> · <a href="../phone/relay-service.html">Relay service</a> · <a href="../watch/app.html">Watch app shell</a></p>
+</main>
+</body>
+</html>

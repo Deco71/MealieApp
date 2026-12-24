@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe editor · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Recipe editor</div>
+<h1>Recipe editor</h1>
+<p class="tldr">Edits a recipe's text, times, ingredients, steps and notes, and leaves everything else as it was.</p>
+<p class="files">RecipeEditorViewModel.kt · 194 · RecipeEditorScreen.kt · 561</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Loads the recipe as raw JSON and edits a <a href="../core/recipe-draft.html">RecipeDraft</a> made from it.</li>
+  <li>Rows for ingredients, steps and notes can be added, moved and deleted. Sections are rows too.</li>
+  <li>Picks units and foods from the server, or creates new ones there.</li>
+  <li>Asks before discarding changes. Saving hands the recipe's slug back to the detail screen.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="data class RecipeEditorState(">RecipeEditorState</a></td><td>Draft, flags, errors, open picker, <code>savedSlug</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="val hasChanges">hasChanges</a></td><td>Draft differs from the one loaded.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="fun edit(">edit</a></td><td>Every change to the form goes through here.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="fun save()">save</a></td><td><code>draft.applyTo(raw)</code>, then PUT.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="data class RefPicker(">RefPicker</a></td><td>Choosing a unit or food for one row.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="fun createAndPick()">createAndPick</a></td><td>New unit or food on the server, then use it.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorScreen.kt" data-sym="fun RecipeEditorScreen(">RecipeEditorScreen</a></td><td>Back handling, picker and discard dialogs.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorScreen.kt" data-sym="fun RecipeEditorContent(">RecipeEditorContent</a></td><td>The stateless form.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorScreen.kt" data-sym="fun RefPickerDialog(">RefPickerDialog</a></td><td>Search, pick, create, or "none".</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>viewModel.edit { it.copy(name = &quot;Pizza bianca&quot;) }
+viewModel.hasChanges          // true
+viewModel.save()              // PUT api/recipes/pizza, with every other field untouched
+viewModel.state.value.savedSlug   // the slug Mealie answered with, e.g. &quot;pizza-bianca&quot;</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Units and foods <span class="lvl">depth 2</span></summary><div class="body">
+<table>
+  <tr><th></th><th>Units</th><th>Foods</th></tr>
+  <tr><td>How many</td><td>few</td><td>can be thousands</td></tr>
+  <tr><td>Loaded</td><td>all, once per editor</td><td>30 matches for each search</td></tr>
+  <tr><td>Filtered by</td><td>the app: name or abbreviation</td><td>the server</td></tr>
+  <tr><td>Create</td><td>shown when no name matches exactly</td><td>same</td></tr>
+</table>
+<p>Both are kept as raw JSON, so the recipe gets back exactly the object the server sent.</p>
+</div></details>
+<details><summary>Row keys <span class="lvl">depth 2</span></summary><div class="body">
+<p>Each row has a <code>key</code> that never leaves the app. It lets the list animate and keep focus while rows move, and it tells the picker which ingredient asked, even if rows were moved meanwhile.</p>
+</div></details>
+<details><summary>Walkthrough: save() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun save() {
+<b class="n"></b>    val s = _state.value
+<b class="n"></b>    val draft = s.draft ?: return
+<b class="n">1</b>    val json = raw ?: return
+<b class="n"></b>    if (!draft.isNameValid || s.saving) return
+<b class="n"></b>    _state.update { it.copy(saving = true, saveError = null) }
+<b class="n"></b>    viewModelScope.launch {
+<b class="n"></b>        try {
+<b class="n">2</b>            val saved = client.recipes.put(s.slug, draft.applyTo(json))
+<b class="n">3</b>            original = draft
+<b class="n">4</b>            _state.update { it.copy(savedSlug = saved.slug) }
+<b class="n"></b>        } catch (e: CancellationException) {
+<b class="n"></b>            throw e
+<b class="n"></b>        } catch (e: Exception) {
+<b class="n">5</b>            _state.update { it.copy(saveError = e.toUiMessage()) }
+<b class="n"></b>        } finally {
+<b class="n"></b>            _state.update { it.copy(saving = false) }
+<b class="n"></b>        }
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>The JSON as it was when the editor opened.</li>
+  <li>To the <b>old</b> slug: the address the recipe still has.</li>
+  <li><code>hasChanges</code> is false again, so closing does not ask.</li>
+  <li>The screen reacts by going back with the new slug.</li>
+  <li>The form stays as it is, with the error on top.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: food search <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private fun searchFoods(query: String, debounce: Boolean = false) {
+<b class="n"></b>    searchJob?.cancel()
+<b class="n"></b>    searchJob = viewModelScope.launch {
+<b class="n"></b>        try {
+<b class="n">1</b>            if (debounce) delay(300)
+<b class="n"></b>            val foods = client.ingredients.foods(query)
+<b class="n"></b>            _state.update { s -&gt;
+<b class="n"></b>                s.copy(picker = s.picker
+<b class="n">2</b>                    ?.takeIf { it.query == query }
+<b class="n"></b>                    ?.copy(options = foods) ?: s.picker)
+<b class="n"></b>            }
+<b class="n"></b>        } // …
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>While typing. Opening the picker searches at once.</li>
+  <li>Only if the box still says what was searched. A late answer for "to" must not replace the one for "tomato".</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">The editor saves the recipe as it was <b>when it was opened</b>, plus your edits. A change made elsewhere in between (the web app, another person) is overwritten without a warning. Read-modify-write protects unknown fields, not simultaneous edits.</div>
+<div class="gotcha">If loading the units fails, the picker shows an empty list, and creating a unit from there makes it the only one offered until the editor is reopened. Errors in the picker appear on the form behind it. See <a href="../work/known-issues.html#units">known issues</a>.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/recipe-draft.html">Recipe draft</a> · <a href="../algorithms/safe-updates.html">Updates that lose nothing</a> · <a href="../core/api-areas.html#ingredients">Units and foods</a> · <a href="../phone/app.html">Handing back the slug</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+// Terms of the phone app.
+window.BOOK_GLOSSARY.push(
+  { term: 'AppContainer', def: 'The hand-made box with everything the phone app shares: stores, watch helpers, the current API client.', href: 'phone/app.html', see: 'App shell' },
+  { term: 'Coil', def: 'The image loading library. On the phone it uses its own network client, on the watch the relay engine.', href: 'phone/common.html', see: 'Common UI' },
+  { term: 'DataStore', def: 'Android\'s small key-value storage. Holds the session and the settings.', href: 'formats/data-layer.html#storage', see: 'What is stored where' },
+  { term: 'Debounce', def: 'Wait for a pause in typing (300 ms) before searching, so not every letter sends a request.', href: 'phone/recipe-list.html', see: 'Recipe list' },
+  { term: 'Edit mode (planner)', def: 'Compact rows with arrows, dice and delete, instead of photo cards.', href: 'phone/planner.html', see: 'Meal planner' },
+  { term: 'ImageShrinker', def: 'Makes an image small enough for one relay answer: smaller picture, lower quality, until it fits.', href: 'phone/relay-service.html', see: 'Relay service' },
+  { term: 'Keystore', def: 'Android\'s safe for keys. The key that encrypts the token is made there and never comes out.', href: 'phone/setup.html', see: 'Setup & session' },
+  { term: 'Local network permission', def: 'Android 17\'s <code>ACCESS_LOCAL_NETWORK</code>. Without it, connections to a home server or VPN silently time out.', href: 'phone/app.html#manifest', see: 'Manifest' },
+  { term: 'Network security config', def: 'The Android file that allows <code>http://</code> and certificates from user-installed CAs.', href: 'core/tls.html', see: 'Certificates' },
+  { term: 'RefPicker', def: 'The editor\'s dialog that picks or creates a unit or food for one ingredient row.', href: 'phone/recipe-editor.html', see: 'Recipe editor' },
+  { term: 'Relay service', def: '<code>WatchRelayService</code>: answers the watch by calling Mealie from the phone, app open or not.', href: 'phone/relay-service.html', see: 'Relay service' },
+  { term: 'Route', def: 'A serializable object that names a screen, with its arguments.', href: 'phone/app.html#routes', see: 'Routes' },
+  { term: 'Session', def: 'The connected server: address, token, and the approved certificate\'s fingerprint if there is one.', href: 'phone/setup.html', see: 'Setup & session' },
+  { term: 'shownFor', def: 'Which search and order the recipes on screen answer to. The list scrolls up when it changes.', href: 'phone/recipe-list.html', see: 'Recipe list' },
+  { term: 'Snackbar', def: 'The short message at the bottom of a screen.', href: 'phone/app.html', see: 'App shell' },
+  { term: 'Stateless content', def: 'A screen function that gets everything as parameters. It can be previewed and tested without a view model.', href: 'phone/app.html', see: 'App shell' },
+  { term: 'UiMessage', def: 'A text for the user plus an optional detail, usually Mealie\'s own words.', href: 'phone/common.html', see: 'Common UI & errors' },
+  { term: 'WatchLauncher', def: 'Finds watches with the app and opens a recipe there.', href: 'phone/recipe-detail.html', see: 'Recipe detail' },
+);

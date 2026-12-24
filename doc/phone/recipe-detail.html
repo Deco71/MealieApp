@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe detail · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Recipe detail</div>
+<h1>Recipe detail</h1>
+<p class="tldr">One recipe: scale it, tick it off while cooking, send it to the watch or to a shopping list.</p>
+<p class="files">RecipeDetailViewModel.kt · 250 · RecipeDetailScreen.kt · 479 · WatchLauncher.kt · 72</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Shows photo, rating, description, times, organizers, ingredients, steps and notes.</li>
+  <li>Scales every quantity by servings, or by halves when servings are unknown.</li>
+  <li>Ticks ingredients and steps. The ticks are shared with the watch, not saved to Mealie.</li>
+  <li>Opens the recipe on the watch, when a watch with the app is connected.</li>
+  <li>Edit, add to shopping list, "Cooking it today", open the original page, delete (after asking).</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="data class RecipeDetailState(">RecipeDetailState</a></td><td>Recipe, scale, progress, watch and dialog flags.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="fun refresh()">refresh</a></td><td>Loads the recipe; keeps the ticks if ingredients and steps are the same.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="fun reload(">reload</a></td><td>After an edit, with the new slug.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="fun changeServings(">changeServings</a></td><td>One serving up or down, never below one.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="private fun changeProgress(">changeProgress</a></td><td>Every tick: stamp the time, show, publish.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="private fun syncWithWatch(">syncWithWatch</a></td><td>Follows ticks from the watch.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="fun sendToWatch()">sendToWatch</a></td><td>Publishes the ticks, then opens the recipe there.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailScreen.kt" data-sym="fun RecipeDetailContent(">RecipeDetailContent</a></td><td>The stateless screen.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailScreen.kt" data-sym="interface RecipeDetailActions">RecipeDetailActions</a></td><td>Its callbacks.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailScreen.kt" data-sym="private fun StepCard(">StepCard</a></td><td>One step, tap to tick.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/watch/WatchLauncher.kt" data-sym="class WatchLauncher(">WatchLauncher</a></td><td>Finds watches with the app and opens a <a href="../glossary.html#deep-link">deep link</a> there.</td></tr>
+</table>
+
+<h2 id="send">Result of "Send to watch"</h2>
+<table>
+  <tr><th><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/watch/WatchLauncher.kt" data-sym="enum class Result">WatchLauncher.Result</a></th><th>Meaning</th><th>Message</th></tr>
+  <tr><td><code>OPENED</code></td><td>At least one watch accepted</td><td>Recipe opened on the watch</td></tr>
+  <tr><td><code>NO_WATCH</code></td><td>No device connected</td><td>No watch connected</td></tr>
+  <tr><td><code>APP_MISSING</code></td><td>A device is connected, none has the app</td><td>Install Mealie on your watch</td></tr>
+  <tr><td><code>FAILED</code></td><td>Google Play Services or every watch failed</td><td>Could not open the recipe on the watch</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>// Serves 4. One more serving:
+state.scale            // 1.0 → 1.25
+ingredient.text(1.25)  // &quot;200 g flour&quot; → &quot;250 g flour&quot;
+state.servings         // 5.0, shown as &quot;5 servings&quot;</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Scaling here and in the planner <span class="lvl">depth 2</span></summary><div class="body">
+<p>The recipe page and the planner scale differently on purpose or by history; know which one you are changing:</p>
+<table>
+  <tr><th></th><th>Recipe page</th><th>Planner</th></tr>
+  <tr><td>Base</td><td>servings, else yield quantity</td><td>servings only (summaries have no yield quantity)</td></tr>
+  <tr><td>Fractions</td><td>adds 1 to the current value</td><td>rounds to whole servings first</td></tr>
+  <tr><td>Lowest</td><td>1 serving, or ×0.5</td><td>1 serving, or ×0.5</td></tr>
+  <tr><td>Saved</td><td>no</td><td>yes, as <code>recipeScale</code></td></tr>
+</table>
+</div></details>
+<details><summary>When the watch button shows <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>isWatchAvailable()</code> is asked once, when the screen opens, and again after a failed send. A watch that connects later appears the next time the screen opens.</p>
+</div></details>
+<details><summary>Walkthrough: ticks from both sides <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private fun changeProgress(change: (CookingProgress) -&gt; CookingProgress) {
+<b class="n"></b>    val current = _state.value.progress ?: return
+<b class="n"></b>    val next = change(current)
+<b class="n">1</b>        .copy(updatedAt = System.currentTimeMillis())
+<b class="n">2</b>    _state.update { it.copy(progress = next) }
+<b class="n"></b>    viewModelScope.launch {
+<b class="n">3</b>        val _ = runCatching { cookingSync.publish(next) }
+<b class="n"></b>    }
+<b class="n"></b>}
+<b class="n"></b>
+<b class="n"></b>cookingSync.observe(recipe.id).collect { remote -&gt;
+<b class="n"></b>    _state.update { s -&gt;
+<b class="n"></b>        val local = s.progress
+<b class="n"></b>        if (local != null
+<b class="n">4</b>            &amp;&amp; remote.fingerprint == local.fingerprint
+<b class="n">5</b>            &amp;&amp; remote.updatedAt &gt; local.updatedAt)
+<b class="n"></b>            s.copy(progress = remote) else s
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>The time stamp decides who wins later.</li>
+  <li>The tick shows at once.</li>
+  <li>Failing to publish is ignored: cooking works without a watch, and without Google Play Services.</li>
+  <li>Ticks for another version of the recipe are dropped.</li>
+  <li>The newest wins, as a whole. Two sets of ticks are never merged.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: taps that do not steal scrolling <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>OutlinedCard(
+<b class="n"></b>    modifier = Modifier
+<b class="n"></b>        .fillMaxWidth()
+<b class="n"></b>        .pointerInput(Unit) {
+<b class="n">1</b>            detectTapGestures(onTap = { toggle() })
+<b class="n"></b>        }
+<b class="n">2</b>        .semantics {
+<b class="n"></b>            role = Role.Checkbox
+<b class="n"></b>            toggleableState = ToggleableState(done)
+<b class="n"></b>            onClick { toggle(); true }
+<b class="n"></b>        },
+<b class="n"></b>)</pre>
+<ol>
+  <li>Not <code>clickable</code>: on a whole card it kept wide tables inside the step from scrolling sideways.</li>
+  <li><code>clickable</code> would have told screen readers this is a checkbox. Without it, that has to be said by hand.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">The comment on <code>shoppingLists</code> in the state says "null = picker closed, empty list = loading". The code does otherwise: <code>shoppingOpen</code> opens the dialog, <b>null means loading</b>, and an empty list means there are none.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../algorithms/cooking-sync.html">Cooking together</a> · <a href="../core/cooking.html">Cooking progress</a> · <a href="../core/recipe-view.html">Display helpers</a> · <a href="../watch/recipe.html">Watch recipe pages</a></p>
+</main>
+</body>
+</html>

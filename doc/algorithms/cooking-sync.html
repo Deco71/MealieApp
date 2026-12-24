@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cooking together · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">How it works, end to end · Cooking together</div>
+<h1>Cooking together</h1>
+<p class="tldr">How ticks made on the phone and on the watch end up the same on both, without a server.</p>
+
+<h2 id="problem">The problem</h2>
+<ul>
+  <li>You tick ingredients on the phone at the counter, and swipe steps on the wrist at the stove.</li>
+  <li>The two devices can lose each other at any moment, and either app can be closed.</li>
+  <li>Nothing may be written to Mealie: it has no field for this, and others share the recipe.</li>
+  <li>The recipe can change between two sessions.</li>
+</ul>
+
+<h2 id="rules">The solution in four rules</h2>
+<table>
+  <tr><th>Rule</th><th>Because</th></tr>
+  <tr><td>Each device writes <b>its own</b> data item</td><td>No two writers for one item, so no write conflicts.</td></tr>
+  <tr><td>The <b>newest whole state</b> wins</td><td>Simple, and right for one cook with two screens.</td></tr>
+  <tr><td>A <b>fingerprint</b> must match</td><td>Positions mean nothing in another version of the recipe.</td></tr>
+  <tr><td>Older than <b>12 hours</b> is not restored</td><td>Yesterday's ticks are not today's.</td></tr>
+</table>
+
+<h2 id="example">An example</h2>
+<p>A recipe with 3 steps, open on both devices. Times are illustrative.</p>
+<table>
+  <tr><th>Time</th><th>Event</th><th>Phone's item</th><th>Watch's item</th><th>Both show</th></tr>
+  <tr><td>18:00</td><td>Phone ticks ingredient 0</td><td><code>{0}</code>, 18:00</td><td></td><td>ingredient 0</td></tr>
+  <tr><td>18:05</td><td>Watch swipes to step 1</td><td><code>{0}</code>, 18:00</td><td><code>{0}</code>, ingredients done, 18:05</td><td>watch on page 1</td></tr>
+  <tr><td>18:20</td><td>Phone ticks step 0</td><td>step 0 done, 18:20</td><td>18:05</td><td>watch slides to page 2</td></tr>
+  <tr><td>18:21</td><td>Watch out of reach, swipes to step 3</td><td>18:20</td><td>steps 0, 1 done, 18:21</td><td>phone still at 18:20</td></tr>
+  <tr><td>18:25</td><td>Watch back in reach</td><td>18:20</td><td>delivered now</td><td>phone shows steps 0 and 1</td></tr>
+</table>
+
+<h2 id="steps">Step by step</h2>
+<ol>
+  <li>A screen loads the recipe and makes an empty <code>CookingProgress</code> with its fingerprint and <code>updatedAt = 0</code>.</li>
+  <li>It starts <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/DataLayerCookingSync.kt" data-sym="override fun observe(">observe()</a>: listen for changes, then read what is saved.</li>
+  <li>Any saved state under 12 hours old beats the empty one, because 0 is older than everything.</li>
+  <li>A tick or swipe changes the state, stamps it with the current time, shows it and publishes it.</li>
+  <li>The other device receives it. If the fingerprint matches and it is newer, it replaces the local state.</li>
+  <li>On the watch, a change in <b>steps</b> also moves the pager. A change in ingredients does not.</li>
+</ol>
+
+<h2 id="pages">From swipes to ticks</h2>
+<details><summary>Pages and progress <span class="lvl">depth 2</span></summary><div class="body">
+<p><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="object CookingPages">CookingPages</a> translates both ways:</p>
+<ul>
+  <li><b>Swipe → progress</b>: every page left going forward is marked done; every page gone back over is marked open.</li>
+  <li><b>Progress → page</b>: the first step not done. If nothing is done, not even the ingredients, page 0.</li>
+</ul>
+<p>On the phone steps can be ticked in any order. With steps 1 and 3 ticked, the watch shows step 2.</p>
+</div></details>
+<details><summary>Telling a swipe from our own scrolling <span class="lvl">depth 2</span></summary><div class="body">
+<p>When the watch follows the phone, the pager moves without the user. <a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun onPageShown(">onPageShown</a> compares the page reached with the page requested; if they are equal, nothing is marked. Without this, following the phone would publish a new state and the two devices could answer each other.</p>
+</div></details>
+<details><summary>Sending a recipe to the watch <span class="lvl">depth 2</span></summary><div class="body">
+<p>"Send to watch" publishes the phone's ticks with a fresh time <b>before</b> opening the recipe there. When the watch reads the saved items, the phone's is the newest, so it starts where the phone is.</p>
+</div></details>
+
+<h2 id="limits">Limits</h2>
+<ul>
+  <li>States are never merged. If both devices change something while apart, the later one replaces the other completely.</li>
+  <li>The clocks of the two devices are compared. A clock that runs ahead wins too often.</li>
+  <li>Old data items are never deleted. They are small, and one per recipe and device.</li>
+  <li>Without Google Play Services each device just keeps its own ticks while the screen is open.</li>
+</ul>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/cooking.html">Cooking progress</a> · <a href="../formats/data-layer.html#cooking">The data item</a> · <a href="../watch/recipe.html">Watch recipe pages</a> · <a href="../glossary.html#cooking-fingerprint">Cooking fingerprint</a></p>
+</main>
+</body>
+</html>

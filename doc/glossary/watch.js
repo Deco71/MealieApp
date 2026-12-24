@@ -1,0 +1,22 @@
+// Terms of the watch app and the Wearable Data Layer.
+window.BOOK_GLOSSARY.push(
+  { term: 'Capability', def: 'A name an app declares in <code>wear.xml</code> so that the other device can find it: <code>mealie_relay_v1</code> on the phone, <code>mealie_watch_v1</code> on the watch.', href: 'formats/data-layer.html#names', see: 'Shared names' },
+  { term: 'Crown', def: 'The turning button of a watch. Compose calls its events "rotary".', href: 'watch/gestures.html', see: 'Gestures' },
+  { term: 'Data item', def: 'A small piece of data the Data Layer keeps in step on both devices, delivered later if one is out of reach.', href: 'formats/data-layer.html', see: 'Data items' },
+  { term: 'Deep link', def: '<code>mealieapp://recipe/{slug}</code>: opens a recipe in the watch app.', href: 'formats/data-layer.html#names', see: 'Shared names' },
+  { term: 'Edge button', def: 'Wear OS\'s button that hugs the bottom of the round screen. Used for refresh and "Start again".', href: 'watch/meal-plan.html', see: 'Watch meal plan' },
+  { term: 'EdgePull', def: 'Detects a push past the end of a list, by finger or crown, that started at the end.', href: 'watch/gestures.html', see: 'Gestures' },
+  { term: 'Message (Data Layer)', def: 'A request with an answer between two devices that are connected now. At most about 100 KB.', href: 'formats/relay-v1.html', see: 'Relay messages' },
+  { term: 'Node', def: 'A device in the Data Layer: the phone or a watch, with an id.', href: 'watch/app.html', see: 'PhoneRelay' },
+  { term: 'pageRequest', def: 'A counter that tells the watch\'s pager to move, even to a page already asked for.', href: 'watch/recipe.html', see: 'Recipe pages' },
+  { term: 'PhoneRelay', def: 'The watch\'s side of the relay: finds the phone, sends the request, waits up to 20 s.', href: 'watch/app.html', see: 'Watch app shell' },
+  { term: 'Relay', def: 'The way the watch reaches Mealie: through the phone, message by message.', href: 'algorithms/watch-request.html', see: 'A watch request' },
+  { term: 'RemoteActivityHelper', def: 'Google\'s helper that opens a link on the other device.', href: 'phone/recipe-detail.html', see: 'Recipe detail' },
+  { term: 'Settled page', def: 'The page the pager has come to rest on, unlike the current page while swiping.', href: 'watch/recipe.html', see: 'Recipe pages' },
+  { term: 'Step images', def: 'Images written in recipe steps. Off on the watch unless turned on in the phone\'s settings.', href: 'phone/settings.html', see: 'Settings' },
+  { term: 'SwipeBackBox', def: 'Lets a swipe right from anywhere on a recipe\'s first page go back to the plan.', href: 'watch/gestures.html', see: 'Gestures' },
+  { term: 'TransformingLazyColumn', def: 'Wear OS\'s list, whose items shrink and fade near the round edges.', href: 'watch/recipe.html', see: 'Recipe pages' },
+  { term: 'TwoLevelPage', def: 'A page with a second level under it: a step, and below it the ingredients.', href: 'watch/gestures.html', see: 'Gestures' },
+  { term: 'WatchPlan', def: 'The meal plan as the watch shows it: weeks, today, and the next days that have meals.', href: 'watch/meal-plan.html', see: 'Watch meal plan' },
+  { term: 'Wearable Data Layer', def: 'Google Play Services\' channel between phone and watch: messages and data items, encrypted, only between apps with the same id and signature.', href: 'formats/data-layer.html', see: 'Data items' },
+);

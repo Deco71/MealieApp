@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture map · MealieApp book</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="toc.js"></script>
+<script src="assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Start · Architecture map</div>
+<h1>Architecture map</h1>
+<p class="tldr">Two apps, one shared module, and the phone as the only door to the server.</p>
+
+<h2 id="map">The map</h2>
+<p>Every box is a link.</p>
+<div class="mapwrap"><svg class="map" viewBox="0 0 980 610" role="img" aria-label="Architecture: watch app on the left, phone app on the right, shared module below, Mealie server on the far right">
+  <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5b6676"/></marker></defs>
+  <rect x="10" y="10" width="280" height="290" rx="12" fill="#f4f6f9" stroke="#e3e7ed"/><text x="26" y="34" font-weight="700">Watch app · wear/</text>
+  <rect x="410" y="10" width="410" height="290" rx="12" fill="#f4f6f9" stroke="#e3e7ed"/><text x="426" y="34" font-weight="700">Phone app · mobile/</text>
+  <rect x="10" y="350" width="810" height="250" rx="12" fill="#f4f6f9" stroke="#e3e7ed"/><text x="26" y="374" font-weight="700">Shared module · shared/</text>
+  <g fill="#fff" stroke="#c9d1dc">
+    <a href="watch/meal-plan.html"><rect x="26" y="50" width="120" height="50" rx="8"/></a>
+    <a href="watch/recipe.html"><rect x="156" y="50" width="120" height="50" rx="8"/></a>
+    <a href="watch/gestures.html"><rect x="156" y="115" width="120" height="50" rx="8"/></a>
+    <a href="watch/app.html"><rect x="26" y="230" width="250" height="50" rx="8"/></a>
+    <a href="phone/setup.html"><rect x="426" y="50" width="120" height="50" rx="8"/></a>
+    <a href="phone/planner.html"><rect x="556" y="50" width="120" height="50" rx="8"/></a>
+    <a href="phone/recipe-list.html"><rect x="686" y="50" width="120" height="50" rx="8"/></a>
+    <a href="phone/recipe-detail.html"><rect x="426" y="110" width="120" height="50" rx="8"/></a>
+    <a href="phone/recipe-editor.html"><rect x="556" y="110" width="120" height="50" rx="8"/></a>
+    <a href="phone/settings.html"><rect x="686" y="110" width="120" height="50" rx="8"/></a>
+    <a href="phone/app.html"><rect x="426" y="170" width="380" height="40" rx="8"/></a>
+    <a href="phone/relay-service.html"><rect x="426" y="230" width="380" height="50" rx="8"/></a>
+    <a href="core/api-client.html"><rect x="426" y="390" width="180" height="50" rx="8"/></a>
+    <a href="core/tls.html"><rect x="626" y="390" width="180" height="50" rx="8"/></a>
+    <a href="core/api-areas.html"><rect x="426" y="455" width="180" height="50" rx="8"/></a>
+    <a href="core/models.html"><rect x="626" y="455" width="180" height="50" rx="8"/></a>
+    <a href="core/relay.html"><rect x="26" y="390" width="180" height="50" rx="8"/></a>
+    <a href="core/cooking.html"><rect x="226" y="390" width="180" height="50" rx="8"/></a>
+    <a href="core/markdown.html"><rect x="26" y="455" width="180" height="50" rx="8"/></a>
+    <a href="core/plan-layout.html"><rect x="226" y="455" width="180" height="50" rx="8"/></a>
+    <a href="core/recipe-view.html"><rect x="26" y="520" width="180" height="50" rx="8"/></a>
+    <a href="core/recipe-draft.html"><rect x="226" y="520" width="180" height="50" rx="8"/></a>
+    <a href="core/theme.html"><rect x="426" y="520" width="380" height="50" rx="8"/></a>
+    <rect x="870" y="215" width="100" height="80" rx="8" fill="#e8efff"/>
+  </g>
+  <g text-anchor="middle" pointer-events="none">
+    <text x="86" y="80">Meal plan</text><text x="216" y="80">Recipe pages</text><text x="216" y="145">Gestures</text>
+    <text x="151" y="252">App shell + PhoneRelay</text><text x="151" y="270" class="small">no address, no token</text>
+    <text x="486" y="80">Setup</text><text x="616" y="80">Meal planner</text><text x="746" y="80">Recipe list</text>
+    <text x="486" y="140">Recipe</text><text x="616" y="140">Recipe editor</text><text x="746" y="140">Settings</text>
+    <text x="616" y="195">App shell, navigation, session</text>
+    <text x="616" y="252">Relay service</text><text x="616" y="270" class="small">started by Play Services, app closed or not</text>
+    <text x="116" y="412">Relay engine</text><text x="116" y="429" class="small">requests as messages</text>
+    <text x="316" y="412">Cooking progress</text><text x="316" y="429" class="small">shared ticks</text>
+    <text x="516" y="412">API client</text><text x="516" y="429" class="small">Ktor</text>
+    <text x="716" y="412">Certificates</text><text x="716" y="429" class="small">trust on first use</text>
+    <text x="116" y="485">Markdown</text><text x="316" y="485">Plan layout</text><text x="516" y="485">API areas</text><text x="716" y="485">Models</text>
+    <text x="116" y="550">Display helpers</text><text x="316" y="550">Recipe draft</text><text x="616" y="550">Colours</text>
+    <text x="920" y="250">Mealie</text><text x="920" y="268" class="small">server, v3+</text>
+    <text x="350" y="222" class="small">Data Layer</text><text x="350" y="282" class="small">messages, items</text>
+    <text x="846" y="332" class="small">HTTP(S)</text>
+  </g>
+  <g stroke="#5b6676" fill="none" marker-end="url(#ar)"><path d="M276 248H424"/><path d="M424 264H278"/><path d="M151 300V348"/><path d="M616 300V348"/><path d="M820 415H920V297"/></g>
+</svg></div>
+
+<h2 id="rules">Who may talk to whom</h2>
+<table>
+  <tr><th>From</th><th>To</th><th>How</th></tr>
+  <tr><td>Phone</td><td>Mealie</td><td>HTTP(S), with the token</td></tr>
+  <tr><td>Watch</td><td>Phone</td><td>Request messages, answered by the relay service</td></tr>
+  <tr><td>Phone ↔ watch</td><td>each other</td><td>Data items: ticks, watch settings. "Send to watch": a link</td></tr>
+  <tr><td>Watch</td><td>Mealie</td><td><b>Never directly</b></td></tr>
+  <tr><td><code>shared</code></td><td>the apps</td><td>Never. The apps depend on it, not the other way round</td></tr>
+</table>
+
+<h2 id="flows">What happens when…</h2>
+<details><summary>…you open the phone app <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MealieApplication.kt" data-sym="class MealieApplication">MealieApplication</a> creates the <a href="phone/app.html">container</a>.</li>
+  <li><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MealieRoot.kt" data-sym="fun MealieRoot(">MealieRoot</a> reads the <a href="phone/setup.html">session</a>. None: setup.</li>
+  <li>Otherwise the container builds the API client, with the approved certificate if there is one.</li>
+  <li>The <a href="phone/planner.html">planner</a> loads today and six more days.</li>
+</ol>
+</div></details>
+<details><summary>…you connect to a self-signed server <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>The first request fails, because Android does not trust the certificate.</li>
+  <li>The app reads the certificate without trusting it and shows its fingerprint.</li>
+  <li>You trust it. The fingerprint is saved with the session.</li>
+  <li>From now on that one certificate is accepted, and no other. More: <a href="core/tls.html">Certificates</a>.</li>
+</ol>
+</div></details>
+<details><summary>…you edit a recipe <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>The <a href="phone/recipe-editor.html">editor</a> loads the raw JSON and makes a <a href="core/recipe-draft.html">draft</a>.</li>
+  <li>You change the draft. The JSON stays as it was.</li>
+  <li>Saving writes the draft into the JSON and sends all of it back.</li>
+  <li>The recipe page reloads under the slug Mealie answered with.</li>
+</ol>
+</div></details>
+<details><summary>…you open a recipe on the watch <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>The watch's client builds a normal request.</li>
+  <li>The <a href="core/relay.html">relay engine</a> sends its path to the phone.</li>
+  <li>The <a href="phone/relay-service.html">relay service</a> calls Mealie and sends the answer back.</li>
+  <li>The recipe shows as pages. Full story: <a href="algorithms/watch-request.html">A watch request</a>.</li>
+</ol>
+</div></details>
+<details><summary>…you tick a step on the phone while the watch is on <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>The phone stamps the new state with the time and publishes it.</li>
+  <li>The watch receives it, compares fingerprint and time, and takes it over.</li>
+  <li>Its pager slides to the first step not done. Full story: <a href="algorithms/cooking-sync.html">Cooking together</a>.</li>
+</ol>
+</div></details>
+
+<h2 id="principles">Design principles</h2>
+<table>
+  <tr><th>Principle</th><th>What it means in the code</th></tr>
+  <tr><td>The token stays on the phone</td><td>The watch sends paths; the phone adds address and token.</td></tr>
+  <tr><td>Never lose the user's data</td><td>Existing objects are changed as raw JSON. <a href="algorithms/safe-updates.html">Why and how</a></td></tr>
+  <tr><td>Never trust "any" certificate</td><td>One exact fingerprint, approved by the user.</td></tr>
+  <tr><td>Screens are functions of state</td><td>A view model with one state object, a stateless content function.</td></tr>
+  <tr><td>Logic without a screen is plain Kotlin</td><td>In <code>shared</code>, unit tested, reusable on iOS.</td></tr>
+  <tr><td>Old data beats an empty screen</td><td>A failed refresh shows an error above what was there.</td></tr>
+  <tr><td>One feature set per device</td><td>The phone does everything. The watch shows what helps while cooking.</td></tr>
+</table>
+<p>The reasons behind the larger decisions are in <code>docs/ARCHITECTURE.md</code>. What is planned but missing: <a href="work/known-issues.html#not-built">Not built yet</a>.</p>
+</main>
+</body>
+</html>

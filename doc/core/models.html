@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Models · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: talking to Mealie · Models</div>
+<h1>Models</h1>
+<p class="tldr">Plain serializable data classes for what the apps read from Mealie and send to it.</p>
+<p class="files">Common.kt · 46 · MealPlan.kt · 65 · Recipe.kt · 103 · ShoppingList.kt · 49</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Lists <b>only the fields the app uses</b>. Everything else in Mealie's JSON is ignored on reading.</li>
+  <li>Gives almost every field a default, so an older or newer v3 server still parses.</li>
+  <li>Uses <code>kotlinx-datetime</code> types (<code>LocalDate</code>), not Java's, to stay portable.</li>
+  <li>Is never used to write an existing object back: that would drop unknown fields. See <a href="../algorithms/safe-updates.html">Updates that lose nothing</a>.</li>
+</ul>
+
+<h2 id="common">Common</h2>
+<table>
+  <tr><th>Model</th><th>Endpoint</th><th>Fields to know</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class Page&lt;T&gt;(">Page</a></td><td>every list</td><td><code>items</code>, <code>page</code>, <code>totalPages</code>, <code>hasNext</code>. The only snake_case names in the API.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class AppInfo(">AppInfo</a></td><td><code>api/app/about</code></td><td><code>version</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class UserSelf(">UserSelf</a></td><td><code>api/users/self</code></td><td><code>username</code>, <code>householdId</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class OrganizerRef(">OrganizerRef</a></td><td>inside recipes</td><td>A category, tag or tool: <code>id</code>, <code>name</code>, <code>slug</code></td></tr>
+</table>
+
+<h2 id="mealplan">Meal plan</h2>
+<table>
+  <tr><th>Model</th><th>Direction</th><th>Fields to know</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/MealPlan.kt" data-sym="enum class PlanEntryType">PlanEntryType</a></td><td>both</td><td><code>BREAKFAST</code>, <code>LUNCH</code>, <code>DINNER</code>, <code>SIDE</code>, <code>SNACK</code>, <code>DRINK</code>, <code>DESSERT</code>. <b>Declaration order is display order.</b></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/MealPlan.kt" data-sym="data class MealPlanEntry(">MealPlanEntry</a></td><td>read</td><td><code>date</code>, <code>endDate</code> (whole week), <code>recipe</code> or <code>title</code> + <code>text</code>, <code>recipeScale</code>, <code>position</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/MealPlan.kt" data-sym="data class MealPlanEntryCreate(">MealPlanEntryCreate</a></td><td>write</td><td>Refuses to exist without a recipe or a title (<code>require</code>).</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/MealPlan.kt" data-sym="data class RandomMealPlanEntryCreate(">RandomMealPlanEntryCreate</a></td><td>write</td><td>Date, optional week end, type. Mealie picks the recipe.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/MealPlan.kt" data-sym="data class MealPlanReorderDay(">MealPlanReorderDay</a></td><td>write</td><td>A day (or week) and its entry ids in the new order.</td></tr>
+</table>
+
+<h2 id="recipe">Recipe</h2>
+<table>
+  <tr><th>Model</th><th>What it is</th><th>Fields to know</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt" data-sym="data class RecipeSummary(">RecipeSummary</a></td><td>Recipe in a list</td><td>No ingredients or steps.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt" data-sym="data class Recipe(">Recipe</a></td><td>Full recipe</td><td><code>recipeIngredient</code>, <code>recipeInstructions</code>, <code>notes</code>, times, servings</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt" data-sym="data class RecipeIngredient(">RecipeIngredient</a></td><td>One ingredient</td><td><code>display</code> is Mealie's ready-made text; <code>title</code> <b>starts a section</b></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt" data-sym="data class IngredientUnit(">IngredientUnit</a></td><td>Unit</td><td><code>abbreviation</code> with <code>useAbbreviation</code>, <code>pluralName</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt" data-sym="data class IngredientFood(">IngredientFood</a></td><td>Food</td><td><code>name</code>, <code>pluralName</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt" data-sym="data class RecipeStep(">RecipeStep</a></td><td>One step</td><td><code>text</code> is <a href="../core/markdown.html">Markdown</a>; <code>title</code> starts a section</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt" data-sym="data class RecipeNote(">RecipeNote</a></td><td>A note</td><td><code>title</code>, <code>text</code> (Markdown)</td></tr>
+</table>
+
+<h2 id="shopping">Shopping list</h2>
+<table>
+  <tr><th>Model</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/ShoppingList.kt" data-sym="data class ShoppingListSummary(">ShoppingListSummary</a></td><td>A list's id and name</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/ShoppingList.kt" data-sym="data class ShoppingList(">ShoppingList</a></td><td>A list with its items</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/ShoppingList.kt" data-sym="data class ShoppingListItem(">ShoppingListItem</a></td><td>An item: <code>checked</code>, <code>display</code>, <code>label</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/ShoppingList.kt" data-sym="data class ShoppingListLabel(">ShoppingListLabel</a></td><td>An item's label with its colour</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/ShoppingList.kt" data-sym="data class ShoppingListItemCreate(">ShoppingListItemCreate</a></td><td>Body for a new free-text item</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>{&quot;id&quot;: 7, &quot;date&quot;: &quot;2026-12-21&quot;, &quot;endDate&quot;: &quot;2026-12-27&quot;,   // a whole-week meal
+ &quot;entryType&quot;: &quot;dinner&quot;, &quot;recipeId&quot;: &quot;r1&quot;, &quot;recipeScale&quot;: 1.5,
+ &quot;recipe&quot;: {&quot;id&quot;: &quot;r1&quot;, &quot;slug&quot;: &quot;lasagne&quot;, &quot;name&quot;: &quot;Lasagne&quot;}}</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Two generations of recipe times <span class="lvl">depth 2</span></summary><div class="body">
+<p>Newer Mealie stores seconds (<code>totalTimeSeconds</code>, <code>prepTimeSeconds</code>, <code>performTimeSeconds</code>); older v3 servers have free text (<code>totalTime: &quot;1 h 30 min&quot;</code>). Both are in the model. Display prefers seconds (<a href="../core/recipe-view.html#times">times()</a>); the editor writes back to whichever the server has (<a href="../core/recipe-draft.html">recipe draft</a>).</p>
+</div></details>
+<details><summary>Whole-week entries <span class="lvl">depth 2</span></summary><div class="body">
+<p>An entry with an <code>endDate</code> is planned for the week, not for a day. Mealie requires <code>endDate</code> to be exactly <code>date</code> + 6 days. The editor computes it, so no other value can be sent.</p>
+</div></details>
+<details><summary>Walkthrough: Page <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>@Serializable
+<b class="n"></b>data class Page&lt;T&gt;(
+<b class="n"></b>    val page: Int = 1,
+<b class="n">1</b>    @SerialName(&quot;per_page&quot;) val perPage: Int = 0,
+<b class="n"></b>    val total: Int = 0,
+<b class="n">2</b>    @SerialName(&quot;total_pages&quot;) val totalPages: Int = 0,
+<b class="n"></b>    val items: List&lt;T&gt; = emptyList(),
+<b class="n"></b>    val next: String? = null,
+<b class="n"></b>    val previous: String? = null,
+<b class="n"></b>) {
+<b class="n">3</b>    val hasNext: Boolean get() = page &lt; totalPages
+<b class="n"></b>}</pre>
+<ol>
+  <li>The request parameter is <code>perPage</code>, the answer says <code>per_page</code>.</li>
+  <li>Because of the default, a wrong name does not fail: it silently reads 0. That was the cause of "only the first 30 recipes".</li>
+  <li>With <code>totalPages</code> 0 this is false: the list looks complete.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: a request that cannot be wrong <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>data class MealPlanEntryCreate(
+<b class="n"></b>    val date: LocalDate,
+<b class="n">1</b>    val endDate: LocalDate? = null,
+<b class="n">2</b>    val entryType: PlanEntryType = PlanEntryType.DINNER,
+<b class="n"></b>    val title: String = &quot;&quot;,
+<b class="n"></b>    // …
+<b class="n"></b>) {
+<b class="n"></b>    init {
+<b class="n">3</b>        require(recipeId != null || title.isNotBlank()) {
+<b class="n"></b>            &quot;A recipe or a title is required&quot;
+<b class="n"></b>        }
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>Left out of the JSON when null (<code>explicitNulls = false</code>).</li>
+  <li>Sent even when it is the default (<code>encodeDefaults = true</code>).</li>
+  <li>Fails in the app, before the request, instead of as a server error.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">Defaults hide typos. If a new field is always empty, check its name against a real answer first: tests that invent the same wrong name will pass.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/api-areas.html">API areas</a> · <a href="../core/plan-layout.html">Plan layout</a> · <a href="../glossary.html#section">Section</a> · <a href="../glossary.html#display-ingredient">display</a></p>
+</main>
+</body>
+</html>

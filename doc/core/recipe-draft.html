@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe draft · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: logic &amp; drawing · Recipe draft</div>
+<h1>Recipe draft</h1>
+<p class="tldr">The recipe editor's form as data: read from Mealie's raw JSON, written back into it without losing anything.</p>
+<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt · 238 lines</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li><code>RecipeDraft.from(json)</code> turns a raw recipe into editable text fields and rows.</li>
+  <li><code>draft.applyTo(json)</code> writes the changes into that same JSON, ready to PUT.</li>
+  <li>Everything the editor does not show (ids, references, nutrition, settings, unknown fields) stays as the server sent it.</li>
+  <li>Shows a <a href="../glossary.html#section">section</a> as a row of its own. In Mealie it is a title on the section's first ingredient or step.</li>
+  <li>Pure Kotlin, no Android and no Compose.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="data class RecipeDraft(">RecipeDraft</a></td><td>The whole form. Numbers are kept <b>as typed</b>, in strings.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="data class IngredientRow(">IngredientRow</a></td><td>A section title, or an ingredient. <code>unit</code> and <code>food</code> are raw JSON.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="data class StepRow(">StepRow</a></td><td>A section title, or a step's text.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="data class NoteRow(">NoteRow</a></td><td>A note's title and text.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="data class TimeField(">TimeField</a></td><td>Hours and minutes as typed; <code>seconds</code> adds them up.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun from(recipe">from</a></td><td>Raw JSON → draft.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun applyTo(">applyTo</a></td><td>Draft → raw JSON.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="private fun applyTime(">applyTime</a></td><td>Decides between seconds and text (see below).</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun parseLegacyDuration(">parseLegacyDuration</a></td><td>Reads old free-text times: <code>&quot;1 h 30 min&quot;</code>, <code>&quot;PT1H30M&quot;</code>, <code>&quot;90&quot;</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun nextKey()">nextKey</a></td><td>Row keys for the list on screen. Never sent.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<p>Real input and output, from a test run. Nothing was edited:</p>
+<pre><code>in   {&quot;title&quot;:&quot;Broth&quot;, &quot;quantity&quot;:1.3333, &quot;unit&quot;:{…}, &quot;food&quot;:{…}, &quot;note&quot;:&quot;&quot;,
+      &quot;display&quot;:&quot;x&quot;, &quot;referenceId&quot;:&quot;a&quot;}
+
+out  {&quot;title&quot;:&quot;Broth&quot;, &quot;quantity&quot;:1.3333, &quot;unit&quot;:{…}, &quot;food&quot;:{…}, &quot;note&quot;:&quot;&quot;,
+      &quot;referenceId&quot;:&quot;a&quot;}</code></pre>
+<p>Only <code>display</code> is gone: Mealie writes that text from the other fields, so an old one would be wrong. The quantity is still <code>1.3333</code>, although the field on screen says <code>1.333</code>.</p>
+
+<h2 id="how">How it works</h2>
+<details><summary>Each row remembers where it came from <span class="lvl">depth 2</span></summary><div class="body">
+<p>Rows carry a private <code>raw</code>: the JSON object they were read from. <code>applyTo</code> starts from <code>raw</code> and sets only the edited keys, through the small helper <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="private fun JsonObject?.with(">with</a>. A new row has no <code>raw</code>, so it is sent with only the edited keys, and Mealie gives it an id.</p>
+</div></details>
+<details><summary>Where a time is written <span class="lvl">depth 2</span></summary><div class="body">
+<table>
+  <tr><th>Case</th><th>Seconds field</th><th>Text field</th></tr>
+  <tr><td>Time not touched</td><td>unchanged</td><td>unchanged</td></tr>
+  <tr><td>Changed, and the recipe has <code>…Seconds</code> (newer Mealie, even if null)</td><td>the new value, or null when empty</td><td>null</td></tr>
+  <tr><td>Changed, no <code>…Seconds</code> key (older v3)</td><td>not added</td><td><code>&quot;1 h 5 min&quot;</code>, or null when empty</td></tr>
+</table>
+<p>"Not touched" compares seconds, not text. Opening and saving a recipe whose time reads <code>&quot;about an hour&quot;</code> therefore keeps that text.</p>
+</div></details>
+<details><summary>Ingredients that were never parsed <span class="lvl">depth 2</span></summary><div class="body">
+<p>Imported recipes can have ingredients with no food, unit or quantity: only a text. The draft puts that text in the row's note, so there is something to edit. It is then saved as the note.</p>
+</div></details>
+<details><summary>Walkthrough: ingredientsJson() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private fun ingredientsJson(): List&lt;JsonObject&gt; {
+<b class="n"></b>    var section: String? = null
+<b class="n"></b>    return ingredients.mapNotNull { row -&gt;
+<b class="n"></b>        if (row.isSection) {
+<b class="n">1</b>            section = row.title.trim()
+<b class="n"></b>            return@mapNotNull null
+<b class="n"></b>        }
+<b class="n"></b>        val oldQuantity = row.raw?.number(&quot;quantity&quot;)
+<b class="n"></b>        val typed = parseQuantity(row.quantity)
+<b class="n"></b>        val quantity = if (oldQuantity != null &amp;&amp; typed != null
+<b class="n">2</b>            &amp;&amp; abs(oldQuantity - typed) &lt; 0.005) oldQuantity
+<b class="n">3</b>            else typed ?: 0.0
+<b class="n"></b>        row.raw.with(
+<b class="n">4</b>            &quot;title&quot; to JsonPrimitive(section.orEmpty()),
+<b class="n"></b>            &quot;quantity&quot; to JsonPrimitive(quantity),
+<b class="n"></b>            &quot;unit&quot; to (row.unit ?: JsonNull),
+<b class="n"></b>            &quot;food&quot; to (row.food ?: JsonNull),
+<b class="n"></b>            &quot;note&quot; to JsonPrimitive(row.note.trim()),
+<b class="n">5</b>        ).also { section = null }
+<b class="n"></b>            .minus(&quot;display&quot;).let(::JsonObject)
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>A section row produces no JSON. Its title waits for the next ingredient.</li>
+  <li>The screen shows three decimals. If the number is still the same within 0.005, the server's exact value is kept.</li>
+  <li>Text that is not a number becomes 0, which Mealie treats as "no quantity".</li>
+  <li>Sections are rewritten on every row, so moving or deleting one just works.</li>
+  <li>Only the first ingredient after a section row gets the title.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: reading a section <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>ingredients = recipe.objects(&quot;recipeIngredient&quot;).flatMap { item -&gt;
+<b class="n"></b>    val row = IngredientRow(/* … */ raw = item)
+<b class="n">1</b>    sectionThen(item.text(&quot;title&quot;), row) {
+<b class="n"></b>        IngredientRow(isSection = true, title = it)
+<b class="n"></b>    }
+<b class="n"></b>}
+<b class="n"></b>
+<b class="n"></b>private fun &lt;T&gt; sectionThen(title: String, row: T, section: (String) -&gt; T) =
+<b class="n">2</b>    if (title.isBlank()) listOf(row)
+<b class="n">3</b>    else listOf(section(title), row)</pre>
+<ol>
+  <li><code>flatMap</code>, because one JSON item can become two rows.</li>
+  <li>No title: just the ingredient.</li>
+  <li>The section row comes first, then its ingredient. <code>stepsJson</code> and steps use the same helper.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">A section row with nothing after it, or followed directly by another section row, is lost on save: there is no ingredient or step to carry its title. Real output for rows <i>A, B, Boil, tail</i>: one step, titled <code>B</code>.</div>
+<div class="gotcha"><code>parseLegacyDuration</code> needs a word boundary after the unit, so compact forms are misread: <code>&quot;1h30m&quot;</code> gives 30 minutes and <code>&quot;1.5 hours&quot;</code> gives 5 hours. The wrong time shows in the editor. It is saved only if the user changes that time field.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/recipe-editor.html">Recipe editor</a> · <a href="../algorithms/safe-updates.html">Updates that lose nothing</a> · <a href="../core/recipe-view.html">parseQuantity</a></p>
+</main>
+</body>
+</html>

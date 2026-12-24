@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: logic &amp; drawing · Markdown</div>
+<h1>Markdown</h1>
+<p class="tldr">Parses recipe text as Mealie's web app would show it, and draws it with one renderer for phone and watch.</p>
+<p class="files">Markdown.kt · 301 · MarkdownView.kt · 342</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li><b>Parses</b> GitHub-flavoured Markdown into a small tree of blocks and inline pieces, with JetBrains' multiplatform parser.</li>
+  <li>Understands two HTML tags Mealie writes: <code>&lt;img&gt;</code> (its "insert asset" button) and <code>&lt;br&gt;</code>. Other tags are dropped, their text kept.</li>
+  <li>Pulls images out of paragraphs, so each is a block that loads alone.</li>
+  <li><b>Draws</b> the tree with plain Compose foundation, no Material, so both apps can use it with their own style.</li>
+  <li>Draws tables as a grid on the phone and as cards on the watch.</li>
+</ul>
+
+<h2 id="parser">Map: parser</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="fun parse(source">parse</a></td><td>Text → list of blocks. Blank text gives an empty list.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="sealed interface MdBlock">MdBlock</a></td><td><code>Paragraph</code>, <code>Heading</code>, <code>ListBlock</code>, <code>Quote</code>, <code>Code</code>, <code>Table</code>, <code>Image</code>, <code>Rule</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="sealed interface MdInline">MdInline</a></td><td><code>Text</code>, <code>Bold</code>, <code>Italic</code>, <code>Strike</code>, <code>Code</code>, <code>Link</code>, <code>LineBreak</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="data class ListItem(">ListItem</a></td><td><code>checked</code>: true/false for task items, null for plain ones</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="private class Converter(">Converter</a></td><td>Walks the library's tree and builds ours.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="private fun htmlTag(">htmlTag</a></td><td><code>&lt;br&gt;</code> and <code>&lt;img&gt;</code> only.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="fun List&lt;MdInline&gt;.plainText()">plainText</a></td><td>The text alone (table headers on the watch, image alt text).</td></tr>
+</table>
+
+<h2 id="renderer">Map: renderer</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="data class MarkdownStyle(">MarkdownStyle</a></td><td>Everything an app can change: text styles, colours, <code>linksClickable</code>, <code>tableAsCards</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="fun MarkdownText(">MarkdownText</a></td><td>Parse and draw a whole text.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="fun MarkdownBlocks(">MarkdownBlocks</a></td><td>Draw blocks already parsed.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="fun MarkdownBlock(">MarkdownBlock</a></td><td>Draw one block. The watch makes each a list item.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="private fun GridTable(">GridTable</a></td><td>Phone table: measured columns, fixed first column.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="private fun TableCards(">TableCards</a></td><td>Watch table: one card per row.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="fun List&lt;MdInline&gt;.toAnnotatedString(">toAnnotatedString</a></td><td>Inline pieces → Compose text.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="fun mealieImagePath(">mealieImagePath</a></td><td>Is this image Mealie's? If so, its server path.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<p>Real parser output for <code>1. Farina⏎2. Uova⏎⏎&lt;img src=&quot;/api/media/recipes/l/assets/b.jpg&quot;&gt;⏎⏎Poi **mescola**.</code></p>
+<pre><code>ListBlock(ordered=true, start=1, items=[
+    ListItem(checked=null, blocks=[Paragraph([Text(Farina)])]),
+    ListItem(checked=null, blocks=[Paragraph([Text(Uova)])])])
+Image(url=/api/media/recipes/l/assets/b.jpg, alt=)
+Paragraph([Text(Poi ), Bold([Text(mescola)]), Text(.)])</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Differences from standard Markdown <span class="lvl">depth 2</span></summary><div class="body">
+<ul>
+  <li>A single line break inside a paragraph is <b>kept</b>. People type steps line by line.</li>
+  <li>An image nested in bold, italic or a link cannot become a block. Its alt text stays instead.</li>
+  <li>Reference links (<code>[text][1]</code>) keep the text and lose the address. Reference images disappear.</li>
+</ul>
+</div></details>
+<details><summary>Which images belong to Mealie <span class="lvl">depth 2</span></summary><div class="body">
+<p>Mealie's "insert asset" writes the full address the browser was using, which may not be the app's (another name, a LAN address). So <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/MarkdownView.kt" data-sym="fun mealieImagePath(">mealieImagePath</a> looks at the path:</p>
+<table>
+  <tr><th>Address</th><th>Result</th></tr>
+  <tr><td><code>/api/media/…</code></td><td>that path</td></tr>
+  <tr><td>starts with the app's server address</td><td>the rest of the address</td></tr>
+  <tr><td>any <code>http(s)</code> address containing <code>/api/media/</code></td><td>from <code>/api/media/</code> on</td></tr>
+  <tr><td>anything else</td><td>null: an image from another site</td></tr>
+</table>
+<p>The phone then puts its own server address in front. The watch only shows Mealie's images, because the relay reaches nothing else.</p>
+</div></details>
+<details><summary>Tables on the phone <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>Measure every cell; a column is as wide as its widest cell, between 48 and 200 dp.</li>
+  <li>If the table fits, share the spare width out in proportion.</li>
+  <li>If not, freeze the first column and let the others scroll sideways together. All rows share one scroll state.</li>
+  <li>Fade the edges that hide more columns, and put arrows on the header.</li>
+</ol>
+</div></details>
+<details><summary>Walkthrough: paragraph() moves images out <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private fun paragraph(inlines: List&lt;MdInline&gt;): List&lt;MdBlock&gt; {
+<b class="n"></b>    val blocks = mutableListOf&lt;MdBlock&gt;()
+<b class="n"></b>    var run = mutableListOf&lt;MdInline&gt;()
+<b class="n"></b>    fun flush() {
+<b class="n">1</b>        val content = run.merged().trimmed()
+<b class="n"></b>        if (content.isNotEmpty()) blocks += MdBlock.Paragraph(content)
+<b class="n"></b>        run = mutableListOf()
+<b class="n"></b>    }
+<b class="n"></b>    inlines.forEach {
+<b class="n">2</b>        if (it is InlineImage) {
+<b class="n"></b>            flush()
+<b class="n"></b>            blocks += MdBlock.Image(it.url, it.alt)
+<b class="n"></b>        } else {
+<b class="n">3</b>            run += it.withoutImages()
+<b class="n"></b>        }
+<b class="n"></b>    }
+<b class="n"></b>    flush()
+<b class="n"></b>    return blocks
+<b class="n"></b>}</pre>
+<ol>
+  <li>Joins neighbouring text pieces, then drops blanks and line breaks at both ends.</li>
+  <li><code>InlineImage</code> is a private marker that exists only between parsing and here.</li>
+  <li>Replaces images nested deeper with their alt text.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: fading edges <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private fun Modifier.fadingEdges(scroll: ScrollState, width: Dp = 32.dp) = this
+<b class="n">1</b>    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+<b class="n"></b>    .drawWithContent {
+<b class="n"></b>        drawContent()
+<b class="n"></b>        val w = width.toPx().coerceAtMost(size.width / 3)
+<b class="n">2</b>        if (scroll.value &lt; scroll.maxValue) {
+<b class="n"></b>            drawRect(
+<b class="n"></b>                Brush.horizontalGradient(
+<b class="n"></b>                    listOf(Color.Transparent, Color.Black), /* … */),
+<b class="n"></b>                /* … */
+<b class="n">3</b>                blendMode = BlendMode.DstOut,
+<b class="n"></b>            )
+<b class="n"></b>        }
+<b class="n"></b>        // … the same on the left when scroll.value &gt; 0
+<b class="n"></b>    }</pre>
+<ol>
+  <li>Draws the row on a layer of its own. Without it, <code>DstOut</code> would also erase what is behind.</li>
+  <li>Read while drawing, so scrolling redraws without recomposing.</li>
+  <li>"Erase where the brush is opaque": the content fades out, whatever the background.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">A numeric entity beyond Unicode's range, such as <code>&amp;#9999999;</code>, throws <code>IllegalArgumentException</code> in <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="fun decodeEntities(">decodeEntities</a>. Parsing runs while composing, so that text would crash the screen. No real recipe should contain one.</div>
+<div class="gotcha"><code>&lt;img data-src=&quot;lazy.png&quot; src=&quot;real.png&quot;&gt;</code> picks <code>lazy.png</code>: the attribute search accepts <code>src</code> after a hyphen. It can show up in text pasted from sites that load images lazily.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/common.html">Phone images and style</a> · <a href="../watch/recipe.html">Watch recipe pages</a> · <a href="../glossary.html#asset-image">Asset image</a> · <a href="../glossary.html#mdblock">MdBlock</a></p>
+</main>
+</body>
+</html>

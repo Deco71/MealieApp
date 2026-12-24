@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API areas &amp; endpoints · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: talking to Mealie · API areas &amp; endpoints</div>
+<h1>API areas &amp; endpoints</h1>
+<p class="tldr">Every Mealie endpoint the apps call, grouped as in the code: recipes, meal plans, shopping lists, units and foods.</p>
+<p class="files">RecipesApi.kt · 123 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 67 · IngredientsApi.kt · 45</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>One class per area. Each method is a thin wrapper over <a href="../core/api-client.html">MealieClient.call</a>.</li>
+  <li>Meal plans and shopping lists use the household-scoped v3 paths (<code>api/households/…</code>).</li>
+  <li>Changes to existing objects keep fields the app does not know. See <a href="../algorithms/safe-updates.html">Updates that lose nothing</a>.</li>
+  <li>Units and foods stay raw JSON, because a recipe embeds them whole.</li>
+</ul>
+
+<h2 id="recipes">Recipes</h2>
+<table>
+  <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun list(">list</a></td><td><code>GET api/recipes</code></td><td>One <a href="../glossary.html#page">page</a>. Search, sort, and filters by category, tag, tool (ids or slugs).</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun get(slug">get</a></td><td><code>GET api/recipes/{slug}</code></td><td>Typed <code>Recipe</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun getJson(">getJson</a></td><td><code>GET api/recipes/{slug}</code></td><td>Same answer as raw JSON, for the editor.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun put(">put</a></td><td><code>PUT api/recipes/{slug}</code></td><td>Sends the raw JSON back, changed.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun update(">update</a></td><td><code>GET</code> then <code>PUT</code></td><td>Read-modify-write in one call. Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun patch(">patch</a></td><td><code>PATCH api/recipes/{slug}</code></td><td>Only the given fields. Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun create(">create</a></td><td><code>POST api/recipes</code></td><td>Empty recipe with a name; returns the slug.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun importFromUrl(">importFromUrl</a></td><td><code>POST api/recipes/create/url</code></td><td>Mealie downloads and parses the page; returns the slug. 90 s timeout.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun markMade(">markMade</a></td><td><code>PATCH api/recipes/{slug}/last-made</code></td><td>"Cooking it today".</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun delete(slug">delete</a></td><td><code>DELETE api/recipes/{slug}</code></td><td></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="fun imageUrl(">imageUrl</a></td><td>builds <code>…/api/media/recipes/{id}/images/{file}</code></td><td>No request; no token needed. By <b>id</b>, not slug.</td></tr>
+</table>
+<p>Image sizes (<a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="enum class ImageSize(">ImageSize</a>):</p>
+<table>
+  <tr><th>Size</th><th>File</th><th>Used for</th></tr>
+  <tr><td><code>ORIGINAL</code></td><td><code>original.webp</code></td><td>Header photo on the phone's recipe page</td></tr>
+  <tr><td><code>MEDIUM</code></td><td><code>min-original.webp</code></td><td>Phone lists and cards; the watch's recipe page</td></tr>
+  <tr><td><code>SMALL</code></td><td><code>tiny-original.webp</code></td><td>The watch's 40 dp meal circles</td></tr>
+</table>
+
+<h2 id="mealplans">Meal plans</h2>
+<table>
+  <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun list(">list</a></td><td><code>GET api/households/mealplans</code></td><td>One page of a date range, both ends included.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun listAll(">listAll</a></td><td>the same, repeated</td><td>Follows pages of 100 until the last.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun today()">today</a></td><td><code>GET …/mealplans/today</code></td><td>Server's time zone. Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun get(id">get</a></td><td><code>GET …/mealplans/{id}</code></td><td>Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun create(">create</a></td><td><code>POST …/mealplans</code></td><td>A recipe or a titled note.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun random(">random</a></td><td><code>POST …/mealplans/random</code></td><td>Mealie picks by the household's rules; 404 when nothing matches.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun reorder(">reorder</a></td><td><code>PUT …/mealplans/reorder</code></td><td>New order of a day's entries.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun update(">update</a></td><td><code>GET</code> then <code>PUT …/{id}</code></td><td>Read-modify-write.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt" data-sym="suspend fun delete(id">delete</a></td><td><code>DELETE …/mealplans/{id}</code></td><td></td></tr>
+</table>
+
+<h2 id="shopping">Shopping lists</h2>
+<table>
+  <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun lists(">lists</a></td><td><code>GET api/households/shopping/lists</code></td><td>Names only; first 50.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun get(listId">get</a></td><td><code>GET …/lists/{id}</code></td><td>With all items. Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun addRecipes(">addRecipes</a></td><td><code>POST …/lists/{id}/recipe</code></td><td>Ingredients of several recipes, each with its scale.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun addItem(">addItem</a></td><td><code>POST …/shopping/items</code></td><td>Free text. Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun setChecked(">setChecked</a></td><td><code>GET</code> then <code>PUT …/items/{id}</code></td><td>Tick. Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun updateItem(">updateItem</a></td><td><code>GET</code> then <code>PUT …/items/{id}</code></td><td>Returns every item Mealie touched.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun deleteItem(">deleteItem</a></td><td><code>DELETE …/items/{id}</code></td><td>Not used by a screen today.</td></tr>
+</table>
+
+<h2 id="ingredients">Units and foods</h2>
+<table>
+  <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="suspend fun units()">units</a></td><td><code>GET api/units?perPage=-1</code></td><td>All of them: there are few.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="suspend fun foods(">foods</a></td><td><code>GET api/foods?search=…</code></td><td>First 30 matches: there can be thousands.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="suspend fun createUnit(">createUnit</a></td><td><code>POST api/units</code></td><td>From the editor's picker.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="suspend fun createFood(">createFood</a></td><td><code>POST api/foods</code></td><td>From the editor's picker.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="val JsonObject.refName">refName</a></td><td>none</td><td>Name of a raw unit or food.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>// Everything planned from Monday to Sunday, however many pages it takes
+val week = client.mealPlans.listAll(LocalDate(2026, 12, 21), LocalDate(2026, 12, 27))
+
+// One and a half times the recipe, onto a shopping list
+client.shoppingLists.addRecipes(listId, listOf(RecipeToAdd(recipeId, 1.5)))</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Bare JSON strings <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>create</code> and <code>importFromUrl</code> are answered with a JSON string, quotes included: <code>&quot;pasta-al-pomodoro&quot;</code>. Asking Ktor for a <code>String</code> would return the quotes too, so <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="private suspend fun HttpResponse.jsonString()">jsonString</a> parses the body as JSON first.</p>
+</div></details>
+<details><summary>Items Mealie touches <span class="lvl">depth 2</span></summary><div class="body">
+<p>A change to a shopping list item can merge or move others. Mealie answers with three lists (created, updated, deleted), read as the private <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="private data class ItemsChange(">ItemsChange</a>. <code>updateItem</code> returns created plus updated, so a screen can refresh them all.</p>
+</div></details>
+<details><summary>Walkthrough: listAll() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>suspend fun listAll(start: LocalDate, end: LocalDate): List&lt;MealPlanEntry&gt; {
+<b class="n"></b>    val entries = mutableListOf&lt;MealPlanEntry&gt;()
+<b class="n"></b>    var page = 1
+<b class="n"></b>    do {
+<b class="n">1</b>        val result = list(start, end, page)
+<b class="n"></b>        entries += result.items
+<b class="n"></b>        page++
+<b class="n">2</b>    } while (result.hasNext)
+<b class="n"></b>    return entries
+<b class="n"></b>}</pre>
+<ol>
+  <li>100 entries per page, <code>include_week_entries=true</code>, so meals planned for a whole week come too.</li>
+  <li><code>hasNext</code> is <code>page &lt; totalPages</code>. It depends on Mealie's snake_case <code>total_pages</code>: reading <code>totalPages</code> instead once made every list stop at its first page.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: importFromUrl() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>client.call(HttpMethod.Post, &quot;api/recipes/create/url&quot;) {
+<b class="n"></b>    timeout {
+<b class="n">1</b>        requestTimeoutMillis = IMPORT_TIMEOUT_MILLIS
+<b class="n"></b>        socketTimeoutMillis = IMPORT_TIMEOUT_MILLIS
+<b class="n"></b>    }
+<b class="n"></b>    contentType(ContentType.Application.Json)
+<b class="n"></b>    setBody(buildJsonObject {
+<b class="n"></b>        put(&quot;url&quot;, url.trim())
+<b class="n">2</b>        put(&quot;includeTags&quot;, includeTags)
+<b class="n"></b>        put(&quot;includeCategories&quot;, includeCategories)
+<b class="n"></b>    })
+<b class="n">3</b>}.jsonString()</pre>
+<ol>
+  <li>90 s: the server downloads and parses someone else's page while the app waits.</li>
+  <li>The dialog has one switch for tags and categories; the view model sends it as both.</li>
+  <li>The new recipe's slug.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">A recipe's <b>slug</b> follows its name. After renaming, the old slug stops working. Use the slug from the answer of <code>put</code> or <code>update</code>, as the editor does.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/models.html">Models</a> · <a href="../core/api-client.html">API client</a> · <a href="../glossary.html#slug">Slug</a> · <a href="../glossary.html#household">Household</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Updates that lose nothing · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">How it works, end to end · Updates that lose nothing</div>
+<h1>Updates that lose nothing</h1>
+<p class="tldr">Why the app sends back fields it has never heard of, and how.</p>
+
+<h2 id="problem">The problem</h2>
+<p>Mealie replaces the whole object on <code>PUT</code>. The app's <a href="../core/models.html">models</a> know only the fields it uses. Sending a model back would therefore delete everything else: nutrition, settings, links between steps and ingredients, and any field added by a newer Mealie.</p>
+
+<h2 id="rule">The rule</h2>
+<div class="note">Read models, write raw JSON.</div>
+<table>
+  <tr><th>Change</th><th>How</th><th>Example</th></tr>
+  <tr><td>Create something new</td><td>A model or a small JSON object</td><td><code>MealPlanEntryCreate</code></td></tr>
+  <tr><td>Change an existing object</td><td><b>GET raw → change some keys → PUT</b></td><td>meal plan entry, list item, recipe</td></tr>
+  <tr><td>Change where Mealie offers <code>PATCH</code></td><td>Send only those fields</td><td>"Cooking it today"</td></tr>
+</table>
+
+<h2 id="steps">Step by step</h2>
+<ol>
+  <li><code>GET</code> the object as a <code>JsonObject</code>, not as a model.</li>
+  <li>Pass it to a function that returns a changed copy.</li>
+  <li><code>PUT</code> the copy back.</li>
+</ol>
+<div class="walk">
+<pre><b class="n"></b>// MealieClient
+<b class="n"></b>internal suspend fun modify(path: String, transform: (JsonObject) -&gt; JsonObject)
+<b class="n"></b>        : HttpResponse {
+<b class="n">1</b>    val current = call(HttpMethod.Get, path).body&lt;JsonObject&gt;()
+<b class="n">2</b>    return callWithBody(HttpMethod.Put, path, transform(current))
+<b class="n"></b>}
+<b class="n"></b>
+<b class="n"></b>// The planner&#x27;s + button
+<b class="n"></b>client.mealPlans.update(entry.id) {
+<b class="n">3</b>    it.with(&quot;recipeScale&quot; to JsonPrimitive(newScale))
+<b class="n"></b>}</pre>
+<ol>
+  <li>A fresh copy, read just before writing.</li>
+  <li>The type is <code>JsonObject</code>, so every key is sent, nulls included.</li>
+  <li>One key replaced. The rest is what the server sent a moment ago.</li>
+</ol>
+</div>
+
+<h2 id="example">A worked example</h2>
+<p>A test keeps this promise. A shopping item with fields the app has never heard of:</p>
+<pre><code>GET  {&quot;id&quot;:&quot;i1&quot;,&quot;shoppingListId&quot;:&quot;l1&quot;,&quot;checked&quot;:false,&quot;note&quot;:&quot;milk&quot;,
+      &quot;foodId&quot;:&quot;f1&quot;,&quot;recipeReferences&quot;:[{&quot;id&quot;:&quot;rr1&quot;}],&quot;futureField&quot;:&quot;keep me&quot;}
+
+PUT  {&quot;id&quot;:&quot;i1&quot;,&quot;shoppingListId&quot;:&quot;l1&quot;,&quot;checked&quot;:true, &quot;note&quot;:&quot;milk&quot;,
+      &quot;foodId&quot;:&quot;f1&quot;,&quot;recipeReferences&quot;:[{&quot;id&quot;:&quot;rr1&quot;}],&quot;futureField&quot;:&quot;keep me&quot;}</code></pre>
+
+<h2 id="editor">The recipe editor is a special case</h2>
+<details><summary>The gap between GET and PUT <span class="lvl">depth 2</span></summary><div class="body">
+<p>Everywhere else, read and write are milliseconds apart. In the editor the user types in between, for minutes. The raw JSON is read when the editor opens and written when it is saved:</p>
+<ul>
+  <li>Unknown fields are still safe.</li>
+  <li><b>Edits made elsewhere in the meantime are lost</b>, because the app sends the old values back.</li>
+</ul>
+<p>The app does not detect this. A check could compare the recipe's <code>updatedAt</code> before saving.</p>
+</div></details>
+<details><summary>Rows keep their own raw JSON <span class="lvl">depth 2</span></summary><div class="body">
+<p>Ingredients, steps and notes are lists of objects, each with fields of its own. Every row of the <a href="../core/recipe-draft.html">draft</a> remembers the object it came from, so rows can be moved or deleted and still keep their ids and references.</p>
+</div></details>
+
+<h2 id="checklist">When you add a feature</h2>
+<ul>
+  <li>Never <code>PUT</code> a model. If you are about to, use <code>modify</code> or <code>getJson</code> + <code>put</code>.</li>
+  <li>Set a key to <code>JsonNull</code> to clear it. Leaving it out may mean "unchanged".</li>
+  <li>Add a test with an invented field and check that it comes back.</li>
+</ul>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/api-client.html">API client</a> · <a href="../core/recipe-draft.html">Recipe draft</a> · <a href="../phone/recipe-editor.html">Recipe editor</a> · <a href="../glossary.html#read-modify-write">Read-modify-write</a></p>
+</main>
+</body>
+</html>

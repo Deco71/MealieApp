@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Known issues &amp; gaps · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Working on MealieApp · Known issues &amp; gaps</div>
+<h1>Known issues &amp; gaps</h1>
+<p class="tldr">Bugs found while writing this book, what is not built yet, and where older docs disagree with the code.</p>
+<div class="note">Found on 24 December 2026, at commit <code>89dca8b</code>. "Run" means the behaviour was reproduced with a throwaway test; "read" means it follows from the code. Remove an entry when you fix it, together with the gotcha on its page.</div>
+
+<h2 id="fix">Worth fixing</h2>
+<h3 id="pinned-images">Photos never load from a self-signed server (phone)</h3>
+<ul>
+  <li><b>Seen by:</b> everyone who connects through "Trust this certificate". Recipe photos and images in steps stay placeholders. <i>Read.</i></li>
+  <li><b>Why:</b> the approved fingerprint reaches <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun mealieEngine(">mealieEngine</a>, used by the API client. Images are loaded by Coil with its default OkHttp client, which trusts only what Android trusts.</li>
+  <li><b>Idea:</b> make <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MealieApplication.kt" data-sym="class MealieApplication">MealieApplication</a> a <code>SingletonImageLoader.Factory</code>, as <a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/WearApplication.kt" data-sym="class WearApplication">WearApplication</a> is, with an OkHttp client built from the current session.</li>
+</ul>
+<h3 id="local-network">Local network permission is asked only at setup (phone)</h3>
+<ul>
+  <li><b>Seen by:</b> users who update to Android 17 after setup, or revoke the permission. The app only shows timeouts. <i>Read.</i></li>
+  <li><b>Why:</b> only <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupScreen.kt" data-sym="fun SetupScreen(">SetupScreen</a> requests it. The relay service checks it, so the watch does explain the problem, and tells the user to open the phone app, which then does not ask.</li>
+  <li><b>Idea:</b> check it in <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MealieRoot.kt" data-sym="fun MealieRoot(">MealieRoot</a> once a session exists.</li>
+</ul>
+<h3 id="multi-day">Retrying a meal for several days adds duplicates (phone)</h3>
+<ul>
+  <li><b>Seen by:</b> creating a meal on several days while one request fails, then pressing "Create" again. <i>Run:</i> days 21 and 22, the second request failing, gave 21, 21, 22.</li>
+  <li><b>Why:</b> <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun saveEditor()">saveEditor</a> creates one day at a time and keeps the full list after an error.</li>
+  <li><b>Idea:</b> remove each day from the form as soon as it is saved.</li>
+</ul>
+<h3 id="durations">Compact durations are misread (shared)</h3>
+<ul>
+  <li><b>Seen by:</b> editing a recipe whose old text time is written like this. <i>Run:</i></li>
+</ul>
+<table>
+  <tr><th>Text</th><th>Read as</th><th>Should be</th></tr>
+  <tr><td><code>1h30m</code></td><td>30 min</td><td>1 h 30 min</td></tr>
+  <tr><td><code>1.5 hours</code></td><td>5 h</td><td>1 h 30 min</td></tr>
+  <tr><td><code>1h30</code></td><td>nothing</td><td>1 h 30 min</td></tr>
+  <tr><td><code>1h 30m</code>, <code>1 hour 30 minutes</code>, <code>PT1H30M</code></td><td>right</td><td></td></tr>
+</table>
+<ul>
+  <li><b>Harm:</b> the editor shows a wrong time. It is saved only if the user edits that same field.</li>
+  <li><b>Where:</b> the regular expression in <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun parseLegacyDuration(">parseLegacyDuration</a>.</li>
+</ul>
+<h3 id="planner-picker">The shopping list dialog spins forever after an error (planner)</h3>
+<ul>
+  <li><b>Seen by:</b> any failure while loading the lists. The message shows, but the dialog waits until "Cancel". <i>Run.</i></li>
+  <li><b>Why:</b> <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun openShoppingPicker(">openShoppingPicker</a> leaves <code>lists</code> null. The recipe page closes its dialog on error.</li>
+</ul>
+
+<h2 id="minor">Minor</h2>
+<h3 id="setup-state">Setup remembers the last connection</h3>
+<p>After connecting and disconnecting in the same run, the setup form still holds the address, the token and the approved certificate. Two effects: the token stays in memory and in the hidden field, and if the certificate changed meanwhile, "disconnect and connect again" (what the error message advises) repeats the error until the address is edited or the app restarted. The view model is scoped to the activity. <i>Read.</i></p>
+<h3 id="units">One created unit hides the others</h3>
+<p>If the units cannot be loaded and the user creates one from the empty picker, only that one is offered until the editor is reopened. <i>Run.</i> <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="fun createAndPick()">createAndPick</a> adds to a list that was never loaded.</p>
+<h3 id="watch-photos">The watch asks for photos that do not exist</h3>
+<p><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanScreen.kt" data-sym="entry.recipeId?.let(imageUrl)">MealPlanScreen</a> does not check <code>recipe.image</code>. Each recipe without a photo costs a relay round trip. The address has no version either, so a replaced photo can stay old. <i>Read.</i></p>
+<h3 id="watch-loading">The watch's loading flag clears too early</h3>
+<p>When a refresh replaces a running one, <code>loading</code> turns false while the new one still runs. <i>Run:</i> false in 121 of 127 samples. Only the refresh button is affected. The cause is a <code>finally</code> that runs late, because the load works on <code>Dispatchers.Default</code>. The same pattern in the phone's planner was checked too and is not affected.</p>
+<h3 id="encoded-dots">Encoded dots pass the relay filter</h3>
+<p><code>/api/%2e%2e/x</code> is accepted by <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private fun isAllowed(">isAllowed</a> and reaches <code>/x</code> on the configured server. <i>Run</i>, through <code>getRaw</code>. Only an app with the same id and signature can send it, and it stays a GET to the same host.</p>
+<h3 id="entities">Extreme numeric entities crash the Markdown parser</h3>
+<p><code>&amp;#9999999;</code> throws <code>IllegalArgumentException</code> in <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="fun decodeEntities(">decodeEntities</a>, while composing. <i>Run.</i> Needs a text nobody would write on purpose.</p>
+<h3 id="small">Small ones</h3>
+<ul>
+  <li>Section rows with nothing under them disappear on save. <i>Run.</i> <a href="../core/recipe-draft.html">Recipe draft</a></li>
+  <li>Quantities under 0.02 show as <code>0</code> when scaled. <i>Run.</i> <a href="../core/recipe-view.html">Display helpers</a></li>
+  <li><code>&lt;img data-src=…&gt;</code> wins over <code>src</code>. <i>Run.</i> <a href="../core/markdown.html">Markdown</a></li>
+  <li>Host names with an underscore cannot show the certificate dialog. <i>Run.</i> <a href="../core/tls.html">Certificates</a></li>
+  <li>The planner's "today" does not change at midnight. <i>Read.</i> <a href="../phone/planner.html">Planner</a></li>
+  <li>Two people editing one recipe: the last save wins, silently. <i>Read.</i> <a href="../algorithms/safe-updates.html#editor">Updates that lose nothing</a></li>
+</ul>
+
+<h2 id="not-built">Not built yet</h2>
+<p>The README and <code>docs/ARCHITECTURE.md</code> describe the goal. This is what the code does not have today:</p>
+<table>
+  <tr><th>Feature</th><th>State</th></tr>
+  <tr><td>Shopping lists on the phone</td><td>Only "add ingredients to a list". No screen to see, tick or create lists. The API calls exist.</td></tr>
+  <tr><td>Shopping lists on the watch</td><td>Nothing yet</td></tr>
+  <tr><td>Cookbooks, and managing categories, tags, tools, foods, units</td><td>Nothing, except creating a unit or food from the recipe editor</td></tr>
+  <tr><td>Hybrid mode (watch calls the server directly)</td><td>Designed only</td></tr>
+  <tr><td>Local cache on the watch, offline use</td><td>Not built: data lives in memory. Only photos are cached, by Coil.</td></tr>
+  <tr><td>Queue for writes while offline</td><td>Designed only</td></tr>
+  <tr><td>Advice about battery optimisation at setup</td><td>Not built</td></tr>
+</table>
+
+<h2 id="docs">Where the docs differ from the code</h2>
+<table>
+  <tr><th><code>docs/ARCHITECTURE.md</code> says</th><th>The code</th></tr>
+  <tr><td>The watch "keeps a local cache and stays usable offline", and "shows cached data first"</td><td>No cache beyond the running process</td></tr>
+  <tr><td>The phone "returns only the fields the watch shows"</td><td>It returns Mealie's whole answer, compressed</td></tr>
+  <tr><td>"The relay relies on Google Play Services waking <code>RelayService</code>"</td><td>The class is <code>WatchRelayService</code></td></tr>
+  <tr><td>The phone app and the relay service "must request and check this permission" (local network)</td><td>It is requested at setup only; the relay service just checks it</td></tr>
+</table>
+<p>Comments in the code that are out of date:</p>
+<ul>
+  <li><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="/** Shopping lists to choose from">RecipeDetailState.shoppingLists</a>: null means loading, not closed.</li>
+  <li><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MainActivity.kt" data-sym="// Behind every screen">MainActivity</a> and <code>themes.xml</code> still speak of screens fading; they now change at once.</li>
+</ul>
+
+<h2 id="related">Related</h2>
+<p><a href="../work/tests.html#gaps">What the tests do not cover</a> · <a href="../overview.html">Architecture map</a></p>
+</main>
+</body>
+</html>

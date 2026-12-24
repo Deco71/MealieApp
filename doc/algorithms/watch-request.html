@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A watch request · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">How it works, end to end · A watch request</div>
+<h1>A watch request</h1>
+<p class="tldr">What happens between a tap on the watch and the recipe on its screen.</p>
+
+<h2 id="problem">The problem</h2>
+<ul>
+  <li>Many Mealie servers are reachable only at home or through a VPN.</li>
+  <li>When a watch uses the internet through the phone over Bluetooth, that traffic does <b>not</b> go through the phone's VPN. This was tested on real devices.</li>
+  <li>So the watch cannot be relied on to reach the server. The phone can, and it already has the address, token and approved certificate.</li>
+</ul>
+
+<h2 id="path">The path</h2>
+<div class="mapwrap"><svg class="map" viewBox="0 0 960 250" role="img" aria-label="Request path: watch screen, MealieClient, RelayEngine, PhoneRelay, Data Layer, WatchRelayService, phone MealieClient, Mealie server">
+  <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5b6676"/></marker></defs>
+  <rect x="8" y="14" width="400" height="222" rx="12" fill="#f4f6f9" stroke="#e3e7ed"/><text x="24" y="38" font-weight="700">Watch</text>
+  <rect x="500" y="14" width="270" height="222" rx="12" fill="#f4f6f9" stroke="#e3e7ed"/><text x="516" y="38" font-weight="700">Phone</text>
+  <g fill="#fff" stroke="#c9d1dc">
+    <a href="../watch/recipe.html"><rect x="28" y="54" width="160" height="50" rx="8"/></a>
+    <a href="../core/api-client.html"><rect x="224" y="54" width="160" height="50" rx="8"/></a>
+    <a href="../core/relay.html"><rect x="224" y="154" width="160" height="50" rx="8"/></a>
+    <a href="../watch/app.html"><rect x="28" y="154" width="160" height="50" rx="8"/></a>
+    <a href="../phone/relay-service.html"><rect x="536" y="154" width="200" height="50" rx="8"/></a>
+    <a href="../core/api-client.html"><rect x="536" y="54" width="200" height="50" rx="8"/></a>
+    <rect x="826" y="54" width="120" height="50" rx="8" fill="#e8efff"/>
+  </g>
+  <g text-anchor="middle" pointer-events="none">
+    <text x="108" y="76">Screen + view model</text><text x="108" y="93" class="small">recipes.get("soup")</text>
+    <text x="304" y="76">MealieClient</text><text x="304" y="93" class="small">builds the request</text>
+    <text x="304" y="176">RelayEngine</text><text x="304" y="193" class="small">path and query only</text>
+    <text x="108" y="176">PhoneRelay</text><text x="108" y="193" class="small">finds the phone, 20 s</text>
+    <text x="636" y="176">WatchRelayService</text><text x="636" y="193" class="small">checks, shrinks, 15 s</text>
+    <text x="636" y="76">MealieClient</text><text x="636" y="93" class="small">address, token, certificate</text>
+    <text x="886" y="76">Mealie</text><text x="886" y="93" class="small">v3 or later</text>
+    <text x="454" y="207" class="small">Data Layer</text><text x="454" y="228" class="small">message</text>
+  </g>
+  <g stroke="#5b6676" fill="none" marker-end="url(#ar)"><path d="M188 79H222"/><path d="M304 104V152"/><path d="M224 179H190"/><path d="M108 204V214H636V206"/><path d="M636 154V106"/><path d="M736 79H824"/></g>
+</svg></div>
+
+<h2 id="steps">Step by step</h2>
+<ol>
+  <li>The watch's view model calls <code>client.recipes.get(&quot;soup&quot;)</code>, exactly as on the phone.</li>
+  <li><code>MealieClient</code> builds <code>GET https://mealie.relay/api/recipes/soup</code>. That host does not exist.</li>
+  <li><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayEngine.kt" data-sym="class RelayEngine(">RelayEngine</a> keeps <code>/api/recipes/soup</code> and drops the rest.</li>
+  <li><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="suspend fun send(">send</a> finds the phone and sends the <a href="../formats/relay-v1.html#request">request message</a>.</li>
+  <li>Google Play Services starts <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="class WatchRelayService">WatchRelayService</a>, with the app open or closed.</li>
+  <li>The service checks the request, the session and the Android 17 permission.</li>
+  <li>The phone's client calls the real server, through the VPN if there is one.</li>
+  <li>A large image is shrunk. The answer is packed, compressed and checked against 90 KB.</li>
+  <li>The watch unpacks it. From here <code>MealieClient</code> behaves as if it had come from the network.</li>
+</ol>
+
+<h2 id="cost">What it costs</h2>
+<p>About a second per request, according to <code>docs/ARCHITECTURE.md</code>: waking the phone's service, the Bluetooth round trip, the call to Mealie. What keeps it bearable:</p>
+<ul>
+  <li>The phone reuses one client, so later requests skip the connection and TLS setup.</li>
+  <li>The watch keeps the old plan on screen while it loads.</li>
+  <li>JSON travels compressed, and the meal cards ask for the smallest photo.</li>
+</ul>
+
+<h2 id="timeouts">Two timeouts, in the right order</h2>
+<div class="mapwrap"><svg class="map" viewBox="0 0 760 110" role="img" aria-label="Phone gives up after 15 seconds, watch after 20 seconds">
+  <g fill="#e8efff" stroke="#c9d1dc"><rect x="110" y="18" width="450" height="28" rx="5"/><rect x="110" y="58" width="600" height="28" rx="5" fill="#fff"/></g>
+  <text x="10" y="37">Phone → server</text><text x="10" y="77">Watch → phone</text><text x="552" y="37" text-anchor="end">15 s: SERVER_UNREACHABLE</text><text x="702" y="77" text-anchor="end">20 s: TIMEOUT</text>
+</svg></div>
+<p>The phone gives up first, so the watch can say <i>which</i> link failed. If both had the same limit, an unreachable server would look like an unreachable phone.</p>
+
+<h2 id="failures">Where it can fail</h2>
+<details><summary>From the watch outwards <span class="lvl">depth 2</span></summary><div class="body">
+<table>
+  <tr><th>Step</th><th>Error</th></tr>
+  <tr><td>No phone in reach</td><td><code>NO_PHONE</code></td></tr>
+  <tr><td>Phone without the app</td><td><code>PHONE_APP_MISSING</code></td></tr>
+  <tr><td>App force-stopped, or stopped by an aggressive battery saver</td><td><code>TIMEOUT</code> or <code>NO_PHONE</code></td></tr>
+  <tr><td>Not set up</td><td><code>NOT_SIGNED_IN</code></td></tr>
+  <tr><td>Android 17+, permission missing</td><td><code>LOCAL_NETWORK_PERMISSION</code></td></tr>
+  <tr><td>Server off, VPN off, wrong address</td><td><code>SERVER_UNREACHABLE</code></td></tr>
+  <tr><td>Certificate renewed</td><td><code>CERTIFICATE_CHANGED</code></td></tr>
+  <tr><td>Very long recipe</td><td><code>TOO_LARGE</code></td></tr>
+  <tr><td>Mealie says no</td><td>the HTTP status, as on the phone</td></tr>
+</table>
+</div></details>
+<details><summary>Planned: hybrid mode <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>docs/ARCHITECTURE.md</code> describes an opt-in mode in which the watch also calls the server directly when it can: race both routes on the first GET, stay on the direct one until it fails, re-check at most once a minute. <b>None of it is built.</b> It would be another Ktor engine beside <code>RelayEngine</code>; nothing above the engine should need to change.</p>
+</div></details>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/relay.html">Relay engine &amp; protocol</a> · <a href="../formats/relay-v1.html">Relay messages v1</a> · <a href="../glossary.html#hybrid-mode">Hybrid mode</a> · <a href="../glossary.html#node">Node</a></p>
+</main>
+</body>
+</html>

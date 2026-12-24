@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay engine &amp; protocol · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: logic &amp; drawing · Relay engine &amp; protocol</div>
+<h1>Relay engine &amp; protocol</h1>
+<p class="tldr">Makes the phone look like a network: a Ktor engine that sends requests as messages, and the bytes they travel in.</p>
+<p class="files">RelayEngine.kt · 56 · RelayProtocol.kt · 122</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li><code>RelayEngine</code> replaces the watch's network. <code>MealieClient</code> and Coil run on it unchanged.</li>
+  <li>Sends only the <b>path and query</b>. The phone adds the server address and the token.</li>
+  <li>Refuses anything but GET before sending: the watch app is read-only.</li>
+  <li><code>RelayProtocol</code> encodes request (JSON) and answer (binary, gzip). Byte by byte: <a href="../formats/relay-v1.html">Relay messages v1</a>.</li>
+  <li>Pure Kotlin and Java: no Android, so the whole chain is tested on the JVM.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayEngine.kt" data-sym="class RelayEngine(">RelayEngine</a></td><td>Ktor engine around one function: <code>send(RelayRequest): RelayResponse</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="object RelayProtocol">RelayProtocol</a></td><td>Path, capability, size limit, encode and decode.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val MAX_RESPONSE_BYTES">MAX_RESPONSE_BYTES</a></td><td>90 × 1024 bytes. The Data Layer's own limit is about 100 KB.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="data class RelayRequest(">RelayRequest</a></td><td><code>method</code> (always <code>&quot;GET&quot;</code>) and <code>path</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="class RelayResponse(">RelayResponse</a></td><td>Mealie's answer, or an <code>error</code> when there is none.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="enum class RelayError">RelayError</a></td><td>Why it failed. <b>Sent as a position in the enum.</b></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="class RelayException(">RelayException</a></td><td>A <code>RelayError</code> as an exception, for the watch's screens.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>// The watch&#x27;s whole network stack
+val engine = RelayEngine(PhoneRelay(context)::send)
+val client = MealieClient(&quot;https://mealie.relay&quot;, { &quot;kept-on-phone&quot; }, engine)
+client.recipes.get(&quot;soup&quot;)   // the phone receives {&quot;method&quot;:&quot;GET&quot;,&quot;path&quot;:&quot;/api/recipes/soup&quot;}</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Two kinds of failure <span class="lvl">depth 2</span></summary><div class="body">
+<ul>
+  <li><b>Mealie answered with an error</b> (404, 401…): the status travels in the answer, and the watch's <code>MealieClient</code> throws the usual <a href="../glossary.html#mealieapiexception">MealieApiException</a>.</li>
+  <li><b>Mealie was never asked, or did not answer</b>: status 0 and a <code>RelayError</code>. The engine throws <code>RelayException</code>, and the watch shows the matching message.</li>
+</ul>
+</div></details>
+<details><summary>Walkthrough: RelayEngine.execute <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>override suspend fun execute(data: HttpRequestData): HttpResponseData {
+<b class="n"></b>    val callContext = callContext()
+<b class="n"></b>    if (data.method != HttpMethod.Get) {
+<b class="n">1</b>        throw RelayException(RelayError.NOT_ALLOWED, /* … */)
+<b class="n"></b>    }
+<b class="n">2</b>    val response = send(RelayRequest(&quot;GET&quot;, data.url.encodedPathAndQuery))
+<b class="n"></b>    response.error?.let { throw RelayException(it, response.message) }
+<b class="n"></b>
+<b class="n"></b>    val headers = response.contentType
+<b class="n">3</b>        ?.let { headersOf(HttpHeaders.ContentType, it) } ?: Headers.Empty
+<b class="n"></b>    return HttpResponseData(
+<b class="n"></b>        statusCode = HttpStatusCode.fromValue(response.status),
+<b class="n"></b>        // …
+<b class="n"></b>        body = ByteReadChannel(response.body),
+<b class="n"></b>        callContext = callContext,
+<b class="n"></b>    )
+<b class="n"></b>}</pre>
+<ol>
+  <li>Stopped on the watch. The phone checks again.</li>
+  <li>Host and headers are dropped here, the fake token included.</li>
+  <li>The content type is the only header that comes back. JSON parsing and image decoding need nothing else.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: encodeResponse <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun encodeResponse(response: RelayResponse): ByteArray {
+<b class="n"></b>    val compress = response.body.isNotEmpty()
+<b class="n">1</b>        &amp;&amp; !isCompressed(response.contentType)
+<b class="n"></b>    val body = if (compress) gzip(response.body) else response.body
+<b class="n"></b>    val out = ByteArrayOutputStream(body.size + 64)
+<b class="n"></b>    DataOutputStream(out).use {
+<b class="n"></b>        it.writeByte(VERSION.toInt())
+<b class="n"></b>        it.writeInt(response.status)
+<b class="n">2</b>        it.writeByte(response.error?.ordinal ?: -1)
+<b class="n">3</b>        it.writeUTF(response.message.orEmpty().take(500))
+<b class="n"></b>        it.writeUTF(response.contentType.orEmpty())
+<b class="n">4</b>        it.writeBoolean(compress)
+<b class="n">5</b>        it.write(body)
+<b class="n"></b>    }
+<b class="n"></b>    return out.toByteArray()
+<b class="n"></b>}</pre>
+<ol>
+  <li>Images are compressed already; gzip would only cost time.</li>
+  <li>New errors go at the <b>end</b> of the enum, or an updated phone and an older watch would disagree about their meaning.</li>
+  <li>Keeps a failure answer small.</li>
+  <li>Tells the reader, so the rule in 1 can change without breaking old apps.</li>
+  <li>The rest of the message: no length needed.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">A capability and a message path both carry the version (<code>mealie_relay_v1</code>, <code>/mealie/relay/v1</code>), and so does the first byte of an answer. An incompatible change must update all of them, plus <code>res/values/wear.xml</code> and the phone's manifest filter.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/relay-service.html">Relay service (phone side)</a> · <a href="../watch/app.html">PhoneRelay (watch side)</a> · <a href="../algorithms/watch-request.html">A watch request</a></p>
+</main>
+</body>
+</html>

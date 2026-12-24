@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificates (TOFU) · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: talking to Mealie · Certificates (TOFU)</div>
+<h1>Certificates (TOFU)</h1>
+<p class="tldr">Lets the user approve one exact self-signed certificate, without ever trusting "any" certificate.</p>
+<p class="files">TrustOnFirstUse.kt · 154 · network_security_config.xml · 12</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Accepts what Android trusts, <b>plus one certificate</b> the user approved, identified by its SHA-256 <a href="../glossary.html#fingerprint">fingerprint</a>.</li>
+  <li>Accepts that certificate under any address: home servers are often reached by IP.</li>
+  <li>Refuses any other untrusted certificate with a specific error, so the app can say "it changed".</li>
+  <li>Reads a server's certificate without trusting it, to show it to the user first.</li>
+  <li>User-installed CAs and plain HTTP are allowed by the phone's network security config, not here.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun mealieEngine(">mealieEngine</a></td><td>The OkHttp engine for a server. Without a fingerprint: plain system trust.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="class PinningTrustManager(">PinningTrustManager</a></td><td>System check first; on failure, the fingerprint must match.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun pinnedHostnameVerifier(">pinnedHostnameVerifier</a></td><td>System name check, or the approved certificate whatever its name.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="suspend fun fetchServerCertificate(">fetchServerCertificate</a></td><td>Handshake only, to read the certificate. Sends no HTTP request.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="data class CertificateInfo(">CertificateInfo</a></td><td>What the dialog shows: subject, issuer, validity, fingerprint.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun X509Certificate.sha256Fingerprint()">sha256Fingerprint</a></td><td><code>&quot;AB:CD:…&quot;</code>, 95 characters, same as <code>openssl x509 -fingerprint -sha256</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="class CertificatePinMismatchException(">CertificatePinMismatchException</a></td><td>Another certificate than the approved one.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun Throwable.isUntrustedCertificate()">isUntrustedCertificate</a></td><td>"Offer the user to trust it." False for a mismatch.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun Throwable.pinMismatch()">pinMismatch</a></td><td>"Tell the user it changed."</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/res/xml/network_security_config.xml" data-sym="&lt;base-config">network_security_config.xml</a></td><td>Cleartext allowed; system and user CAs trusted.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>try { client(pin = null).users.self() }
+catch (e: Exception) {
+    if (e.isUntrustedCertificate()) {
+        val info = fetchServerCertificate(&quot;https://192.168.1.20&quot;)   // show info.sha256
+        // user taps &quot;Trust&quot;: keep info.sha256 and build mealieEngine(info.sha256)
+    }
+}</code></pre>
+
+<h2 id="decision">The decision</h2>
+<table>
+  <tr><th>Server presents</th><th>No approved fingerprint</th><th>Approved fingerprint</th></tr>
+  <tr><td>A certificate Android trusts, right name</td><td>accepted</td><td>accepted</td></tr>
+  <tr><td>Untrusted issuer or wrong name</td><td>refused: <code>isUntrustedCertificate()</code></td><td>accepted only if the fingerprint matches</td></tr>
+  <tr><td>Untrusted, another fingerprint</td><td>refused: <code>isUntrustedCertificate()</code></td><td>refused: <code>pinMismatch()</code></td></tr>
+</table>
+
+<h2 id="how">How it works</h2>
+<details><summary>Why two checks <span class="lvl">depth 2</span></summary><div class="body">
+<p>TLS validates two separate things: the chain ("who vouches for this?") and the name ("is it for this address?"). A self-signed certificate on a home server usually fails both. <code>PinningTrustManager</code> handles the first, <code>pinnedHostnameVerifier</code> the second. Both compare the same fingerprint, so neither can be used to let another certificate in.</p>
+</div></details>
+<details><summary>Walkthrough: PinningTrustManager <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>override fun checkServerTrusted(chain: Array&lt;X509Certificate&gt;, authType: String) {
+<b class="n"></b>    try {
+<b class="n">1</b>        system.checkServerTrusted(chain, authType)
+<b class="n"></b>    } catch (e: CertificateException) {
+<b class="n"></b>        val actual = chain.firstOrNull()?.sha256Fingerprint()
+<b class="n">2</b>            ?: throw e
+<b class="n"></b>        if (actual != pinnedSha256)
+<b class="n">3</b>            throw CertificatePinMismatchException(pinnedSha256, actual)
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>If the server later gets a publicly trusted certificate, it just works. The pin adds trust, it does not narrow it.</li>
+  <li>Only the server's own certificate (the first of the chain) counts.</li>
+  <li>A subclass of <code>CertificateException</code>, so TLS stops. <code>pinMismatch()</code> finds it again inside the wrapped exceptions.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: fetchServerCertificate <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>val uri = URI(baseUrl)
+<b class="n">1</b>val host = requireNotNull(uri.host) { &quot;No host in $baseUrl&quot; }
+<b class="n"></b>val port = if (uri.port &gt; 0) uri.port else 443
+<b class="n"></b>val context = SSLContext.getInstance(&quot;TLS&quot;)
+<b class="n">2</b>    .apply { init(null, arrayOf(InspectOnly), null) }
+<b class="n"></b>(context.socketFactory.createSocket() as SSLSocket).use { socket -&gt;
+<b class="n"></b>    if (!host.isIpAddress()) {
+<b class="n"></b>        socket.sslParameters = socket.sslParameters
+<b class="n">3</b>            .apply { serverNames = listOf(SNIHostName(host)) }
+<b class="n"></b>    }
+<b class="n"></b>    socket.connect(InetSocketAddress(host, port), PROBE_TIMEOUT_MS)
+<b class="n">4</b>    socket.soTimeout = PROBE_TIMEOUT_MS
+<b class="n"></b>    socket.startHandshake()
+<b class="n"></b>    CertificateInfo.of(socket.session.peerCertificates.first() as X509Certificate)
+<b class="n"></b>}</pre>
+<ol>
+  <li>Java's <code>URI</code> has no host for names with an underscore (<code>https://my_server</code>). The probe then fails and setup shows the plain TLS error instead of the dialog.</li>
+  <li><code>InspectOnly</code> accepts anything, but this socket is closed right after the handshake and carries no token.</li>
+  <li>SNI: a reverse proxy with several sites needs the name to pick the right certificate. IPs are not allowed there.</li>
+  <li>10 s to connect and 10 s per read.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">On the phone the approved certificate applies to <b>API calls only</b>. Recipe photos are loaded by Coil with its own default OkHttp client, which knows nothing of the pin, so on a self-signed server they stay placeholders. The watch is not affected: its images go through the phone's API client. See <a href="../work/known-issues.html#pinned-images">known issues</a>.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/setup.html">Setup &amp; session</a> · <a href="../core/api-client.html">API client</a> · <a href="../glossary.html#tofu">TOFU</a> · <a href="../glossary.html#pin-mismatch">Pin mismatch</a></p>
+</main>
+</body>
+</html>

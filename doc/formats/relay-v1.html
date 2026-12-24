@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay messages v1 · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Formats · Relay messages v1</div>
+<h1>Relay messages v1</h1>
+<p class="tldr">The two messages between watch and phone, byte by byte.</p>
+
+<h2 id="where">Where it is used</h2>
+<ul>
+  <li>Sent with <code>MessageClient.sendRequest</code> on path <code>/mealie/relay/v1</code>, to a phone that declares <code>mealie_relay_v1</code>.</li>
+  <li>Encoded and decoded by <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="object RelayProtocol">RelayProtocol</a>. Background: <a href="../core/relay.html">Relay engine &amp; protocol</a>.</li>
+</ul>
+
+<h2 id="request">Request</h2>
+<p>UTF-8 JSON, 43 bytes in this example:</p>
+<pre><code>{&quot;method&quot;:&quot;GET&quot;,&quot;path&quot;:&quot;/api/recipes/soup&quot;}</code></pre>
+<table>
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td><code>method</code></td><td>Always <code>GET</code>. The phone refuses anything else.</td></tr>
+  <tr><td><code>path</code></td><td>Path and query, starting with <code>/api/</code>. No host, no headers, no token.</td></tr>
+</table>
+<p>Unknown fields are ignored, so fields can be added without a new version.</p>
+
+<h2 id="response">Response</h2>
+<p>Binary, big-endian, at most 90 KB (92 160 bytes) in total.</p>
+<table class="bytes">
+  <tr><th>Offset</th><th>Size</th><th>Type</th><th>Meaning</th></tr>
+  <tr><td>0</td><td>1</td><td>byte</td><td>Version: <code>1</code>. Any other value is read as <code>VERSION_MISMATCH</code> and the rest is ignored.</td></tr>
+  <tr><td>1</td><td>4</td><td>int</td><td>HTTP status from Mealie, or <code>0</code> for a relay error.</td></tr>
+  <tr><td>5</td><td>1</td><td>signed byte</td><td><code>-1</code>, or the position of the error in <a href="../formats/relay-v1.html#errors">RelayError</a>.</td></tr>
+  <tr><td>6</td><td>2 + n</td><td>UTF</td><td>Detail of the error, up to 500 characters. Empty = none.</td></tr>
+  <tr><td>8 + n</td><td>2 + m</td><td>UTF</td><td>Content type. Empty = none.</td></tr>
+  <tr><td>10 + n + m</td><td>1</td><td>boolean</td><td><code>1</code> if the body is gzip-compressed.</td></tr>
+  <tr><td>11 + n + m</td><td>rest</td><td>bytes</td><td>The body, up to the end of the message.</td></tr>
+</table>
+<p><i>UTF</i> is Java's <code>writeUTF</code>: a 2-byte length, then the text in modified UTF-8.</p>
+
+<h2 id="example">Worked example: a JSON answer</h2>
+<p>Produced by the real <code>encodeResponse</code> for status 200, <code>application/json</code>, body <code>{&quot;name&quot;:&quot;Soup&quot;}</code>. 62 bytes:</p>
+<pre><code>01 00 00 00 c8 ff 00 00 00 10 61 70 70 6c 69 63
+61 74 69 6f 6e 2f 6a 73 6f 6e 01 1f 8b 08 00 00
+00 00 00 00 ff ab 56 ca 4b cc 4d 55 b2 52 0a ce
+2f 2d 50 aa 05 00 fd 05 5b 38 0f 00 00 00</code></pre>
+<table class="bytes">
+  <tr><th>Offset</th><th>Bytes</th><th>Meaning</th></tr>
+  <tr><td>0</td><td><code>01</code></td><td>Version 1</td></tr>
+  <tr><td>1</td><td><code>00 00 00 c8</code></td><td>Status 200</td></tr>
+  <tr><td>5</td><td><code>ff</code></td><td>−1: no error</td></tr>
+  <tr><td>6</td><td><code>00 00</code></td><td>No detail</td></tr>
+  <tr><td>8</td><td><code>00 10</code></td><td>Content type is 16 bytes long</td></tr>
+  <tr><td>10</td><td><code>61 70 … 6f 6e</code></td><td><code>application/json</code></td></tr>
+  <tr><td>26</td><td><code>01</code></td><td>Body is compressed</td></tr>
+  <tr><td>27</td><td><code>1f 8b 08 … </code></td><td>The gzip stream. It starts with gzip's own signature <code>1f 8b</code>.</td></tr>
+  <tr><td>58</td><td><code>0f 00 00 00</code></td><td>End of the gzip stream: 15 bytes when unpacked</td></tr>
+</table>
+<p>For so small a body gzip costs more than it saves. Real answers shrink a lot: the test with 200 recipes requires less than a third.</p>
+
+<h2 id="more">Two more, complete</h2>
+<pre><code>01 00 00 00 c8 ff 00 00 00 0a 69 6d 61 67 65 2f 77 65 62 70 00 52 49 46 46
+   status 200     no detail  &quot;image/webp&quot;                  │  body, as it is
+                                                           └ 00: not compressed
+
+01 00 00 00 00 02 00 00 00 00 00
+   status 0     │  no detail, no content type, not compressed, no body
+                └ 02: NOT_SIGNED_IN</code></pre>
+
+<h2 id="errors">Errors</h2>
+<p><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="enum class RelayError">RelayError</a>, sent as its position:</p>
+<table>
+  <tr><th>Byte</th><th>Error</th><th>Set by</th><th>Meaning</th></tr>
+  <tr><td>0</td><td><code>NO_PHONE</code></td><td>watch</td><td>No phone connected, or a Data Layer error</td></tr>
+  <tr><td>1</td><td><code>PHONE_APP_MISSING</code></td><td>watch</td><td>A phone is there, the app is not</td></tr>
+  <tr><td>2</td><td><code>NOT_SIGNED_IN</code></td><td>phone</td><td>No server configured, or its token cannot be read</td></tr>
+  <tr><td>3</td><td><code>LOCAL_NETWORK_PERMISSION</code></td><td>phone</td><td>Android 17+: permission missing</td></tr>
+  <tr><td>4</td><td><code>SERVER_UNREACHABLE</code></td><td>phone</td><td>No answer from Mealie within 15 s</td></tr>
+  <tr><td>5</td><td><code>NOT_ALLOWED</code></td><td>both</td><td>Not a GET, or not under <code>/api/</code></td></tr>
+  <tr><td>6</td><td><code>TOO_LARGE</code></td><td>phone</td><td>The answer does not fit in a message</td></tr>
+  <tr><td>7</td><td><code>TIMEOUT</code></td><td>watch</td><td>The phone did not answer within 20 s</td></tr>
+  <tr><td>8</td><td><code>VERSION_MISMATCH</code></td><td>watch</td><td>The answer's first byte is not 1</td></tr>
+  <tr><td>9</td><td><code>UNKNOWN</code></td><td>phone</td><td>The request could not be read</td></tr>
+  <tr><td>10</td><td><code>CERTIFICATE_CHANGED</code></td><td>phone</td><td>Not the certificate the user approved</td></tr>
+</table>
+<div class="gotcha">New errors go at the end. A watch that does not know a position reads it as "no error" with status 0, and shows "Mealie returned an error".</div>
+
+<h2 id="changing">Changing the format</h2>
+<table>
+  <tr><th>Change</th><th>What to do</th></tr>
+  <tr><td>New request field with a default</td><td>Nothing: old phones ignore it.</td></tr>
+  <tr><td>New error</td><td>Append it to the enum. Map it in <a href="../watch/meal-plan.html#messages">watchMessage</a>.</td></tr>
+  <tr><td>Anything in the response layout</td><td>New version byte, new path <code>/mealie/relay/v2</code>, new capability in both <code>wear.xml</code> files and the constants.</td></tr>
+</table>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/relay.html">Relay engine &amp; protocol</a> · <a href="../phone/relay-service.html">Relay service</a> · <a href="../watch/app.html">PhoneRelay</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe list · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Recipe list</div>
+<h1>Recipe list</h1>
+<p class="tldr">All recipes with search, five sort orders and endless scrolling, plus import and create.</p>
+<p class="files">RecipeListViewModel.kt · 209 · RecipeListScreen.kt · 424</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Loads 30 recipes at a time, and the next page as soon as one of the last five rows is on screen.</li>
+  <li>Searches on the server, 300 ms after the last key.</li>
+  <li>Starts from the top for a new search or order, but keeps its place when you return from a recipe.</li>
+  <li>Imports a recipe from a link, or creates an empty one and opens its editor.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="data class RecipeListState(">RecipeListState</a></td><td>Query, order, recipes, flags, open dialog, the recipe to open.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private fun load(">load</a></td><td>Every load: first page, search, order, next page.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun loadMore()">loadMore</a></td><td>Next page, unless something is loading or there is none.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun import()">import</a></td><td>Sends the address to Mealie, then opens the recipe.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun create()">create</a></td><td>Creates by name, then opens the editor.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun isWebAddress(">isWebAddress</a></td><td>Cheap check before importing.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeListScreen(">RecipeListScreen</a></td><td>Wires state, snackbar and dialogs.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeListContent(">RecipeListContent</a></td><td>The stateless screen.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeCard(">RecipeCard</a></td><td>One recipe: photo, name, time, rating.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun ImportDialog(">ImportDialog</a></td><td>Also <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun CreateDialog(">CreateDialog</a>.</td></tr>
+</table>
+
+<h2 id="sort">Sort orders</h2>
+<table>
+  <tr><th><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="enum class RecipeSort(">RecipeSort</a></th><th>Mealie's <code>orderBy</code></th><th>Direction</th></tr>
+  <tr><td><code>NAME</code> (default)</td><td><code>name</code></td><td>A → Z</td></tr>
+  <tr><td><code>NEWEST</code></td><td><code>createdAt</code></td><td>newest first</td></tr>
+  <tr><td><code>UPDATED</code></td><td><code>updatedAt</code></td><td>newest first</td></tr>
+  <tr><td><code>RATING</code></td><td><code>rating</code></td><td>best first</td></tr>
+  <tr><td><code>LAST_MADE</code></td><td><code>lastMade</code></td><td>latest first</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>GET api/recipes?page=2&amp;perPage=30&amp;orderBy=rating&amp;orderDirection=desc&amp;search=pasta</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Import errors <span class="lvl">depth 2</span></summary><div class="body">
+<p>Mealie answers 400 when it finds no recipe on the page. Any 4xx except 401 and 403 becomes "Mealie could not read a recipe from this page", with Mealie's detail. The dialog stays open with the address still in it, and cannot be closed while the import runs.</p>
+</div></details>
+<details><summary>Walkthrough: load() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private fun load(reset: Boolean, debounce: Boolean = false) {
+<b class="n">1</b>    if (reset) loadJob?.cancel()
+<b class="n"></b>    val s = _state.value
+<b class="n"></b>    // … set loading or loadingMore
+<b class="n"></b>    loadJob = viewModelScope.launch {
+<b class="n"></b>        try {
+<b class="n">2</b>            if (debounce) delay(300)
+<b class="n"></b>            val next = if (reset) 1 else page + 1
+<b class="n"></b>            val result = client.recipes.list(page = next, /* … */)
+<b class="n">3</b>            page = next
+<b class="n"></b>            _state.update {
+<b class="n"></b>                it.copy(
+<b class="n"></b>                    recipes = if (reset) result.items
+<b class="n"></b>                        else (it.recipes + result.items)
+<b class="n">4</b>                            .distinctBy { r -&gt; r.id },
+<b class="n"></b>                    hasMore = result.hasNext,
+<b class="n">5</b>                    shownFor = &quot;${s.sort.name}/${s.query.trim()}&quot;,
+<b class="n"></b>                    loading = false,
+<b class="n"></b>                    loadingMore = false,
+<b class="n"></b>                )
+<b class="n"></b>            }
+<b class="n"></b>        } catch (e: CancellationException) {
+<b class="n"></b>            throw e
+<b class="n"></b>        } catch (e: Exception) { /* … */ }
+<b class="n">6</b>        // Not in a finally
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>A new search replaces the running one.</li>
+  <li>Cancelled by the next key press, so only a pause sends a request.</li>
+  <li>Only after success: a failed page is asked again.</li>
+  <li>A recipe added on the server meanwhile shifts the pages, and the same one can come twice. Duplicate keys would crash the list.</li>
+  <li>What the shown recipes answer to. The screen compares it to decide when to scroll up.</li>
+  <li>A load cancelled by a newer one must not clear the newer one's flags.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: scroll position <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n">1</b>var topShownFor by rememberSaveable { mutableStateOf(state.shownFor) }
+<b class="n"></b>LaunchedEffect(state.shownFor) {
+<b class="n">2</b>    if (topShownFor != state.shownFor) {
+<b class="n"></b>        topShownFor = state.shownFor
+<b class="n">3</b>        listState.requestScrollToItem(0)
+<b class="n"></b>    }
+<b class="n"></b>}
+<b class="n"></b>LaunchedEffect(nearEnd, state.recipes.size) {
+<b class="n">4</b>    if (nearEnd) onLoadMore()
+<b class="n"></b>}</pre>
+<ol>
+  <li><code>rememberSaveable</code> survives going to a recipe and back.</li>
+  <li>Only when the results belong to another search or order. Coming back changes nothing.</li>
+  <li>Otherwise the list would follow the recipe it was showing, wherever it is now.</li>
+  <li>Keyed on the size too: if a page does not fill the screen, the next is asked at once.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">If loading the next page fails, nothing asks again by itself. The user must scroll away from the end and back, or pull to refresh.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/recipe-detail.html">Recipe detail</a> · <a href="../phone/recipe-editor.html">Recipe editor</a> · <a href="../core/api-areas.html#recipes">Recipe endpoints</a> · <a href="../glossary.html#debounce">Debounce</a></p>
+</main>
+</body>
+</html>

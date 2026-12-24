@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe display helpers · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: logic &amp; drawing · Recipe display helpers</div>
+<h1>Recipe display helpers</h1>
+<p class="tldr">How a recipe's numbers, sections and times become text, the same on phone and watch.</p>
+<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt · 151 lines</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Groups ingredients and steps into <a href="../glossary.html#section">sections</a>, with step numbers that keep counting across them.</li>
+  <li>Writes an ingredient as text, scaled if asked.</li>
+  <li>Formats quantities with kitchen fractions (<code>1½</code>) and reads them back as typed.</li>
+  <li>Formats times, and picks between Mealie's new and old time fields.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="fun ingredientSections(">ingredientSections</a></td><td>Ingredients grouped by section title.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="fun stepSections(">stepSections</a></td><td>Steps grouped, each with its number.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="fun RecipeIngredient.text(">RecipeIngredient.text</a></td><td>One ingredient as text, times <code>scale</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="fun formatQuantity(">formatQuantity</a></td><td><code>1.5</code> → <code>&quot;1½&quot;</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="fun parseQuantity(">parseQuantity</a></td><td><code>&quot;1 1/2&quot;</code> → <code>1.5</code>; <code>null</code> when it is not a number</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="fun formatDuration(">formatDuration</a></td><td><code>5400</code> → <code>&quot;1 h 30 min&quot;</code>, seconds rounded up to a minute</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="data class RecipeTimes(">RecipeTimes</a></td><td>Total, prep and cook time as text; null when unknown</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="fun Recipe.times()">Recipe.times</a></td><td>Seconds if present, else the old text</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeView.kt" data-sym="fun Recipe.baseServings()">baseServings</a></td><td>Servings, else yield quantity, else 0 ("unknown")</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<p>Output of the real functions:</p>
+<table>
+  <tr><th>Input</th><th><code>formatQuantity</code></th><th></th><th>Typed</th><th><code>parseQuantity</code></th></tr>
+  <tr><td><code>0.33</code></td><td><code>⅓</code></td><td></td><td><code>1 1/2</code></td><td><code>1.5</code></td></tr>
+  <tr><td><code>2.5</code></td><td><code>2½</code></td><td></td><td><code>1,5</code></td><td><code>1.5</code></td></tr>
+  <tr><td><code>0.125</code></td><td><code>0.12</code></td><td></td><td><code>2¼</code></td><td><code>2.25</code></td></tr>
+  <tr><td><code>9.99</code></td><td><code>10</code></td><td></td><td><code>1/0</code></td><td><code>null</code></td></tr>
+  <tr><td><code>53.33</code></td><td><code>53</code></td><td></td><td><code>-1</code></td><td><code>-1.0</code></td></tr>
+</table>
+
+<h2 id="how">How it works</h2>
+<details id="times"><summary>Times <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>seconds &gt; 0</code> wins; otherwise the old free text; otherwise null. The text is shown as written, never re-parsed for display.</p>
+</div></details>
+<details><summary>Scaling a recipe <span class="lvl">depth 2</span></summary><div class="body">
+<ul>
+  <li>At scale 1, Mealie's own <code>display</code> text is used. It knows the household's plural and abbreviation rules best.</li>
+  <li>Scaled, the text is rebuilt from quantity, unit, food and note, with plural names above 1.</li>
+  <li>An ingredient without a quantity ("salt to taste") cannot be scaled and stays as it is.</li>
+</ul>
+</div></details>
+<details><summary>Walkthrough: formatQuantity <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun formatQuantity(value: Double): String {
+<b class="n">1</b>    if (value &gt;= 10) return round(value).toLong().toString()
+<b class="n"></b>    val whole = floor(value)
+<b class="n"></b>    val fraction = value - whole
+<b class="n">2</b>    if (fraction &lt; 0.02) return whole.toLong().toString()
+<b class="n"></b>    if (fraction &gt; 0.98) return (whole + 1).toLong().toString()
+<b class="n">3</b>    FRACTIONS.firstOrNull { abs(it.first - fraction) &lt; 0.02 }
+<b class="n"></b>        ?.let { (_, symbol) -&gt;
+<b class="n"></b>            return if (whole &gt; 0) &quot;${whole.toLong()}$symbol&quot; else symbol
+<b class="n"></b>        }
+<b class="n">4</b>    val rounded = round(value * 100) / 100
+<b class="n"></b>    return rounded.toString().trimEnd(&#x27;0&#x27;).trimEnd(&#x27;.&#x27;)
+<b class="n"></b>}</pre>
+<ol>
+  <li>53.33 g is 53 g: big amounts need no fractions. Halves round to the even number, so 10.5 gives <code>10</code> and 11.5 gives <code>12</code>.</li>
+  <li>Hides floating-point noise such as 2.999.</li>
+  <li>¼ ⅓ ½ ⅔ ¾, each with a tolerance of 0.02.</li>
+  <li>Anything else: at most two decimals, always with a point.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: sections() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>items.forEach { item -&gt;
+<b class="n"></b>    val itemTitle = title(item)?.takeIf { it.isNotBlank() }
+<b class="n"></b>    if (itemTitle != null
+<b class="n">1</b>        &amp;&amp; (current.isNotEmpty() || currentTitle != null)) {
+<b class="n"></b>        result += make(currentTitle, current)
+<b class="n"></b>        current = mutableListOf()
+<b class="n"></b>    }
+<b class="n">2</b>    if (itemTitle != null) currentTitle = itemTitle
+<b class="n">3</b>    current += item
+<b class="n"></b>}
+<b class="n"></b>if (current.isNotEmpty() || currentTitle != null)
+<b class="n"></b>    result += make(currentTitle, current)</pre>
+<ol>
+  <li>A title closes the section before it, unless nothing came before.</li>
+  <li>Items before the first title belong to a section without one (<code>title = null</code>).</li>
+  <li>The titled item is the first of its own section.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">Quantities under 0.02 show as <code>0</code>: a recipe with 0.01 kg of saffron, once scaled, reads "0 kg". At scale 1 Mealie's own text hides the problem.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/recipe-detail.html">Recipe detail</a> · <a href="../watch/recipe.html">Watch recipe pages</a> · <a href="../core/recipe-draft.html">Recipe draft</a> · <a href="../glossary.html#scale">Scale</a></p>
+</main>
+</body>
+</html>

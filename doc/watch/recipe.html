@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe pages · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Watch app · Recipe pages</div>
+<h1>Recipe pages</h1>
+<p class="tldr">A recipe as pages you swipe through while cooking: ingredients, one page per step, done.</p>
+<p class="files">RecipeViewModel.kt · 145 · RecipeScreen.kt · 463 · WatchMarkdown.kt · 74</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Shows ingredients first, then each step on its own page, then "All done!".</li>
+  <li>Swiping forward marks the page you leave as done. Swiping back undoes it.</li>
+  <li>Under every step, the ingredients wait one level down (<a href="../watch/gestures.html#two-level">TwoLevelPage</a>).</li>
+  <li>Follows the phone: a step ticked there moves the watch to the first open step.</li>
+  <li>Shows images in steps only if the user turned them on, and only Mealie's own.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="data class WatchRecipeState(">WatchRecipeState</a></td><td>Recipe, progress, the page to show, and a request counter.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun refresh()">refresh</a></td><td>Loads the recipe and starts following the phone.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun onPageShown(">onPageShown</a></td><td>The pager came to rest: was it the user, or us?</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="internal fun applyRemote(">applyRemote</a></td><td>Takes over newer progress from the phone.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun restart()">restart</a></td><td>Clears every tick, back to the ingredients.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun markdownImageUrl(">markdownImageUrl</a></td><td>Address of a step image, or null if it is not Mealie's.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeScreen.kt" data-sym="fun RecipeContent(">RecipeContent</a></td><td>The stateless screen.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeScreen.kt" data-sym="private fun RecipePages(">RecipePages</a></td><td>The pager and its pages.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeScreen.kt" data-sym="private fun StepPage(">StepPage</a></td><td>One step, with the ingredients below.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/WatchMarkdown.kt" data-sym="fun watchMarkdownStyle(">watchMarkdownStyle</a></td><td>Links not clickable, tables as cards.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/WatchMarkdown.kt" data-sym="val LocalStepImageUrl">LocalStepImageUrl</a></td><td>Null as a whole when step images are off.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/WatchMarkdown.kt" data-sym="fun isShown(">isShown</a></td><td>Hides image blocks that will not load.</td></tr>
+</table>
+
+<h2 id="pages">Pages</h2>
+<table>
+  <tr><th>Page</th><th>Content</th><th>Leaving it forward sets</th></tr>
+  <tr><td>0</td><td>Name, photo, times, ingredients, notes</td><td><code>ingredientsDone</code></td></tr>
+  <tr><td>1 … n</td><td>Step n</td><td>step n−1 in <code>doneSteps</code></td></tr>
+  <tr><td>n + 1</td><td>All done, "Start again"</td><td>nothing: it is the last</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>// 3 steps. On the phone, the user ticks the first one.
+viewModel.applyRemote(progress.copy(doneSteps = setOf(0), updatedAt = now))
+viewModel.state.value.page          // 2: the pager slides to the second step</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Keeping the pager smooth <span class="lvl">depth 2</span></summary><div class="body">
+<ul>
+  <li>Pages receive only the ticks, not the whole state: changing page changes the state too, and must not redraw every list.</li>
+  <li>Step sections and ingredient texts are worked out once per recipe (<code>remember(recipe)</code>).</li>
+  <li>Each Markdown block is a list item of its own, so an image loads only when it comes on screen.</li>
+  <li>The ingredients under a step are built only after the page has settled.</li>
+</ul>
+</div></details>
+<details><summary>Walkthrough: onPageShown <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun onPageShown(page: Int) {
+<b class="n"></b>    if (page == shownPage) return
+<b class="n"></b>    val from = shownPage
+<b class="n"></b>    shownPage = page
+<b class="n">1</b>    if (page == requestedPage) {
+<b class="n"></b>        requestedPage = null
+<b class="n"></b>        return
+<b class="n"></b>    }
+<b class="n">2</b>    requestedPage = null
+<b class="n">3</b>    changeProgress { CookingPages.moved(it, from, page) }
+<b class="n"></b>}</pre>
+<ol>
+  <li>We moved the pager ourselves, following the phone. That is not a swipe, and must not mark anything.</li>
+  <li>The user went elsewhere before the animation ended: the request is void.</li>
+  <li>Marks every page left behind, or unmarks every page gone back over, then publishes.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: applyRemote <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>internal fun applyRemote(remote: CookingProgress) {
+<b class="n"></b>    val local = _state.value.progress ?: return
+<b class="n"></b>    if (remote.fingerprint != local.fingerprint
+<b class="n">1</b>        || remote.updatedAt &lt;= local.updatedAt) return
+<b class="n"></b>    val before = CookingPages.pageOf(local, stepCount)
+<b class="n"></b>    val after = CookingPages.pageOf(remote, stepCount)
+<b class="n"></b>    _state.update { it.copy(progress = remote) }
+<b class="n">2</b>    if (after != before
+<b class="n">3</b>        || (local.updatedAt == 0L &amp;&amp; after != shownPage))
+<b class="n"></b>        showPage(after)
+<b class="n"></b>}</pre>
+<ol>
+  <li>Another version of the recipe, or not newer.</li>
+  <li>Ticking an ingredient on the phone must not turn the page on the wrist.</li>
+  <li>Just opened (<code>updatedAt</code> 0): go where the saved progress says.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha"><code>pageRequest</code> grows with every request. The page number alone would not do: being asked for the same page twice in a row would change nothing in the state, and the pager would not move.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../watch/gestures.html">Gestures</a> · <a href="../core/cooking.html">Cooking progress</a> · <a href="../algorithms/cooking-sync.html">Cooking together</a> · <a href="../core/markdown.html">Markdown</a></p>
+</main>
+</body>
+</html>

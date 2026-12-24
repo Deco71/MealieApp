@@ -1,0 +1,36 @@
+{
+  "sources": [
+    "shared/src/main/java/**/*.kt",
+    "mobile/src/main/java/**/*.kt",
+    "wear/src/main/java/**/*.kt",
+    "*/src/main/AndroidManifest.xml",
+    "*/src/main/res/xml/*.xml",
+    "*/src/main/res/values/wear.xml",
+    "*/src/test/java/**/*.kt",
+    "tools/*.py",
+    "*.gradle.kts",
+    "*/build.gradle.kts",
+    "*/*.pro",
+    "gradle/libs.versions.toml"
+  ],
+  "mentions": [
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt", "pattern": "suspend (?:inline )?fun (?:<[^>]+> )?(\\w+)", "page": "core/api-client.html", "what": "client call" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt", "pattern": "suspend fun (\\w+)", "page": "core/api-client.html", "what": "API method" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieApiException.kt", "pattern": "class (\\w+)", "page": "core/api-client.html", "what": "exception" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt", "pattern": "    suspend fun (\\w+)", "page": "core/api-areas.html", "what": "API method" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt", "pattern": "    suspend fun (\\w+)", "page": "core/api-areas.html", "what": "API method" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt", "pattern": "    suspend fun (\\w+)", "page": "core/api-areas.html", "what": "API method" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt", "pattern": "    suspend fun (\\w+)", "page": "core/api-areas.html", "what": "API method" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt", "pattern": "class (\\w+)", "page": "core/models.html", "what": "model" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/model/MealPlan.kt", "pattern": "class (\\w+)", "page": "core/models.html", "what": "model" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt", "pattern": "class (\\w+)", "page": "core/models.html", "what": "model" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/model/ShoppingList.kt", "pattern": "class (\\w+)", "page": "core/models.html", "what": "model" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt", "pattern": "(?m)^    ([A-Z_]{4,}),$", "page": "formats/relay-v1.html", "what": "relay error" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt", "pattern": "    data (?:class|object) (\\w+)", "page": "core/markdown.html", "what": "Markdown node" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt", "pattern": "const val (\\w+)", "page": "formats/data-layer.html", "what": "cooking constant" },
+    { "file": "mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt", "pattern": "@Serializable data (?:object|class) (\\w+)", "page": "phone/app.html", "what": "route" },
+    { "file": "mobile/src/main/java/com/decoapps/mealieapp/mobile/data/SessionStore.kt", "pattern": "stringPreferencesKey\\(\"(\\w+)\"\\)", "page": "formats/data-layer.html", "what": "stored key" },
+    { "file": "mobile/src/main/java/com/decoapps/mealieapp/mobile/data/SettingsStore.kt", "pattern": "PreferencesKey\\(\"(\\w+)\"\\)", "page": "formats/data-layer.html", "what": "stored key" },
+    { "file": "mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt", "pattern": "    ([A-Z_]+)\\(\"\\w+\", (?:true|false)\\)", "page": "phone/recipe-list.html", "what": "sort order" }
+  ]
+}

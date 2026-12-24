@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Working on MealieApp · Tests</div>
+<h1>Tests</h1>
+<p class="tldr">Everything runs on the JVM, screens and gestures included. No device or emulator needed.</p>
+
+<h2 id="run">Run them</h2>
+<pre><code>./gradlew testDebugUnitTest                                   # all
+./gradlew :shared:testDebugUnitTest --tests &#x27;*RelayTest&#x27;      # one class
+./gradlew :wear:testDebugUnitTest -Proborazzi.record          # with screenshots</code></pre>
+<p>Screenshots go to <code>mobile/build/outputs/roborazzi/</code> and <code>wear/build/outputs/roborazzi/</code>. Without the flag nothing is written, and no test compares pictures: they are for a person to look at.</p>
+
+<h2 id="shared">Shared: logic</h2>
+<table>
+  <tr><th>Test</th><th>Protects</th></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/api/MealieClientTest.kt" data-sym="class MealieClientTest">MealieClientTest</a></td><td>Paths, parameters, token, error details, snake_case paging, unknown fields kept</td></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUseTest.kt" data-sym="class TrustOnFirstUseTest">TrustOnFirstUseTest</a></td><td>TOFU, against a real local HTTPS server with a self-signed certificate</td></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/relay/RelayTest.kt" data-sym="class RelayTest">RelayTest</a></td><td>The whole relay without the Data Layer: watch client → bytes → phone client → mock Mealie, and back</td></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/recipe/RecipeTest.kt" data-sym="class RecipeTest">RecipeTest</a></td><td>Draft round trip, sections, times, quantities</td></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/recipe/CookingTest.kt" data-sym="class CookingTest">CookingTest</a></td><td>Pages and progress, fingerprint</td></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/markdown/MarkdownTest.kt" data-sym="class MarkdownTest">MarkdownTest</a></td><td>Every block and inline type, Mealie's image addresses</td></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/plan/PlanLayoutTest.kt" data-sym="class PlanLayoutTest">PlanLayoutTest</a></td><td>Grouping, order, moving, servings</td></tr>
+</table>
+
+<h2 id="phone">Phone</h2>
+<table>
+  <tr><th>Test</th><th>Protects</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/RecipePagingTest.kt" data-sym="class RecipePagingTest">RecipePagingTest</a></td><td>Each page is loaded once; a new search starts at the top; coming back keeps the place</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/EntryEditorKeyboardTest.kt" data-sym="class EntryEditorKeyboardTest">EntryEditorKeyboardTest</a></td><td>Search field and results stay visible above the keyboard</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/ShoppingListPickerTest.kt" data-sym="class ShoppingListPickerTest">ShoppingListPickerTest</a></td><td>The last of many lists can be reached</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/relay/ImageShrinkerTest.kt" data-sym="class ImageShrinkerTest">ImageShrinkerTest</a></td><td>A large noisy photo fits in one relay answer</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/ScreenshotTest.kt" data-sym="class ScreenshotTest">ScreenshotTest</a></td><td>Planner, setup and certificate dialog draw without failing</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/RecipeScreenshotTest.kt" data-sym="class RecipeScreenshotTest">RecipeScreenshotTest</a></td><td>Recipe list, detail, editor, tables, settings draw without failing</td></tr>
+</table>
+
+<h2 id="watch">Watch</h2>
+<table>
+  <tr><th>Test</th><th>Protects</th></tr>
+  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/RecipeSwipeBackTest.kt" data-sym="class RecipeSwipeBackTest">RecipeSwipeBackTest</a></td><td>What is and is not a swipe back</td></tr>
+  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/RecipeSwipeBackNavigationTest.kt" data-sym="class RecipeSwipeBackNavigationTest">RecipeSwipeBackNavigationTest</a></td><td>64 different swipes through the <b>real window</b>, on Wear OS 5.1 and 6</td></tr>
+  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/IngredientDrawerTest.kt" data-sym="class IngredientDrawerTest">IngredientDrawerTest</a></td><td>Pushing opens the ingredients, reading does not; finger and crown</td></tr>
+  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/TwoLevelPagePerformanceTest.kt" data-sym="class TwoLevelPagePerformanceTest">TwoLevelPagePerformanceTest</a></td><td>A push does not recompose the page on every frame</td></tr>
+  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/mealplan/WatchPlanTest.kt" data-sym="class WatchPlanTest">WatchPlanTest</a></td><td>Which days are shown</td></tr>
+  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/WatchScreenshotTest.kt" data-sym="class WatchScreenshotTest">WatchScreenshotTest</a></td><td>Every watch screen draws, on large and small round screens</td></tr>
+</table>
+
+<h2 id="gaps">What is not covered</h2>
+<ul>
+  <li><code>WatchRelayService</code> itself: its filter, permission check and size limit. <code>RelayTest</code> imitates it.</li>
+  <li><code>DataLayerCookingSync</code>, <code>DataLayerWatchSettings</code>, <code>PhoneRelay</code> and <code>WatchLauncher</code>: they need Google Play Services.</li>
+  <li>The view models of setup, planner, recipe detail and editor, and of the watch.</li>
+  <li><code>SessionStore</code> and <code>TokenCipher</code>: they need the Android Keystore.</li>
+</ul>
+
+<h2 id="how">How it works</h2>
+<details><summary>Three ways to fake the server <span class="lvl">depth 2</span></summary><div class="body">
+<table>
+  <tr><th>Tool</th><th>When</th></tr>
+  <tr><td>Ktor <code>MockEngine</code></td><td>API calls: fast, and the request can be inspected</td></tr>
+  <tr><td>OkHttp <code>MockWebServer</code></td><td>TLS, where a real handshake is needed</td></tr>
+  <tr><td><code>FakeImageLoaderEngine</code> (Coil)</td><td>Screenshots: every photo is a plain orange picture</td></tr>
+</table>
+</div></details>
+<details><summary>Walkthrough: a mock that answers like Mealie <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>private val server = MockEngine { request -&gt;
+<b class="n"></b>    val page = request.url.parameters[&quot;page&quot;]!!.toInt()
+<b class="n"></b>    val perPage = request.url.parameters[&quot;perPage&quot;]!!.toInt()
+<b class="n">1</b>    asked += page
+<b class="n"></b>    // … items for this page
+<b class="n"></b>    respond(
+<b class="n"></b>        &quot;&quot;&quot;{&quot;page&quot;:$page,&quot;per_page&quot;:$perPage,&quot;total&quot;:$TOTAL,
+<b class="n">2</b>            &quot;total_pages&quot;:$pages,&quot;items&quot;:[$items], …}&quot;&quot;&quot;,
+<b class="n"></b>        headers = headersOf(HttpHeaders.ContentType, &quot;application/json&quot;),
+<b class="n"></b>    )
+<b class="n"></b>}</pre>
+<ol>
+  <li>The test then checks that pages 1, 2 and 3 were asked, once each.</li>
+  <li>Mealie's real names. Earlier tests used the app's own wrong ones (<code>totalPages</code>), so they passed while the list stopped at 30 recipes.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: a swipe through the window <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>val watch = object : ExternalResource() {
+<b class="n"></b>    override fun before() {
+<b class="n"></b>        shadowOf(/* package manager */)
+<b class="n">1</b>            .setSystemFeature(PackageManager.FEATURE_WATCH, true)
+<b class="n"></b>    }
+<b class="n"></b>}
+<b class="n"></b>
+<b class="n"></b>fun send(action: Int, at: Offset, after: Long) = compose.runOnUiThread {
+<b class="n"></b>    val event = MotionEvent.obtain(downAt, downAt + after, action, at.x, at.y, 0)
+<b class="n">2</b>    window.dispatchTouchEvent(event)
+<b class="n"></b>    event.recycle()
+<b class="n"></b>}</pre>
+<ol>
+  <li>Before the activity is created: only then does the window treat swipes as a watch does.</li>
+  <li>Not <code>performTouchInput</code>, which goes straight to Compose and misses what the window does.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">A text field inside a dialog never becomes idle under Robolectric, so the import dialog has no screenshot.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../work/build.html">Build &amp; dependencies</a> · <a href="../watch/gestures.html">Gestures</a> · <a href="../glossary.html#robolectric">Robolectric</a> · <a href="../glossary.html#roborazzi">Roborazzi</a></p>
+</main>
+</body>
+</html>

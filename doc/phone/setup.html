@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup &amp; session · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Setup &amp; session</div>
+<h1>Setup &amp; session</h1>
+<p class="tldr">Connecting to a server, with the two security questions, and keeping the token encrypted.</p>
+<p class="files">SessionStore.kt · 56 · TokenCipher.kt · 52 · SetupViewModel.kt · 102 · SetupScreen.kt · 161 · CertificateDialog.kt · 90</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Asks for the server address and an API token. Never a password.</li>
+  <li>Warns before using plain <code>http://</code>.</li>
+  <li>Offers to trust a certificate Android does not trust, showing its fingerprint (<a href="../core/tls.html">TOFU</a>).</li>
+  <li>On Android 17+, asks for the local network permission before the first connection.</li>
+  <li>Checks the server version and the token, then saves the session. Saving is what opens the app.</li>
+  <li>Encrypts the token with a key that never leaves the Android Keystore.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupViewModel.kt" data-sym="data class SetupState(">SetupState</a></td><td>Fields, <code>connecting</code>, the two pending questions, the error.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupViewModel.kt" data-sym="fun connect()">connect</a></td><td>The whole flow. Called again after each question.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupViewModel.kt" data-sym="fun acceptInsecure()">acceptInsecure</a></td><td>"Connect anyway" for <code>http://</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupViewModel.kt" data-sym="fun trustCertificate()">trustCertificate</a></td><td>"Trust this certificate".</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupScreen.kt" data-sym="fun SetupScreen(">SetupScreen</a></td><td>Permission request and dialogs.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupScreen.kt" data-sym="fun SetupContent(">SetupContent</a></td><td>The form, stateless.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/CertificateDialog.kt" data-sym="fun CertificateDialog(">CertificateDialog</a></td><td>Subject, issuer, validity, fingerprint in four lines.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/SessionStore.kt" data-sym="data class Session(">Session</a></td><td><code>serverUrl</code>, <code>token</code>, <code>certificateSha256</code> or null.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/SessionStore.kt" data-sym="class SessionStore(">SessionStore</a></td><td><code>session</code> as a flow; <code>save</code>, <code>clear</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/TokenCipher.kt" data-sym="object TokenCipher">TokenCipher</a></td><td>AES-256-GCM with a Keystore key.</td></tr>
+</table>
+
+<h2 id="flow">Flow</h2>
+<div class="mapwrap"><svg class="map" viewBox="0 0 900 190" role="img" aria-label="Setup flow: http warning, permission, checkServer, users self, save session; certificate dialog on TLS failure">
+  <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5b6676"/></marker></defs>
+  <g fill="#fff" stroke="#c9d1dc">
+    <rect x="10" y="30" width="140" height="48" rx="8"/><rect x="190" y="30" width="150" height="48" rx="8"/><rect x="380" y="30" width="150" height="48" rx="8"/><rect x="570" y="30" width="140" height="48" rx="8"/><rect x="750" y="30" width="140" height="48" rx="8" fill="#e8efff"/>
+    <rect x="380" y="130" width="150" height="48" rx="8" fill="#fff7ed"/>
+  </g>
+  <g text-anchor="middle"><text x="80" y="51">Local network</text><text x="80" y="68" class="small">permission, Android 17+</text><text x="265" y="51">http:// ?</text><text x="265" y="68" class="small">warn, then go on</text><text x="455" y="51">checkServer()</text><text x="455" y="68" class="small">v3 or later, no token sent</text><text x="640" y="51">users.self()</text><text x="640" y="68" class="small">is the token valid?</text><text x="820" y="51">save session</text><text x="820" y="68" class="small">MealieRoot opens the app</text><text x="455" y="151">Certificate dialog</text><text x="455" y="168" class="small">trust → connect() again</text></g>
+  <g stroke="#5b6676" fill="none" marker-end="url(#ar)"><path d="M150 54H188"/><path d="M340 54H378"/><path d="M530 54H568"/><path d="M710 54H748"/><path d="M440 78V128"/><path d="M475 130V80"/></g>
+  <text x="432" y="108" class="small" text-anchor="end">not trusted</text>
+</svg></div>
+
+<h2 id="example">Example: what is on disk</h2>
+<p>DataStore <code>session</code> (illustrative values):</p>
+<pre><code>server_url         = https://192.168.1.20
+token_iv           = 4mC0…            (Base64, 12 random bytes)
+token_data         = pQ7x…            (Base64, encrypted token + 16-byte tag)
+certificate_sha256 = 3F:A2:…          (only for an approved certificate; not a secret)</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>When a stored token cannot be read <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>SessionStore.session</code> emits null if any piece is missing <b>or decryption fails</b>, for example because the Keystore key is gone. The app then simply shows setup again.</p>
+</div></details>
+<details><summary>The secure text field <span class="lvl">depth 2</span></summary><div class="body">
+<p>The token field is an <code>OutlinedSecureTextField</code>: hidden text, no copy, no keyboard learning. That component keeps its own text state, so the screen forwards every change to the view model with a <code>snapshotFlow</code>.</p>
+</div></details>
+<details><summary>Walkthrough: connect() <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun connect() {
+<b class="n"></b>    val url = MealieClient.normalizeBaseUrl(_state.value.url)
+<b class="n"></b>    if (url.startsWith(&quot;http://&quot;, ignoreCase = true) &amp;&amp; !insecureAccepted) {
+<b class="n">1</b>        _state.update { it.copy(confirmInsecure = true) }
+<b class="n"></b>        return
+<b class="n"></b>    }
+<b class="n"></b>    val token = _state.value.token.trim()
+<b class="n"></b>    // …
+<b class="n">2</b>    val certificate = trustedCertificate
+<b class="n"></b>    viewModelScope.launch {
+<b class="n"></b>        val client = MealieClient(url, { token }, mealieEngine(certificate))
+<b class="n"></b>        try {
+<b class="n">3</b>            client.app.checkServer()
+<b class="n"></b>            client.users.self()
+<b class="n"></b>            container.sessionStore.save(Session(url, token, certificate))
+<b class="n"></b>        } catch (e: CancellationException) {
+<b class="n"></b>            throw e
+<b class="n"></b>        } catch (e: Exception) {
+<b class="n"></b>            val untrusted = if (certificate == null
+<b class="n"></b>                &amp;&amp; e.isUntrustedCertificate()) {
+<b class="n">4</b>                runCatching { fetchServerCertificate(url) }.getOrNull()
+<b class="n"></b>            } else null
+<b class="n"></b>            // … show the certificate dialog, or the error
+<b class="n"></b>        } finally {
+<b class="n">5</b>            client.close()
+<b class="n"></b>            // … connecting = false
+<b class="n"></b>        }
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>Nothing is sent yet. "Connect anyway" sets <code>insecureAccepted</code> and calls <code>connect()</code> again.</li>
+  <li>Null the first time; the approved fingerprint after "Trust". Editing the address clears both answers.</li>
+  <li>The version check carries no token, so a certificate problem shows before the token travels.</li>
+  <li>Only on the first attempt. If the certificate cannot be read, the original error is shown.</li>
+  <li>A temporary client. The app's own is created by the container after the session is saved.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: TokenCipher <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>fun encrypt(plain: String): Sealed {
+<b class="n"></b>    val cipher = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;)
+<b class="n"></b>        .apply { init(Cipher.ENCRYPT_MODE, key()) }
+<b class="n">1</b>    return Sealed(cipher.iv, cipher.doFinal(plain.encodeToByteArray()))
+<b class="n"></b>}
+<b class="n"></b>
+<b class="n"></b>private fun key(): SecretKey {
+<b class="n"></b>    val keyStore = KeyStore.getInstance(&quot;AndroidKeyStore&quot;).apply { load(null) }
+<b class="n"></b>    (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)
+<b class="n">2</b>        ?.let { return it.secretKey }
+<b class="n">3</b>    // … generate a 256-bit AES key, GCM only
+<b class="n"></b>}</pre>
+<ol>
+  <li>The Keystore picks a new random IV each time. It is stored next to the data and is not secret.</li>
+  <li><code>secretKey</code> is a handle: the key material stays in the Keystore.</li>
+  <li>No user authentication is required, so the relay service can decrypt while the phone is locked.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">The local network permission is requested <b>only here</b>. If it is missing later (revoked, or the phone was updated to Android 17 after setup) the app shows timeouts and never asks again. The relay reports the reason to the watch; the phone's own screens do not. See <a href="../work/known-issues.html#local-network">known issues</a>.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/tls.html">Certificates</a> · <a href="../phone/app.html">App shell</a> · <a href="../formats/data-layer.html#storage">What is stored where</a> · <a href="../glossary.html#api-token">API token</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common UI &amp; errors · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Common UI &amp; errors</div>
+<h1>Common UI &amp; errors</h1>
+<p class="tldr">Pieces every phone screen uses: error messages, recipe photos and Markdown with the app's style.</p>
+<p class="files">Components.kt · 85 · Errors.kt · 30 · Markdown.kt · 95</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Turns any exception into a text the user can act on.</li>
+  <li>Shows a recipe photo, with a placeholder while loading, on failure and when there is none.</li>
+  <li>Gives the shared <a href="../core/markdown.html">Markdown renderer</a> the phone's fonts, colours and image loading.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Errors.kt" data-sym="data class UiMessage(">UiMessage</a></td><td>A string resource and an optional detail, such as Mealie's own text.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Errors.kt" data-sym="fun Throwable.toUiMessage()">toUiMessage</a></td><td>Exception → <code>UiMessage</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Components.kt" data-sym="fun ErrorMessage(">ErrorMessage</a></td><td>Red box with message and detail.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Components.kt" data-sym="fun RecipeImage(">RecipeImage</a></td><td>Photo or placeholder.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Markdown.kt" data-sym="fun MarkdownText(">MarkdownText</a></td><td>Markdown in the phone's style.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Markdown.kt" data-sym="fun markdownStyle(">markdownStyle</a></td><td>Builds the <code>MarkdownStyle</code> from the theme.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/common/Markdown.kt" data-sym="val LocalServerUrl">LocalServerUrl</a></td><td>The server address, for images in text. Set in <code>MainNavigation</code>.</td></tr>
+</table>
+
+<h2 id="errors">Errors</h2>
+<p>Checked in this order:</p>
+<table>
+  <tr><th>Exception</th><th>Message</th></tr>
+  <tr><td>A <a href="../glossary.html#pin-mismatch">pin mismatch</a> anywhere in the causes</td><td>The server's certificate has changed… (detail: the new fingerprint)</td></tr>
+  <tr><td><code>UnsupportedServerException</code></td><td>v3 or later is required (detail: the version found)</td></tr>
+  <tr><td><code>MealieUnauthorizedException</code></td><td>The API token is not valid or has expired</td></tr>
+  <tr><td><code>MealieNotFoundException</code></td><td>Not found, with Mealie's detail</td></tr>
+  <tr><td><code>MealieApiException</code></td><td>The server returned an error, with Mealie's detail</td></tr>
+  <tr><td><code>UnknownHostException</code></td><td>Server not found: check the address, and the VPN</td></tr>
+  <tr><td><code>SSLException</code></td><td>Secure connection failed</td></tr>
+  <tr><td><code>HttpRequestTimeoutException</code></td><td>The server does not answer</td></tr>
+  <tr><td><code>IOException</code> whose message contains "timeout"</td><td>The server does not answer</td></tr>
+  <tr><td>other <code>IOException</code></td><td>Network error</td></tr>
+  <tr><td>anything else</td><td>Unexpected error</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>try { client.recipes.get(&quot;missing&quot;) }
+catch (e: Exception) { ErrorMessage(e.toUiMessage()) }
+// UiMessage(R.string.error_not_found, detail = &quot;Recipe not found&quot;)</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Photo addresses carry a version <span class="lvl">depth 2</span></summary><div class="body">
+<p>View models build photo addresses as <code>…/min-original.webp?v={image}</code>, where <code>image</code> is a value from the recipe that changes with the photo. Coil caches by address, so a new photo is fetched and an old one is not asked twice. A recipe without <code>image</code> gets no address at all.</p>
+</div></details>
+<details><summary>Walkthrough: images in recipe text <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>val server = LocalServerUrl.current
+<b class="n"></b>val url = mealieImagePath(image.url, server)
+<b class="n">1</b>        ?.let { path -&gt; server?.trimEnd(&#x27;/&#x27;)?.plus(path) }
+<b class="n"></b>    ?: image.url.takeIf {
+<b class="n">2</b>        it.startsWith(&quot;https://&quot;) || it.startsWith(&quot;http://&quot;)
+<b class="n"></b>    }
+<b class="n"></b>SubcomposeAsyncImage(
+<b class="n">3</b>    model = url,
+<b class="n"></b>    contentDescription = image.alt.ifBlank { null },
+<b class="n"></b>    error = { /* broken-image icon and the alt text, or the file name */ },
+<b class="n"></b>    // …
+<b class="n"></b>)</pre>
+<ol>
+  <li>One of Mealie's images: loaded from the address the app uses, whatever address the text has.</li>
+  <li>Another site: loaded as it is.</li>
+  <li>Null for anything else, such as a relative path that is not the server's. Coil then shows the error content.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: RecipeImage <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n">1</b>val placeholder = @Composable { /* cutlery icon on a tinted box */ }
+<b class="n"></b>Box(modifier) {
+<b class="n"></b>    if (url == null) {
+<b class="n">2</b>        placeholder()
+<b class="n"></b>    } else {
+<b class="n"></b>        SubcomposeAsyncImage(
+<b class="n"></b>            model = url,
+<b class="n">3</b>            contentDescription = null,
+<b class="n"></b>            contentScale = ContentScale.Crop,
+<b class="n"></b>            loading = { placeholder() },
+<b class="n"></b>            error = { placeholder() },
+<b class="n"></b>            modifier = Modifier.fillMaxSize(),
+<b class="n"></b>        )
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>One drawing for three cases.</li>
+  <li>No photo: no request.</li>
+  <li>Decorative: the recipe's name is always next to it.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">Both image functions use Coil's default network client. It does not know the certificate the user approved, so with a self-signed server photos never load on the phone, and the placeholder hides the reason. See <a href="../work/known-issues.html#pinned-images">known issues</a>.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/api-client.html">API client</a> · <a href="../core/markdown.html">Markdown</a> · <a href="../core/tls.html">Certificates</a></p>
+</main>
+</body>
+</html>

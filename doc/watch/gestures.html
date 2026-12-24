@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestures · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Watch app · Gestures</div>
+<h1>Gestures</h1>
+<p class="tldr">Two custom gestures the libraries do not offer: swipe back from anywhere, and push down for the ingredients.</p>
+<p class="files">SwipeBackBox.kt · 107 · TwoLevelPage.kt · 221</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li><code>SwipeBackBox</code>: on a recipe's first page, a swipe right from <b>anywhere</b> returns to the plan.</li>
+  <li><code>TwoLevelPage</code>: pushing past the end of a step opens a second level under it; pushing past its top goes back.</li>
+  <li>Both are careful about what does <i>not</i> count: scrolling, slow small drags, and a fling that happens to reach the end.</li>
+  <li>Both have tests that send real touch and crown events.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/SwipeBackBox.kt" data-sym="fun SwipeBackBox(">SwipeBackBox</a></td><td>Wraps the pager. Active while <code>enabled()</code> is true.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/TwoLevelPage.kt" data-sym="fun TwoLevelPage(">TwoLevelPage</a></td><td><code>main</code> on top, <code>below</code> one screen down.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/TwoLevelPage.kt" data-sym="class EdgePull(">EdgePull</a></td><td>Detects a push past one edge, by finger or crown.</td></tr>
+</table>
+
+<h2 id="thresholds">Thresholds</h2>
+<table>
+  <tr><th>Gesture</th><th>Needs</th><th>Constant</th></tr>
+  <tr><td>Swipe back, slow</td><td>25% of the screen</td><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/SwipeBackBox.kt" data-sym="private const val BACK_FRACTION">BACK_FRACTION</a></td></tr>
+  <tr><td>Swipe back, flick</td><td>faster than 300 dp/s and 10% of the screen</td><td><code>FLING</code>, <code>MIN_FLING_FRACTION</code></td></tr>
+  <tr><td>Swipe back, slant</td><td>up to about 55° from horizontal</td><td><code>MIN_SLOPE</code> = 0.7</td></tr>
+  <tr><td>Push with a finger</td><td>56 dp, starting <b>at</b> the edge</td><td><code>threshold</code></td></tr>
+  <tr><td>Push with the crown</td><td>84 dp, after a 300 ms pause at the edge</td><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/TwoLevelPage.kt" data-sym="const val ROTARY_FACTOR">ROTARY_FACTOR</a>, <a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/TwoLevelPage.kt" data-sym="const val ROTARY_PAUSE_MS">ROTARY_PAUSE_MS</a></td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>SwipeBackBox(enabled = { pagerState.currentPage == 0 }, onBack = onBack) {
+    HorizontalPager(pagerState) { page -&gt; /* … */ }
+}</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Why SwipeBackBox exists <span class="lvl">depth 2</span></summary><div class="body">
+<ul>
+  <li>Wear's pager leaves only the left 15% of the first page to "swipe to go back", and takes every other swipe, even one to the right, where it has no page.</li>
+  <li>Up to Wear OS 5.1, a slow swipe from the edge must cross half the screen.</li>
+  <li>On Wear OS 6 the <b>window</b> also looks for swipes to the right, and takes the gesture from the app halfway. It leaves alone whatever says it can scroll that way, so the box declares a scroll position with "something to the left".</li>
+</ul>
+<p>Because the window takes part, a test must send its swipes through the window, not only to Compose. <code>RecipeSwipeBackNavigationTest</code> does.</p>
+</div></details>
+<details id="two-level"><summary>TwoLevelPage: reading is not pushing <span class="lvl">depth 2</span></summary><div class="body">
+<p>A drag that scrolls a long step to its end keeps going for a moment. If that opened the ingredients, they would jump up at everyone who reads to the end. So a push counts only if it <b>starts</b> at the edge:</p>
+<ul>
+  <li>Finger: the list was already at its end when the finger came down.</li>
+  <li>Crown: it has no "down", so a 300 ms pause at the edge marks a new turn.</li>
+</ul>
+<p>The hint at the end of a step brightens with the push, so the gesture can be discovered.</p>
+</div></details>
+<details><summary>Walkthrough: SwipeBackBox <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>awaitEachGesture {
+<b class="n"></b>    val down = awaitFirstDown(requireUnconsumed = false,
+<b class="n">1</b>        pass = PointerEventPass.Initial)
+<b class="n"></b>    if (!isEnabled()) return@awaitEachGesture
+<b class="n"></b>    // …
+<b class="n"></b>    while (true) {
+<b class="n"></b>        val change = awaitPointerEvent(PointerEventPass.Initial)
+<b class="n"></b>            .changes.firstOrNull { it.id == down.id } ?: break
+<b class="n"></b>        val drag = change.position - down.position
+<b class="n"></b>        velocity.addPointerInputChange(change)
+<b class="n"></b>        if (!claimed &amp;&amp; drag.getDistance() &gt;= viewConfiguration.touchSlop) {
+<b class="n"></b>            if (drag.x &lt;= abs(drag.y) * MIN_SLOPE)
+<b class="n">2</b>                return@awaitEachGesture
+<b class="n"></b>            claimed = true
+<b class="n"></b>        }
+<b class="n"></b>        if (!change.pressed) {
+<b class="n"></b>            val seconds = /* … */
+<b class="n"></b>            val speed = maxOf(velocity.calculateVelocity().x,
+<b class="n">3</b>                drag.x / seconds)
+<b class="n"></b>            val fast = speed &gt; FLING.toPx()
+<b class="n"></b>                &amp;&amp; drag.x &gt; size.width * MIN_FLING_FRACTION
+<b class="n">4</b>            goesBack = claimed &amp;&amp; !change.isConsumed
+<b class="n"></b>                &amp;&amp; (fast || drag.x &gt; size.width * BACK_FRACTION)
+<b class="n"></b>            if (claimed) change.consume()
+<b class="n"></b>            break
+<b class="n"></b>        }
+<b class="n"></b>        if (!claimed) continue
+<b class="n">5</b>        change.consume()
+<b class="n"></b>        scope.launch { offset.snapTo(drag.x.coerceAtLeast(0f)) }
+<b class="n"></b>    }
+<b class="n"></b>    // … slide out and call onBack, or spring back
+<b class="n"></b>}</pre>
+<ol>
+  <li>The <i>Initial</i> pass runs from the outside in: this box sees every event before the pager does.</li>
+  <li>Left, or too steep: hands off, and the pager or the list gets it.</li>
+  <li>When frames are dropped, a flick may arrive with almost no moves, too few to measure its speed. Its average speed is always known.</li>
+  <li>A gesture taken by the system ends as an "up" that is already consumed.</li>
+  <li>From here on the pager sees nothing of this drag.</li>
+</ol>
+</div>
+</div></details>
+<details><summary>Walkthrough: EdgePull with the crown <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>.onPreRotaryScrollEvent { event -&gt;
+<b class="n"></b>    val now = event.uptimeMillis
+<b class="n"></b>    val gap = now - lastRotary
+<b class="n"></b>    lastRotary = now
+<b class="n"></b>    val d = if (forward) event.verticalScrollPixels
+<b class="n"></b>        else -event.verticalScrollPixels
+<b class="n">1</b>    if (!atEdge()) {
+<b class="n"></b>        armed = false; rotaryPulled = 0f; update(0f)
+<b class="n"></b>        return@onPreRotaryScrollEvent false
+<b class="n"></b>    }
+<b class="n">2</b>    if (gap &gt;= ROTARY_PAUSE_MS) {
+<b class="n"></b>        armed = true; rotaryPulled = 0f
+<b class="n"></b>    }
+<b class="n">3</b>    if (!armed) return@onPreRotaryScrollEvent false
+<b class="n"></b>    rotaryPulled = max(0f, rotaryPulled + d)
+<b class="n">4</b>    update(rotaryPulled / ROTARY_FACTOR)
+<b class="n"></b>    if (rotaryPulled &gt;= threshold * ROTARY_FACTOR) {
+<b class="n"></b>        reset(); armed = false
+<b class="n"></b>        onPulled()
+<b class="n"></b>    }
+<b class="n">5</b>    d &gt; 0 || rotaryPulled &gt; 0
+<b class="n"></b>}</pre>
+<ol>
+  <li>Still reading: the list gets the event.</li>
+  <li>A new turn, after a pause. On a short step already at its end, the first turn counts.</li>
+  <li>The turn that scrolled here is still going on.</li>
+  <li>The crown needs 1.5 times the finger's distance.</li>
+  <li>Consumed while pushing. Turning back gives the push back first.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha"><code>pull</code> is a function, not a number: read it while <b>drawing</b> (inside <code>graphicsLayer</code>). Reading it while composing recomposes the page on every frame, and <code>TwoLevelPagePerformanceTest</code> fails.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../watch/recipe.html">Recipe pages</a> · <a href="../work/tests.html">Tests</a> · <a href="../glossary.html#edgepull">EdgePull</a> · <a href="../glossary.html#crown">Crown</a></p>
+</main>
+</body>
+</html>

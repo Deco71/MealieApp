@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data items, links &amp; storage · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Formats · Data items, links &amp; storage</div>
+<h1>Data items, links &amp; storage</h1>
+<p class="tldr">Every name phone and watch must agree on, and everything the apps keep on disk.</p>
+
+<h2 id="names">Names shared by phone and watch</h2>
+<table>
+  <tr><th>Name</th><th>Value</th><th>Defined in</th><th>Declared again in</th></tr>
+  <tr><td>Relay path</td><td><code>/mealie/relay/v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val PATH">RelayProtocol.PATH</a></td><td>phone manifest, as the prefix <code>/mealie/relay/</code></td></tr>
+  <tr><td>Phone capability</td><td><code>mealie_relay_v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val PHONE_CAPABILITY">PHONE_CAPABILITY</a></td><td><a class="src" data-src="mobile/src/main/res/values/wear.xml" data-sym="mealie_relay_v1">phone wear.xml</a></td></tr>
+  <tr><td>Watch capability</td><td><code>mealie_watch_v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val WATCH_CAPABILITY">WATCH_CAPABILITY</a></td><td><a class="src" data-src="wear/src/main/res/values/wear.xml" data-sym="mealie_watch_v1">watch wear.xml</a></td></tr>
+  <tr><td>Progress path</td><td><code>/mealie/cooking/{recipe id}</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val PATH_PREFIX">PATH_PREFIX</a></td><td></td></tr>
+  <tr><td>Settings path</td><td><code>/mealie/settings/watch</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/settings/WatchSettings.kt" data-sym="const val PATH">DataLayerWatchSettings</a></td><td></td></tr>
+  <tr><td>Deep link</td><td><code>mealieapp://recipe/{slug}</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val SCHEME">SCHEME</a>, <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val HOST_RECIPE">HOST_RECIPE</a></td><td><a class="src" data-src="wear/src/main/AndroidManifest.xml" data-sym="android:scheme=&quot;mealieapp&quot;">watch manifest</a></td></tr>
+  <tr><td>Application id</td><td><code>com.decoapps.mealieapp</code></td><td>both <code>build.gradle.kts</code></td><td>must be equal, or the Data Layer connects nothing</td></tr>
+</table>
+<div class="gotcha">XML cannot read Kotlin constants, so these names exist twice. Change both places together.</div>
+
+<h2 id="cooking">Data item: cooking progress</h2>
+<p>One item <b>per device</b> and recipe. In a <code>DataMap</code>, under the key <code>progress</code>, as JSON:</p>
+<pre><code>{&quot;recipeId&quot;:&quot;r1&quot;,&quot;fingerprint&quot;:&quot;9f3c&quot;,&quot;checkedIngredients&quot;:[0,2],&quot;doneSteps&quot;:[0],&quot;updatedAt&quot;:1798106400000}</code></pre>
+<table>
+  <tr><th>Field</th><th>Type</th><th>Default</th><th>Meaning</th></tr>
+  <tr><td><code>recipeId</code></td><td>string</td><td></td><td>Mealie's id, not the slug: renaming keeps the progress</td></tr>
+  <tr><td><code>fingerprint</code></td><td>hex string</td><td></td><td>Version of ingredients and steps the numbers refer to</td></tr>
+  <tr><td><code>checkedIngredients</code></td><td>numbers</td><td><code>[]</code></td><td>Positions, counted across sections, from 0</td></tr>
+  <tr><td><code>doneSteps</code></td><td>numbers</td><td><code>[]</code></td><td>Positions, counted across sections, from 0</td></tr>
+  <tr><td><code>ingredientsDone</code></td><td>boolean</td><td><code>false</code></td><td>The watch moved past the ingredients page</td></tr>
+  <tr><td><code>updatedAt</code></td><td>milliseconds</td><td><code>0</code></td><td>When it changed; the newest copy wins</td></tr>
+</table>
+<p>Fields that have their default value are left out, as <code>ingredientsDone</code> is above. Unknown fields are ignored. An item older than 12 hours (<code>STALE_AFTER_MS</code>) is not restored, but nothing deletes it.</p>
+
+<h2 id="settings">Data item: watch settings</h2>
+<p>One item, written by the phone. In a <code>DataMap</code>, under the key <code>settings</code>:</p>
+<pre><code>{&quot;stepImages&quot;:true}</code></pre>
+<p>With every setting at its default the text is just <code>{}</code>.</p>
+
+<h2 id="storage">What is stored where</h2>
+<table>
+  <tr><th>Device</th><th>Store</th><th>Key</th><th>Content</th></tr>
+  <tr><td>Phone</td><td>DataStore <code>session</code></td><td><code>server_url</code></td><td>Address, as cleaned by <code>normalizeBaseUrl</code></td></tr>
+  <tr><td>Phone</td><td>DataStore <code>session</code></td><td><code>token_iv</code></td><td>Base64 of the AES-GCM IV</td></tr>
+  <tr><td>Phone</td><td>DataStore <code>session</code></td><td><code>token_data</code></td><td>Base64 of the encrypted API token</td></tr>
+  <tr><td>Phone</td><td>DataStore <code>session</code></td><td><code>certificate_sha256</code></td><td>Approved fingerprint; absent if none</td></tr>
+  <tr><td>Phone</td><td>DataStore <code>settings</code></td><td><code>watch_step_images</code></td><td>Boolean</td></tr>
+  <tr><td>Phone</td><td>Android Keystore</td><td><code>mealie_api_token</code></td><td>The AES key. Never leaves the Keystore</td></tr>
+  <tr><td>Both</td><td>Coil's caches</td><td>image address</td><td>Photos</td></tr>
+  <tr><td>Both</td><td>Data Layer</td><td>paths above</td><td>Progress and settings</td></tr>
+</table>
+<ul>
+  <li>"Disconnect" clears the <code>session</code> store. Settings, Keystore key, images and data items stay.</li>
+  <li>The watch keeps no session, no token and no recipes of its own.</li>
+</ul>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/cooking.html">Cooking progress</a> · <a href="../phone/settings.html">Settings</a> · <a href="../phone/setup.html">Setup &amp; session</a> · <a href="../formats/relay-v1.html">Relay messages v1</a></p>
+</main>
+</body>
+</html>
