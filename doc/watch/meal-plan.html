@@ -14,7 +14,7 @@
 <div class="crumbs">Watch app · Meal plan</div>
 <h1>Meal plan</h1>
 <p class="tldr">Today and the next six days, read-only, kept on screen while it refreshes.</p>
-<p class="files">MealPlanViewModel.kt · 102 · MealPlanScreen.kt · 247 · WatchPlan.kt · 30 · DateText.kt · 18</p>
+<p class="files">MealPlanViewModel.kt · 107 · MealPlanScreen.kt · 248 · WatchPlan.kt · 30 · DateText.kt · 18</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -101,7 +101,7 @@ plan.hasMeals               // true</code></pre>
 </ol>
 </div>
 </div></details>
-<div class="gotcha">The card asks for a photo whenever the entry has a recipe, without checking that the recipe has one. A recipe without a photo costs a relay request that ends in 404 each time its card is loaded. The address also has no <code>?v=</code>, so a changed photo can stay old in Coil's cache. See <a href="../work/known-issues.html#watch-photos">known issues</a>.</div>
+<p>The card asks for a photo only when the recipe has one, and the address carries <code>?v={image}</code>, so a changed photo is fetched again.</p>
 <div class="gotcha">A refresh that replaces a running one loses its <code>loading</code> flag: the cancelled load ends later, because its work is on another thread, and its <code>finally</code> clears the flag of the new one. The effect is small: the refresh button lights up again too early. The recipe page has the same code. See <a href="../work/known-issues.html#watch-loading">known issues</a>.</div>
 
 <h2 id="related">Related</h2>

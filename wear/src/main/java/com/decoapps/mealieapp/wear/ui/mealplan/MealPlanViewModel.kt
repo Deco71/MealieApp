@@ -23,6 +23,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.decoapps.mealieapp.shared.api.RecipesApi
+import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 
 /**
  * Read-only meal plan for the watch. [plan] stays on screen while a refresh runs
@@ -46,8 +47,12 @@ class MealPlanViewModel(
     private var loadJob: Job? = null
     private var loadedAt: TimeMark? = null
 
-    /** The small size: the card shows it 40 dp wide, and every byte comes over Bluetooth. */
-    fun imageUrl(recipeId: String): String = client.recipes.imageUrl(recipeId, RecipesApi.ImageSize.SMALL)
+    /**
+     * The small size: the card shows it 40 dp wide, and every byte comes over Bluetooth.
+     * Null without a photo; "v" changes with the photo, so a new one is not hidden by the cache.
+     */
+    fun imageUrl(recipe: RecipeSummary): String? =
+        recipe.image?.let { client.recipes.imageUrl(recipe.id, RecipesApi.ImageSize.SMALL) + "?v=$it" }
 
     fun refresh() {
         loadJob?.cancel()

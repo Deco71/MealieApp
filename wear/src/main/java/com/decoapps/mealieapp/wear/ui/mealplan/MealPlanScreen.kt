@@ -49,6 +49,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import coil3.compose.AsyncImage
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
+import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import com.decoapps.mealieapp.shared.plan.MealSection
 import com.decoapps.mealieapp.wear.R
 import kotlinx.datetime.DatePeriod
@@ -74,7 +75,7 @@ fun MealPlanScreen(viewModel: MealPlanViewModel, onOpenRecipe: (slug: String) ->
 @Composable
 fun MealPlanContent(
     state: MealPlanState,
-    imageUrl: (recipeId: String) -> String?,
+    imageUrl: (RecipeSummary) -> String?,
     onRefresh: () -> Unit,
     onOpenEntry: (MealPlanEntry) -> Unit,
 ) {
@@ -153,7 +154,7 @@ private fun TransformingLazyColumnScope.subHeader(
 private fun TransformingLazyColumnScope.meals(
     sections: List<MealSection>,
     spec: TransformationSpec,
-    imageUrl: (String) -> String?,
+    imageUrl: (RecipeSummary) -> String?,
     onOpenEntry: (MealPlanEntry) -> Unit,
 ) {
     sections.forEach { section ->
@@ -161,7 +162,7 @@ private fun TransformingLazyColumnScope.meals(
             item(key = entry.id, contentType = "meal") {
                 MealCard(
                     entry = entry,
-                    imageUrl = entry.recipeId?.let(imageUrl),
+                    imageUrl = entry.recipe?.let(imageUrl),
                     onClick = { onOpenEntry(entry) },
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     transformation = SurfaceTransformation(spec),

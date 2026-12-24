@@ -20,8 +20,6 @@
 <p>Nothing left from the first review.</p>
 
 <h2 id="minor">Minor</h2>
-<h3 id="watch-photos">The watch asks for photos that do not exist</h3>
-<p><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanScreen.kt" data-sym="entry.recipeId?.let(imageUrl)">MealPlanScreen</a> does not check <code>recipe.image</code>. Each recipe without a photo costs a relay round trip. The address has no version either, so a replaced photo can stay old. <i>Read.</i></p>
 <h3 id="watch-loading">The watch's loading flag clears too early</h3>
 <p>When a refresh replaces a running one, <code>loading</code> turns false while the new one still runs. <i>Run:</i> false in 121 of 127 samples. Only the refresh button is affected. The cause is a <code>finally</code> that runs late, because the load works on <code>Dispatchers.Default</code>. The same pattern in the phone's planner was checked too and is not affected.</p>
 <h3 id="encoded-dots">Encoded dots pass the relay filter</h3>
