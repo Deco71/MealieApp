@@ -20,8 +20,6 @@
 <p>Nothing left from the first review.</p>
 
 <h2 id="minor">Minor</h2>
-<h3 id="encoded-dots">Encoded dots pass the relay filter</h3>
-<p><code>/api/%2e%2e/x</code> is accepted by <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private fun isAllowed(">isAllowed</a> and reaches <code>/x</code> on the configured server. <i>Run</i>, through <code>getRaw</code>. Only an app with the same id and signature can send it, and it stays a GET to the same host.</p>
 <h3 id="entities">Extreme numeric entities crash the Markdown parser</h3>
 <p><code>&amp;#9999999;</code> throws <code>IllegalArgumentException</code> in <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/markdown/Markdown.kt" data-sym="fun decodeEntities(">decodeEntities</a>, while composing. <i>Run.</i> Needs a text nobody would write on purpose.</p>
 <h3 id="small">Small ones</h3>

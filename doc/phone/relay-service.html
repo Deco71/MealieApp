@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Relay service</div>
 <h1>Relay service</h1>
 <p class="tldr">Answers the watch's requests by calling Mealie with the phone's own address, token and network.</p>
-<p class="files">WatchRelayService.kt · 104 · ImageShrinker.kt · 56 · wear.xml · 7 <span class="tag hot">runs with the app closed</span></p>
+<p class="files">WatchRelayService.kt · 115 · ImageShrinker.kt · 56 · wear.xml · 7 <span class="tag hot">runs with the app closed</span></p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -31,7 +31,7 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="class WatchRelayService">WatchRelayService</a></td><td>A <code>WearableListenerService</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="override fun onRequest(">onRequest</a></td><td>Entry point; checks the path and the size of the answer.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun handle(">handle</a></td><td>Validation, session, permission, the call.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private fun isAllowed(">isAllowed</a></td><td>The filter that keeps this from being an open proxy.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="fun RelayRequest.isAllowed()">isAllowed</a></td><td>The filter that keeps this from being an open proxy.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private fun fitForWatch(">fitForWatch</a></td><td>Shrinks large images.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/ImageShrinker.kt" data-sym="fun shrink(">shrink</a></td><td>Any image → WebP under a size, or null.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/res/values/wear.xml" data-sym="mealie_relay_v1">wear.xml</a></td><td>Declares the capability the watch looks for.</td></tr>
@@ -120,7 +120,7 @@ phone answers    status 200, application/json, gzip body</code></pre>
 </ol>
 </div>
 </div></details>
-<div class="gotcha"><code>isAllowed</code> refuses <code>..</code> but not its encoded form. <code>/api/%2e%2e/x</code> passes the filter, and OkHttp resolves it to a path outside <code>/api/</code>. Only an app signed with the same key can send such a message, and only to the same server, so this is a gap in the second line of defence. See <a href="../work/known-issues.html#encoded-dots">known issues</a>.</div>
+<p><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="fun RelayRequest.isAllowed()">isAllowed</a> also refuses dots, slashes and backslashes in percent encoding, and control characters: OkHttp would resolve <code>/api/%2e%2e/x</code> to a path outside <code>/api/</code>.</p>
 <div class="gotcha">The filter also refuses a search containing <code>..</code> or <code>://</code>. The watch has no search today.</div>
 
 <h2 id="related">Related</h2>

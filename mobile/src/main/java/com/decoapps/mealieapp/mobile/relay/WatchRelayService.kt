@@ -50,7 +50,7 @@ class WatchRelayService : WearableListenerService() {
         } catch (e: Exception) {
             return RelayResponse.failure(RelayError.UNKNOWN, "Bad relay request")
         }
-        if (!isAllowed(request)) return RelayResponse.failure(RelayError.NOT_ALLOWED)
+        if (!request.isAllowed()) return RelayResponse.failure(RelayError.NOT_ALLOWED)
 
         val container = (application as MealieApplication).container
         val session = container.sessionStore.session.first()
@@ -87,13 +87,6 @@ class WatchRelayService : WearableListenerService() {
         return RelayResponse(response.status, ImageShrinker.CONTENT_TYPE, small)
     }
 
-    private fun isAllowed(request: RelayRequest) =
-        request.method == "GET" &&
-            request.path.startsWith("/api/") &&
-            ".." !in request.path &&
-            "://" !in request.path &&
-            '\\' !in request.path
-
     private companion object {
         const val TAG = "WatchRelay"
         const val SERVER_TIMEOUT_MS = 15_000L
@@ -102,3 +95,21 @@ class WatchRelayService : WearableListenerService() {
         const val SHRINK_ABOVE_BYTES = RelayProtocol.MAX_RESPONSE_BYTES - 2 * 1024
     }
 }
+
+/**
+ * Only reads, and only below /api/ on the user's server. The address is resolved
+ * later, by the network client, which also understands encoded dots and skips
+ * control characters: so dots, slashes and backslashes may not come encoded, and
+ * no control character may come at all.
+ */
+internal fun RelayRequest.isAllowed(): Boolean =
+    method == "GET" &&
+        path.startsWith("/api/") &&
+        ".." !in path &&
+        "://" !in path &&
+        '\\' !in path &&
+        path.none { it <= ' ' } &&
+        !ENCODED_PATH_SIGN.containsMatchIn(path.substringBefore('?'))
+
+/** "." "/" and "\\" in percent encoding. The watch never sends them so. */
+private val ENCODED_PATH_SIGN = Regex("%(2e|2f|5c)", RegexOption.IGNORE_CASE)
