@@ -1,4 +1,4 @@
-package com.decoapps.mealieapp.wear.ui.recipe
+package com.decoapps.mealieapp.wear.ui.common
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -82,7 +83,13 @@ fun SwipeBackBox(enabled: () -> Boolean, onBack: () -> Unit, content: @Composabl
                 if (claimed) {
                     scope.launch {
                         offset.animateTo(if (goesBack) size.width.toFloat() else 0f, tween(SETTLE_MS))
-                        if (goesBack) goBack()
+                        if (goesBack) {
+                            goBack()
+                            // When this stays (the app went to the background), it must be in place on return;
+                            // when it does not, this is cancelled with it.
+                            delay(RETURN_MS)
+                            offset.snapTo(0f)
+                        }
                     }
                 }
             }
@@ -105,3 +112,6 @@ private const val MIN_SLOPE = 0.7f
 private const val MIN_FLING_FRACTION = 0.1f
 private val FLING = 300.dp
 private const val SETTLE_MS = 150
+
+/** Longer than the animation that takes the screen away. */
+private const val RETURN_MS = 1000L

@@ -16,10 +16,15 @@ import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.decoapps.mealieapp.shared.cooking.CookingProtocol
 import com.decoapps.mealieapp.wear.theme.AppTheme
+import com.decoapps.mealieapp.wear.ui.home.HomePage
+import com.decoapps.mealieapp.wear.ui.home.HomePageStore
+import com.decoapps.mealieapp.wear.ui.home.HomeScreen
 import com.decoapps.mealieapp.wear.ui.mealplan.MealPlanScreen
 import com.decoapps.mealieapp.wear.ui.mealplan.MealPlanViewModel
 import com.decoapps.mealieapp.wear.ui.recipe.RecipeScreen
 import com.decoapps.mealieapp.wear.ui.recipe.RecipeViewModel
+import com.decoapps.mealieapp.wear.ui.shopping.ShoppingListPicker
+import com.decoapps.mealieapp.wear.ui.shopping.ShoppingScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
@@ -35,6 +40,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) sentRecipe.value = intent.recipeSlug()
         val app = application as WearApplication
         val client = app.client
+        val homePages = HomePageStore(this)
         setContent {
             AppTheme {
                 AppScaffold {
@@ -43,18 +49,34 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(sent) {
                         val slug = sent ?: return@LaunchedEffect
                         sentRecipe.value = null
-                        // The plan stays underneath, so swiping back returns to it.
-                        nav.navigate(recipeRoute(slug)) { popUpTo(PLAN) }
+                        // The home stays underneath, so swiping back returns to it.
+                        nav.navigate(recipeRoute(slug)) { popUpTo(HOME) }
                     }
-                    // Swipe right goes back from a recipe to the plan.
-                    SwipeDismissableNavHost(nav, startDestination = PLAN) {
-                        composable(PLAN) {
-                            MealPlanScreen(
-                                viewModel {
-                                    MealPlanViewModel(client) { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) }
-                                },
-                                onOpenRecipe = { slug -> nav.navigate(recipeRoute(slug)) },
-                            )
+                    // Swipe right goes back to the home, where the app starts.
+                    SwipeDismissableNavHost(nav, startDestination = HOME) {
+                        composable(HOME) {
+                            HomeScreen(
+                                startPage = remember { homePages.page },
+                                onPageShown = { homePages.page = it },
+                                onExit = { moveTaskToBack(true) },
+                            ) { page, isCurrent ->
+                                when (page) {
+                                    HomePage.MEAL_PLAN -> MealPlanScreen(
+                                        viewModel {
+                                            MealPlanViewModel(client) { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) }
+                                        },
+                                        onOpenRecipe = { slug -> nav.navigate(recipeRoute(slug)) },
+                                    )
+                                    HomePage.SHOPPING -> ShoppingScreen(app.shopping, isCurrent, onPickList = { nav.navigate(LISTS) })
+                                }
+                            }
+                        }
+                        composable(LISTS) {
+                            val shopping by app.shopping.state.collectAsStateWithLifecycle()
+                            ShoppingListPicker(shopping) { listId ->
+                                app.shopping.select(listId)
+                                nav.popBackStack(LISTS, inclusive = true)
+                            }
                         }
                         composable("$RECIPE/{$SLUG}") { entry ->
                             val slug = entry.arguments?.getString(SLUG).orEmpty()
@@ -83,7 +105,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val PLAN = "plan"
+        const val HOME = "home"
+        const val LISTS = "lists"
         const val RECIPE = "recipe"
         const val SLUG = "slug"
 

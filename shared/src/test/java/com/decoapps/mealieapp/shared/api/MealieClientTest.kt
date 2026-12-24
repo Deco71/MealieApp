@@ -2,6 +2,7 @@ package com.decoapps.mealieapp.shared.api
 
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntryCreate
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
+import com.decoapps.mealieapp.shared.api.model.ShoppingListItemCreate
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -166,6 +167,37 @@ class MealieClientTest {
         assertEquals("keep me", sent["futureField"]!!.jsonPrimitive.content)
         assertEquals("f1", sent["foodId"]!!.jsonPrimitive.content)
         assertTrue(items.single().checked)
+    }
+
+    @Test
+    fun `adding an item that is already on the list returns the merged one`() = runTest {
+        val item = client {
+            json("""{"createdItems":[],"updatedItems":[{"id":"i1","shoppingListId":"l1","note":"milk","display":"3 milk"}],"deletedItems":[]}""")
+        }.shoppingLists.addItem(ShoppingListItemCreate("l1", "milk"))
+        assertEquals("3 milk", item.text)
+    }
+
+    @Test
+    fun `editItem changes the label by id and keeps the food`() = runTest {
+        client { request ->
+            if (request.method == HttpMethod.Get) {
+                json("""{"id":"i1","shoppingListId":"l1","note":"","foodId":"f1","food":{"id":"f1","name":"milk"},"labelId":"old","label":{"id":"old","name":"Old"}}""")
+            } else {
+                json("""{"createdItems":[],"updatedItems":[],"deletedItems":[]}""")
+            }
+        }.shoppingLists.editItem("i1", "fresh", 2.0, null)
+        val sent = requests[1].jsonBody()
+        assertFalse("label" in sent)
+        assertEquals("fresh", sent["note"]!!.jsonPrimitive.content)
+        assertEquals("f1", sent["foodId"]!!.jsonPrimitive.content)
+        assertEquals(kotlinx.serialization.json.JsonNull, sent["labelId"])
+    }
+
+    @Test
+    fun `deleteItems sends every id`() = runTest {
+        client { json("{}") }.shoppingLists.deleteItems(listOf("i1", "i2"))
+        assertEquals(HttpMethod.Delete, requests.single().method)
+        assertEquals(listOf("i1", "i2"), requests.single().url.parameters.getAll("ids"))
     }
 
     @Test

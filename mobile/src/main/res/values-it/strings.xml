@@ -98,7 +98,7 @@
 
     <!-- Shopping list -->
     <string name="choose_shopping_list">Aggiungi alla lista della spesa</string>
-    <string name="no_shopping_lists">Non ci sono ancora liste della spesa. Creane una in Mealie.</string>
+    <string name="no_shopping_lists">Non ci sono ancora liste della spesa. Creane una nella scheda Spesa.</string>
     <string name="untitled_list">Lista senza nome</string>
     <string name="shopping_added">Ingredienti aggiunti</string>
     <string name="shopping_no_recipes">Non ci sono ricette da aggiungere</string>
@@ -190,4 +190,33 @@
     <string name="settings_watch">Orologio</string>
     <string name="settings_watch_step_images">Immagini nei passaggi</string>
     <string name="settings_watch_step_images_detail">Mostra sull\'orologio le immagini inserite nei passaggi delle ricette. Il telefono le rimpicciolisce una a una e vengono caricate solo quando il passaggio è sullo schermo.</string>
+    <string name="shopping_title">Spesa</string>
+    <string name="shopping_change_list">Cambia lista</string>
+    <string name="shopping_new_list">Nuova lista</string>
+    <string name="shopping_list_name">Nome della lista</string>
+    <string name="shopping_no_lists">Non ci sono ancora liste della spesa.</string>
+    <string name="shopping_add_item">Aggiungi una voce</string>
+    <string name="shopping_edit_item">Modifica voce</string>
+    <string name="shopping_item_text">Voce</string>
+    <string name="shopping_item_note">Nota</string>
+    <string name="shopping_item_quantity">Quantità</string>
+    <string name="shopping_item_label">Etichetta</string>
+    <string name="shopping_no_label">Senza etichetta</string>
+    <string name="shopping_empty">La lista è vuota.</string>
+    <string name="shopping_all_done">Preso tutto!</string>
+    <string name="shopping_checked">Nel carrello (%1$d)</string>
+    <string name="shopping_delete_checked">Elimina voci spuntate</string>
+    <string name="shopping_delete_list">Elimina lista</string>
+    <string name="shopping_delete_list_confirm">Eliminare «%1$s» e tutte le sue voci? Non si può annullare.</string>
+    <string name="shopping_offline">Nessuna connessione: questa è l\'ultima lista ricevuta.</string>
+    <plurals name="shopping_offline_pending">
+        <item quantity="one">Nessuna connessione: %1$d modifica sarà inviata più tardi.</item>
+        <item quantity="many">Nessuna connessione: %1$d modifiche saranno inviate più tardi.</item>
+        <item quantity="other">Nessuna connessione: %1$d modifiche saranno inviate più tardi.</item>
+    </plurals>
+    <plurals name="shopping_delete_checked_confirm">
+        <item quantity="one">Eliminare %1$d voce spuntata? Non si può annullare.</item>
+        <item quantity="many">Eliminare %1$d voci spuntate? Non si può annullare.</item>
+        <item quantity="other">Eliminare %1$d voci spuntate? Non si può annullare.</item>
+    </plurals>
 </resources>

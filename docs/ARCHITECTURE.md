@@ -8,9 +8,11 @@ know not only *what* the code does but *why*.
 - **Phone app**: a full Mealie client, covering what the Mealie web app offers:
   recipes, meal plans, shopping lists, cookbooks and organizers (categories,
   tags, tools, foods, units).
-- **Wear OS app**: read-only, always on the wrist: the meal plan, the recipe
-  being cooked and shopping lists. It keeps a local cache and stays usable
-  offline.
+- **Wear OS app**: always on the wrist: the meal plan, the recipe being cooked
+  and the shopping list. Read-only, but for ticking items of the shopping list.
+  - It opens on two pages side by side, meal plan and shopping list, on the one
+    used last (`HomeScreen`). A page fits here because they are only two, of
+    equal weight; a menu would cost a tap at every look at the wrist.
   - A recipe opens on the watch in two ways only: from the meal plan, or with
     "Send to watch" on the phone. There is no recipe list or search on the
     watch, on purpose: finding a recipe is comfortable on the phone, and a
@@ -130,6 +132,17 @@ iOS app is ever made:
   (`WearGestureInterceptionDetector`): the box declares it can scroll that
   way, which makes the window leave it alone. Test such gestures through the
   window, not only through Compose.
+- The shopping list is one `ShoppingRepository` (`shared/.../shopping`) on both
+  devices. It keeps the lists, the selected one and the ticks not sent yet in a
+  file, so the list opens at once and works offline. A tick applies on the
+  device first; the last one wins over the server. Ticks that cannot be sent go
+  at the next update (every 10 s on the phone, 30 s on the watch, while on
+  screen) or with a WorkManager job when the app is closed; one that Mealie
+  refuses (the item is gone) is dropped. A list read before a tick arrived is
+  never used, as it would undo it. All other changes need the server and are
+  for the phone only.
+- Mealie adds a new item to an equal one already on the list instead of making
+  a second: the answer then has it under `updatedItems`.
 - Display helpers (ingredient sections, scaling with fractions, durations)
   live in `shared/.../recipe` and are unit tested.
 - Screenshot tests run on the JVM with Robolectric and Roborazzi:
@@ -166,8 +179,9 @@ same whichever route is used.
     messages are limited to about 100 KB). The watch asks for the small image
     size.
   - The relay is not an open proxy: it only forwards GET requests to Mealie's
-    `/api/` on the configured server. The watch app is read-only, so its
-    engine refuses anything else before sending it.
+    `/api/` on the configured server. The watch's engine
+    refuses anything else before sending it. The one exception is the tick on a
+    shopping list item (see *Writes*).
   - Failures have a reason the watch can show: no phone, phone app missing,
     not signed in, local network permission (Android 17), server unreachable,
     timeout, answer too large, version mismatch.
@@ -200,9 +214,12 @@ With hybrid mode on:
 
 ### Writes
 
-The watch never writes to Mealie today (ticks on ingredients and steps are
-shared with the phone over the Data Layer only), but the transport rules
-already cover writes (for example ticking off a shopping list item):
+The watch writes one thing only: ticking a shopping list item. The relay stays
+read-only for everything else, so this has its own message
+(`/mealie/relay/v1/check-item`, item id and ticked or not) and the phone makes
+the change with its own client. Ticks on ingredients and steps are shared with
+the phone over the Data Layer and never reach Mealie. The transport rules for
+writes:
 
 - A write is **never sent on both routes**: it could be applied twice.
 - If a re-check is due before a write, the watch first sends a dummy GET

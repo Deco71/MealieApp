@@ -35,7 +35,7 @@ fun MealieRoot(container: AppContainer) {
                 val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
                 // Keyed by server, so switching server starts from a fresh state.
                 key(current.serverUrl) {
-                    MainNavigation(client, container, today, onLogout = { scope.launch { container.sessionStore.clear() } })
+                    MainNavigation(client, container, today, onLogout = { scope.launch { container.signOut() } })
                 }
             }
         }

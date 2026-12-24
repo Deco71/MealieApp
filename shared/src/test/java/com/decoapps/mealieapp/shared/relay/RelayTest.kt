@@ -118,4 +118,10 @@ class RelayTest {
     private companion object {
         const val RELAY_BASE = "https://relay.invalid"
     }
+
+    @Test
+    fun `a tick keeps its item and value`() {
+        val request = CheckItemRequest("20e36dcc-ef01-4ce8-a158-5ca653cf0cff", checked = false)
+        assertEquals(request, RelayProtocol.decodeCheckItem(RelayProtocol.encodeCheckItem(request)))
+    }
 }

@@ -6,6 +6,8 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.decoapps.mealieapp.mobile.MealieApplication
+import com.decoapps.mealieapp.shared.api.MealieApiException
+import com.decoapps.mealieapp.shared.api.MealieClient
 import com.decoapps.mealieapp.shared.api.tls.pinMismatch
 import com.decoapps.mealieapp.shared.relay.RelayError
 import com.decoapps.mealieapp.shared.relay.RelayProtocol
@@ -25,15 +27,19 @@ import kotlinx.coroutines.withTimeout
  *
  * Mealie is called with the phone's own server address, encrypted token and
  * network (VPN included). It is never an open proxy: only GET requests to
- * Mealie's API on the configured server are relayed.
+ * Mealie's API on the configured server are relayed, and the only change it
+ * makes for the watch is ticking a shopping list item.
  */
 class WatchRelayService : WearableListenerService() {
 
     override fun onRequest(nodeId: String, path: String, request: ByteArray): Task<ByteArray>? {
-        if (path != RelayProtocol.PATH) return null
         // Wearable callbacks run on a background thread: blocking keeps the service
         // alive until the answer is ready.
-        val response = runBlocking { handle(request) }
+        val response = when (path) {
+            RelayProtocol.PATH -> runBlocking { read(request) }
+            RelayProtocol.CHECK_PATH -> runBlocking { checkItem(request) }
+            else -> return null
+        }
         val encoded = RelayProtocol.encodeResponse(response)
         val answer = if (encoded.size <= RelayProtocol.MAX_RESPONSE_BYTES) {
             encoded
@@ -44,14 +50,39 @@ class WatchRelayService : WearableListenerService() {
         return Tasks.forResult(answer)
     }
 
-    private suspend fun handle(bytes: ByteArray): RelayResponse {
+    private suspend fun read(bytes: ByteArray): RelayResponse {
         val request = try {
             RelayProtocol.decodeRequest(bytes)
         } catch (e: Exception) {
             return RelayResponse.failure(RelayError.UNKNOWN, "Bad relay request")
         }
         if (!isAllowed(request)) return RelayResponse.failure(RelayError.NOT_ALLOWED)
+        return withMealie { client ->
+            val raw = client.getRaw(request.path)
+            fitForWatch(RelayResponse(raw.status, raw.contentType, raw.body))
+        }
+    }
 
+    private suspend fun checkItem(bytes: ByteArray): RelayResponse {
+        val request = try {
+            RelayProtocol.decodeCheckItem(bytes)
+        } catch (e: Exception) {
+            return RelayResponse.failure(RelayError.UNKNOWN, "Bad relay request")
+        }
+        // The id becomes part of the address: nothing but an id may pass.
+        if (!ITEM_ID.matches(request.itemId)) return RelayResponse.failure(RelayError.NOT_ALLOWED)
+        return withMealie { client ->
+            try {
+                client.shoppingLists.setChecked(request.itemId, request.checked)
+                RelayResponse(200, null, ByteArray(0))
+            } catch (e: MealieApiException) {
+                RelayResponse(e.status, null, ByteArray(0), message = e.message)
+            }
+        }
+    }
+
+    /** Runs [ask] with the user's server, or says why it cannot. */
+    private suspend fun withMealie(ask: suspend (MealieClient) -> RelayResponse): RelayResponse {
         val container = (application as MealieApplication).container
         val session = container.sessionStore.session.first()
             ?: return RelayResponse.failure(RelayError.NOT_SIGNED_IN)
@@ -64,8 +95,7 @@ class WatchRelayService : WearableListenerService() {
 
         return try {
             // Shorter than the watch's own timeout, so the watch gets a real reason.
-            val raw = withTimeout(SERVER_TIMEOUT_MS) { container.client(session).getRaw(request.path) }
-            fitForWatch(RelayResponse(raw.status, raw.contentType, raw.body))
+            withTimeout(SERVER_TIMEOUT_MS) { ask(container.client(session)) }
         } catch (e: TimeoutCancellationException) {
             RelayResponse.failure(RelayError.SERVER_UNREACHABLE, "Timeout")
         } catch (e: Exception) {
@@ -97,6 +127,7 @@ class WatchRelayService : WearableListenerService() {
     private companion object {
         const val TAG = "WatchRelay"
         const val SERVER_TIMEOUT_MS = 15_000L
+        val ITEM_ID = Regex("[0-9a-fA-F-]{32,36}")
 
         /** Room left in an answer for its header. */
         const val SHRINK_ABOVE_BYTES = RelayProtocol.MAX_RESPONSE_BYTES - 2 * 1024

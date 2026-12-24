@@ -46,4 +46,18 @@
     <string name="recipe_done">Fatto!</string>
     <string name="restart">Ricomincia</string>
     <string name="step_number_short">Passaggio %1$d</string>
+    <string name="shopping_title">Lista della spesa</string>
+    <string name="shopping_lists">Liste della spesa</string>
+    <string name="shopping_change_list">Cambia lista</string>
+    <string name="shopping_no_label">Senza etichetta</string>
+    <string name="shopping_checked">Nel carrello (%1$d)</string>
+    <string name="shopping_empty">La lista è vuota</string>
+    <string name="shopping_all_done">Preso tutto!</string>
+    <string name="shopping_no_lists">Nessuna lista della spesa: creane una dal telefono</string>
+    <string name="shopping_offline">Nessuna connessione: ultima lista ricevuta</string>
+    <plurals name="shopping_pending">
+        <item quantity="one">Nessuna connessione: %1$d modifica da inviare</item>
+        <item quantity="many">Nessuna connessione: %1$d modifiche da inviare</item>
+        <item quantity="other">Nessuna connessione: %1$d modifiche da inviare</item>
+    </plurals>
 </resources>
