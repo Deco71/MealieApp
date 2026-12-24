@@ -8,8 +8,13 @@ know not only *what* the code does but *why*.
 - **Phone app**: a full Mealie client, covering what the Mealie web app offers:
   recipes, meal plans, shopping lists, cookbooks and organizers (categories,
   tags, tools, foods, units).
-- **Wear OS app**: read-only, always on the wrist: recipes, the meal plan and
-  shopping lists. It keeps a local cache and stays usable offline.
+- **Wear OS app**: read-only, always on the wrist: the meal plan, the recipe
+  being cooked and shopping lists. It keeps a local cache and stays usable
+  offline.
+  - A recipe opens on the watch in two ways only: from the meal plan, or with
+    "Send to watch" on the phone. There is no recipe list or search on the
+    watch, on purpose: finding a recipe is comfortable on the phone, and a
+    long list on a small round screen is not.
 
 ## Platform choices
 
@@ -115,18 +120,18 @@ iOS app is ever made:
   then "done". Under each step the ingredients wait one level down
   (`TwoLevelPage`): a push past the end of the step (drag, or a crown turn
   after a pause) opens them, and a push past their top goes back. Reading to
-  the end never opens them by itself.
-- On a recipe's first page a swipe right from anywhere goes back
-  (`SwipeBackBox`): Wear's pager alone would leave only the left 15% of the
-  screen to it, and up to Wear OS 5.1 only for swipes across half the screen. On Wear OS 6 the window
-  itself competes for the gesture (`WearGestureInterceptionDetector`): the box
-  declares it can scroll that way, which makes the window leave it alone. Test
-  such gestures through the window, not only through Compose. It pops the recipe, so it returns to whatever opened it. Swiping forward marks the
-  page left as done, swiping back undoes it; when the phone ticks steps, the
-  watch moves to the first open one.
-- Display helpers (ingredient sections, scaling with fractions, durations,
-  Markdown to plain text for the watch) live in `shared/.../recipe` and are
-  unit tested.
+  the end never opens them by itself. Swiping forward marks the page left as
+  done, swiping back undoes it; when the phone ticks steps, the watch moves to
+  the first open one.
+- On a recipe's first page a swipe right from anywhere goes back to the meal
+  plan (`SwipeBackBox`): Wear's pager alone would leave only the left 15% of
+  the screen to it, and up to Wear OS 5.1 only for swipes across half the
+  screen. On Wear OS 6 the window itself competes for the gesture
+  (`WearGestureInterceptionDetector`): the box declares it can scroll that
+  way, which makes the window leave it alone. Test such gestures through the
+  window, not only through Compose.
+- Display helpers (ingredient sections, scaling with fractions, durations)
+  live in `shared/.../recipe` and are unit tested.
 - Screenshot tests run on the JVM with Robolectric and Roborazzi:
   `./gradlew :mobile:testDebugUnitTest -Proborazzi.record` writes PNGs to
   `mobile/build/outputs/roborazzi/`.
@@ -195,9 +200,9 @@ With hybrid mode on:
 
 ### Writes
 
-Read-only is the current scope of the watch (meal plan, and the recipes in it;
-ticks on ingredients and steps stay on the watch), but the transport rules already
-cover writes (for example ticking off a shopping list item):
+The watch never writes to Mealie today (ticks on ingredients and steps are
+shared with the phone over the Data Layer only), but the transport rules
+already cover writes (for example ticking off a shopping list item):
 
 - A write is **never sent on both routes**: it could be applied twice.
 - If a re-check is due before a write, the watch first sends a dummy GET

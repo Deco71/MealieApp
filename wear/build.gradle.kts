@@ -65,7 +65,6 @@ dependencies {
     // Recipe images, loaded through the phone relay (Ktor engine)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.ktor3)
-    implementation(libs.datastore.preferences)
 
     val composeBom = platform(libs.compose.bom)
 

@@ -6,8 +6,8 @@ An unofficial Android and Wear OS client for [Mealie](https://mealie.io), the se
   recipes, meal plans, shopping lists, cookbooks and organizers
   (categories, tags, tools, foods, units).
 - **Wear OS app**: read-only, always on your wrist:
-  - recipes (ingredients and steps)
   - the meal plan
+  - recipes, step by step, opened from the meal plan or sent from the phone
   - shopping lists
 
 Requires **Mealie v3 or later**.

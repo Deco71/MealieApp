@@ -54,22 +54,7 @@ object Markdown {
         return Converter(src).blocks(root.children)
     }
 
-    /** The text alone, formatting and images dropped (search, accessibility, previews). */
-    fun plainText(source: String): String = parse(source).joinToString("\n\n") { it.plainText() }.trim()
-
-    private fun MdBlock.plainText(): String = when (this) {
-        is MdBlock.Paragraph -> content.plainText()
-        is MdBlock.Heading -> content.plainText()
-        is MdBlock.ListBlock -> items.mapIndexed { i, item ->
-            val marker = if (ordered) "${start + i}." else "•"
-            "$marker " + item.blocks.joinToString("\n") { it.plainText() }
-        }.joinToString("\n")
-        is MdBlock.Quote -> blocks.joinToString("\n") { it.plainText() }
-        is MdBlock.Code -> text
-        is MdBlock.Table -> (listOf(header) + rows).joinToString("\n") { row -> row.joinToString(" · ") { it.plainText() } }
-        is MdBlock.Image, MdBlock.Rule -> ""
-    }
-
+    /** The text alone, without formatting. */
     fun List<MdInline>.plainText(): String = joinToString("") {
         when (it) {
             is MdInline.Text -> it.text

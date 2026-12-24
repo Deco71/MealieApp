@@ -95,11 +95,6 @@ class MarkdownTest {
     }
 
     @Test
-    fun `plain text`() {
-        assertEquals("Titolo\n\n• uno\n• due\n\nlink e grassetto", Markdown.plainText("# Titolo\n\n- uno\n- due\n\n[link](http://a) e **grassetto** ![x](y)"))
-    }
-
-    @Test
     fun `Mealie image addresses`() {
         assertEquals("/api/media/recipes/r/assets/a.jpg", mealieImagePath("/api/media/recipes/r/assets/a.jpg"))
         assertEquals("/api/media/recipes/r/assets/a.jpg", mealieImagePath("https://mealie.home/api/media/recipes/r/assets/a.jpg", "https://mealie.home"))
