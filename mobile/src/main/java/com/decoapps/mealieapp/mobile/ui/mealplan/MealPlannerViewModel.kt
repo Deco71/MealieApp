@@ -236,7 +236,13 @@ class MealPlannerViewModel(
     fun openShoppingPicker(target: ShoppingTarget) {
         _state.update { it.copy(shoppingPicker = ShoppingPickerState(target)) }
         launchAction {
-            val lists = client.shoppingLists.lists().items
+            val lists = try {
+                client.shoppingLists.lists().items
+            } catch (e: Exception) {
+                // Without lists the dialog would show "loading" for ever; the message says why it closed.
+                closeShoppingPicker()
+                throw e
+            }
             _state.update { s -> s.copy(shoppingPicker = s.shoppingPicker?.copy(lists = lists)) }
         }
     }

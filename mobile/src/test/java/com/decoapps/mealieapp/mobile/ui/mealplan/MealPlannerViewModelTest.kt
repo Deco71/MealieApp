@@ -42,7 +42,9 @@ class MealPlannerViewModelTest {
 
     private val server = MockEngine { request ->
         val json = headersOf(HttpHeaders.ContentType, "application/json")
+        val path = request.url.encodedPath
         when {
+            "shopping" in path -> respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
             request.method == HttpMethod.Post -> {
                 val day = Json.parseToJsonElement((request.body as TextContent).text).jsonObject["date"]!!.jsonPrimitive.content
                 if (day == failOn) {
@@ -100,6 +102,14 @@ class MealPlannerViewModelTest {
         assertEquals(listOf(monday), viewModel.state.value.editor?.dates)
         assertFalse(viewModel.state.value.editor!!.saving)
         assertNotNull(viewModel.state.value.message)
+    }
+
+    @Test
+    fun `the shopping list dialog closes when the lists cannot be loaded`() {
+        viewModel.openShoppingPicker(ShoppingTarget.All)
+        waitUntil("the error") { viewModel.state.value.message != null }
+        assertNull(viewModel.state.value.shoppingPicker)
+        assertEquals(R.string.error_server, viewModel.state.value.message?.message)
     }
 
     private fun waitUntil(what: String, condition: () -> Boolean) {
