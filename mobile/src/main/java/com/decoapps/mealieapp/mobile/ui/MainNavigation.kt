@@ -1,5 +1,7 @@
 package com.decoapps.mealieapp.mobile.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -62,59 +64,69 @@ fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDa
     val openRecipe = { slug: String -> nav.navigate(RecipeRoute(slug)) }
     val openSettings = { nav.navigate(SettingsRoute) }
 
-    CompositionLocalProvider(LocalServerUrl provides client.baseUrl) { NavHost(nav, startDestination = PlanRoute) {
-        composable<PlanRoute> {
-            MealPlannerScreen(
-                viewModel = viewModel { MealPlannerViewModel(client, today) },
-                onOpenRecipe = openRecipe,
-                onSettings = openSettings,
-                onLogout = onLogout,
-                bottomBar = bottomBar,
-            )
-        }
-        composable<RecipesRoute> {
-            RecipeListScreen(
-                viewModel = viewModel { RecipeListViewModel(client) },
-                onOpenRecipe = { slug, edit ->
-                    nav.navigate(RecipeRoute(slug))
-                    if (edit) nav.navigate(RecipeEditRoute(slug))
-                },
-                onSettings = openSettings,
-                onLogout = onLogout,
-                bottomBar = bottomBar,
-            )
-        }
-        composable<RecipeRoute> { entry ->
-            val route = entry.toRoute<RecipeRoute>()
-            val viewModel = viewModel { RecipeDetailViewModel(client, route.slug, container.cookingSync, container.watchLauncher) }
-            val saved by entry.savedStateHandle.getStateFlow<String?>(SAVED_SLUG, null).collectAsStateWithLifecycle()
-            LaunchedEffect(saved) {
-                saved?.let {
-                    entry.savedStateHandle[SAVED_SLUG] = null
-                    viewModel.reload(it)
-                }
+    CompositionLocalProvider(LocalServerUrl provides client.baseUrl) {
+        NavHost(
+            nav,
+            startDestination = PlanRoute,
+            // Screens change at once: by default the old one fades out for 0.7 s, visible through the new one.
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+        ) {
+            composable<PlanRoute> {
+                MealPlannerScreen(
+                    viewModel = viewModel { MealPlannerViewModel(client, today) },
+                    onOpenRecipe = openRecipe,
+                    onSettings = openSettings,
+                    onLogout = onLogout,
+                    bottomBar = bottomBar,
+                )
             }
-            RecipeDetailScreen(
-                viewModel = viewModel,
-                onBack = { nav.popBackStack() },
-                onEdit = { slug -> nav.navigate(RecipeEditRoute(slug)) },
-            )
+            composable<RecipesRoute> {
+                RecipeListScreen(
+                    viewModel = viewModel { RecipeListViewModel(client) },
+                    onOpenRecipe = { slug, edit ->
+                        nav.navigate(RecipeRoute(slug))
+                        if (edit) nav.navigate(RecipeEditRoute(slug))
+                    },
+                    onSettings = openSettings,
+                    onLogout = onLogout,
+                    bottomBar = bottomBar,
+                )
+            }
+            composable<RecipeRoute> { entry ->
+                val route = entry.toRoute<RecipeRoute>()
+                val viewModel = viewModel { RecipeDetailViewModel(client, route.slug, container.cookingSync, container.watchLauncher) }
+                val saved by entry.savedStateHandle.getStateFlow<String?>(SAVED_SLUG, null).collectAsStateWithLifecycle()
+                LaunchedEffect(saved) {
+                    saved?.let {
+                        entry.savedStateHandle[SAVED_SLUG] = null
+                        viewModel.reload(it)
+                    }
+                }
+                RecipeDetailScreen(
+                    viewModel = viewModel,
+                    onBack = { nav.popBackStack() },
+                    onEdit = { slug -> nav.navigate(RecipeEditRoute(slug)) },
+                )
+            }
+            composable<SettingsRoute> {
+                SettingsScreen(container.settingsStore, onBack = { nav.popBackStack() })
+            }
+            composable<RecipeEditRoute> { entry ->
+                val route = entry.toRoute<RecipeEditRoute>()
+                RecipeEditorScreen(
+                    viewModel = viewModel { RecipeEditorViewModel(client, route.slug) },
+                    onClose = { nav.popBackStack() },
+                    onSaved = { slug ->
+                        nav.previousBackStackEntry?.savedStateHandle?.set(SAVED_SLUG, slug)
+                        nav.popBackStack()
+                    },
+                )
+            }
         }
-        composable<SettingsRoute> {
-            SettingsScreen(container.settingsStore, onBack = { nav.popBackStack() })
-        }
-        composable<RecipeEditRoute> { entry ->
-            val route = entry.toRoute<RecipeEditRoute>()
-            RecipeEditorScreen(
-                viewModel = viewModel { RecipeEditorViewModel(client, route.slug) },
-                onClose = { nav.popBackStack() },
-                onSaved = { slug ->
-                    nav.previousBackStackEntry?.savedStateHandle?.set(SAVED_SLUG, slug)
-                    nav.popBackStack()
-                },
-            )
-        }
-    } }
+    }
 }
 
 private data class Tab(val route: Any, val type: KClass<*>, val icon: ImageVector, val label: Int)
