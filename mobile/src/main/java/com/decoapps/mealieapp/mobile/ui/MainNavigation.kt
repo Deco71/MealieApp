@@ -4,6 +4,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -38,6 +39,8 @@ import com.decoapps.mealieapp.mobile.ui.recipe.RecipeEditorViewModel
 import com.decoapps.mealieapp.mobile.ui.recipe.RecipeListScreen
 import com.decoapps.mealieapp.mobile.ui.recipe.RecipeListViewModel
 import com.decoapps.mealieapp.mobile.ui.settings.SettingsScreen
+import com.decoapps.mealieapp.mobile.ui.shopping.ShoppingScreen
+import com.decoapps.mealieapp.mobile.ui.shopping.ShoppingViewModel
 import com.decoapps.mealieapp.shared.api.MealieClient
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -51,12 +54,14 @@ import kotlin.reflect.KClass
 
 @Serializable data class RecipeEditRoute(val slug: String)
 
+@Serializable data object ShoppingRoute
+
 @Serializable data object SettingsRoute
 
 /** Key under which the editor hands the saved recipe's slug back to the detail screen. */
 private const val SAVED_SLUG = "savedSlug"
 
-/** The app once connected: meal plan and recipes, with a bar to switch between them. */
+/** The app once connected: meal plan, recipes and shopping list, with a bar to switch between them. */
 @Composable
 fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDate, onLogout: () -> Unit) {
     val nav = rememberNavController()
@@ -111,6 +116,14 @@ fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDa
                     onEdit = { slug -> nav.navigate(RecipeEditRoute(slug)) },
                 )
             }
+            composable<ShoppingRoute> {
+                ShoppingScreen(
+                    viewModel = viewModel { ShoppingViewModel(client, container.shopping(client)) },
+                    onSettings = openSettings,
+                    onLogout = onLogout,
+                    bottomBar = bottomBar,
+                )
+            }
             composable<SettingsRoute> {
                 SettingsScreen(container.settingsStore, onBack = { nav.popBackStack() })
             }
@@ -134,6 +147,7 @@ private data class Tab(val route: Any, val type: KClass<*>, val icon: ImageVecto
 private val tabs = listOf(
     Tab(PlanRoute, PlanRoute::class, Icons.Outlined.CalendarMonth, R.string.meal_plan_title),
     Tab(RecipesRoute, RecipesRoute::class, Icons.AutoMirrored.Outlined.MenuBook, R.string.recipes_title),
+    Tab(ShoppingRoute, ShoppingRoute::class, Icons.Outlined.ShoppingCart, R.string.shopping_title),
 )
 
 @Composable

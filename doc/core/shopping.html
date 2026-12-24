@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopping list logic · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Shared: logic &amp; drawing · Shopping list logic</div>
+<h1>Shopping list logic</h1>
+<p class="tldr">One list that opens at once and can be ticked without a connection, the same on phone and watch.</p>
+<p class="files">ShoppingRepository.kt · 204 · ShoppingStorage.kt · 43 · ShoppingLayout.kt · 25 · ShoppingSyncWorker.kt · 42</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Keeps the lists, the selected one and the ticks not sent yet in a file on the device.</li>
+  <li>Applies a tick on the device first, then sends it. The last tick wins over the server.</li>
+  <li>Sends waiting ticks at the next refresh, or with a background job when the app is closed.</li>
+  <li>Groups the items by label, in the order set in Mealie.</li>
+  <li>Only ticks work offline. Adding, editing and deleting go straight to the API, from the <a href="../phone/shopping.html">phone screen</a>.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingRepository.kt" data-sym="class ShoppingRepository(">ShoppingRepository</a></td><td>The list on a device: <code>state</code>, <code>refresh</code>, <code>select</code>, <code>setChecked</code>, <code>flush</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingRepository.kt" data-sym="data class ShoppingState(">ShoppingState</a></td><td>What the screens show. <code>error</code> is why the last contact failed, <code>pending</code> how many ticks wait.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingRepository.kt" data-sym="interface ShoppingRemote">ShoppingRemote</a></td><td>The server as the list needs it: read lists, read one, tick.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingRepository.kt" data-sym="class MealieShoppingRemote(">MealieShoppingRemote</a></td><td>The same over the API. The watch passes its own <code>check</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingStorage.kt" data-sym="data class ShoppingSnapshot(">ShoppingSnapshot</a></td><td>What is saved. Fields: <a href="../formats/data-layer.html#shopping">Data items, links &amp; storage</a>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingStorage.kt" data-sym="class FileShoppingStorage(">FileShoppingStorage</a></td><td>One JSON file, replaced as a whole. An unreadable one counts as empty.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingLayout.kt" data-sym="fun ShoppingList.sections()">sections</a></td><td>What is still to buy, by label; items without one come first.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingLayout.kt" data-sym="fun ShoppingList.checkedItems()">checkedItems</a></td><td>What is in the cart.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingSyncWorker.kt" data-sym="class ShoppingSyncWorker(">ShoppingSyncWorker</a></td><td>WorkManager job that calls <code>flush</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingSyncWorker.kt" data-sym="interface ShoppingHost">ShoppingHost</a></td><td>Implemented by both <code>Application</code> classes, so the job finds the list.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>repository.setChecked("milk-id", true)   // seen at once, sent in the background
+repository.state.value.pending           // 1 while there is no connection
+repository.refresh()                     // sends it, then reads the list</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>When a tick is sent <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>At once, in the repository's own scope: leaving the screen does not stop it.</li>
+  <li>If that fails, at every <code>refresh</code>: every 10 s on the phone and 30 s on the watch while the list is on screen.</li>
+  <li>With the app closed, by the background job: after 30 s, then at growing intervals. The phone waits for a network; the watch needs the phone instead, which only trying can tell.</li>
+</ol>
+<p>Several ticks on one item leave one, the last. A tick Mealie refuses for good (404 and other 4xx, except 401, 403, 408 and 429) is dropped, or it would block the ones behind it.</p>
+</div></details>
+<details><summary>An old answer must not undo a tick <span class="lvl">depth 2</span></summary><div class="body">
+<p>A list asked for before a tick and received after it still has the item as it was. <code>sent</code> grows each time a tick reaches the server; an answer that spans such a moment is thrown away and the list is read again, up to three times.</p>
+</div></details>
+<details><summary>Walkthrough: flush <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<div class="walk">
+<pre><b class="n"></b>suspend fun flush(): Boolean {
+<b class="n"></b>    restore()
+<b class="n">1</b>    sending.withLock {
+<b class="n"></b>        while (true) {
+<b class="n"></b>            val (itemId, checked) = /* first waiting tick */ ?: return true
+<b class="n"></b>            val accepted = try {
+<b class="n"></b>                remote.setChecked(itemId, checked)
+<b class="n"></b>                true
+<b class="n"></b>            } catch (e: Exception) {
+<b class="n">2</b>                if (!e.isFinal()) return false
+<b class="n"></b>                false
+<b class="n"></b>            }
+<b class="n"></b>            change { s -&gt;
+<b class="n"></b>                sent++
+<b class="n"></b>                s.copy(
+<b class="n">3</b>                    pending = if (s.pending[itemId] == checked)
+<b class="n"></b>                        s.pending - itemId else s.pending,
+<b class="n"></b>                    // …
+<b class="n"></b>                )
+<b class="n"></b>            }
+<b class="n"></b>        }
+<b class="n"></b>    }
+<b class="n"></b>}</pre>
+<ol>
+  <li>One sender at a time: the screen, a tick and the background job can all ask.</li>
+  <li>No connection, or a problem that may pass: keep everything and say that something is left.</li>
+  <li>Ticked again while this one was on its way: the newer value still has to go.</li>
+</ol>
+</div>
+</div></details>
+<div class="gotcha">Two people ticking the same item: the last tick to arrive wins, also when it was made offline an hour earlier.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/shopping.html">Phone screen</a> · <a href="../watch/shopping.html">Watch pages</a> · <a href="../core/api-areas.html#shopping">Endpoints</a> · <a href="../formats/relay-v1.html#check">The watch's tick message</a></p>
+</main>
+</body>
+</html>

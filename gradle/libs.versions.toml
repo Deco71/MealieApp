@@ -19,6 +19,7 @@ materialIconsExtended = "1.7.8"
 navigationCompose = "2.9.8"
 playServicesWearable = "20.0.1"
 wearRemoteInteractions = "1.2.0"
+work = "2.12.0"
 composeBom = "2026.06.01"
 composeFoundation = "1.6.2"
 uiTestJunit4 = "1.11.4"
@@ -68,6 +69,7 @@ lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-com
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
 material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "work" }
 wear-remote-interactions = { group = "androidx.wear", name = "wear-remote-interactions", version.ref = "wearRemoteInteractions" }
 play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "playServicesWearable" }
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }

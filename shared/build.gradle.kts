@@ -53,6 +53,8 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
+    // Sends shopping list ticks made offline, even with the app closed
+    implementation(libs.work.runtime)
     // Cooking progress shared by phone and watch (Wearable Data Layer)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)

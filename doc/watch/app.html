@@ -14,11 +14,11 @@
 <div class="crumbs">Watch app · App shell &amp; phone relay</div>
 <h1>App shell &amp; phone relay</h1>
 <p class="tldr">How the watch app starts, opens recipes sent by the phone, and reaches Mealie through it.</p>
-<p class="files">AndroidManifest.xml · 45 · MainActivity.kt · 92 · WearApplication.kt · 41 · PhoneRelay.kt · 60 · wear.xml · 7</p>
+<p class="files">AndroidManifest.xml · 45 · MainActivity.kt · 115 · WearApplication.kt · 63 · PhoneRelay.kt · 76 · wear.xml · 7</p>
 
 <h2 id="what">What it does</h2>
 <ul>
-  <li>Has two screens: the meal plan, and a recipe on top of it. There is no recipe list, on purpose.</li>
+  <li>Starts on the <a href="../watch/shopping.html">home</a>: meal plan and shopping list side by side. A recipe, or the choice of a list, opens on top. There is no recipe list, on purpose.</li>
   <li>Sends every request, API calls and photos alike, through one <a href="../core/relay.html">relay engine</a> to the phone.</li>
   <li>Holds no server address and no token. Its client is built with placeholders.</li>
   <li>Opens <code>mealieapp://recipe/{slug}</code> links, which is how "Send to watch" works.</li>
@@ -27,9 +27,10 @@
 <h2 id="map">Map</h2>
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
-  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/WearApplication.kt" data-sym="class WearApplication">WearApplication</a></td><td>Creates engine, client, sync and settings, each on first use.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/WearApplication.kt" data-sym="class WearApplication">WearApplication</a></td><td>Creates engine, client, sync, settings and shopping list, each on first use.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/WearApplication.kt" data-sym="override fun newImageLoader(">newImageLoader</a></td><td>Makes Coil load photos through the same engine.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="class PhoneRelay(">PhoneRelay</a></td><td>Sends one request to the phone and waits for the answer.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="suspend fun checkItem(">checkItem</a></td><td>Ticks a shopping list item: the one change the watch can make.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="private suspend fun findPhone()">findPhone</a></td><td>The nearest phone with the app, or a reason why there is none.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/MainActivity.kt" data-sym="class MainActivity">MainActivity</a></td><td>Navigation, and recipes sent from the phone.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/MainActivity.kt" data-sym="private fun Intent.recipeSlug()">recipeSlug</a></td><td>Slug from the deep link, or null.</td></tr>
@@ -54,14 +55,14 @@ https://home.lan/mealie/api/recipes/soup   what the phone calls</code></pre>
 <details><summary>Why the phone is cached <span class="lvl">depth 2</span></summary><div class="body">
 <p>Looking up the phone costs a round trip, so <code>PhoneRelay</code> remembers its node id. Any Data Layer error clears it, and the next request looks again: that covers another phone, or the app installed later. A timeout does not clear it.</p>
 </div></details>
-<details><summary>Walkthrough: PhoneRelay.send <span class="lvl">depth 3 · line by line</span></summary><div class="body">
+<details><summary>Walkthrough: PhoneRelay.ask <span class="lvl">depth 3 · line by line</span></summary><div class="body">
 <div class="walk">
-<pre><b class="n"></b>suspend fun send(request: RelayRequest): RelayResponse {
+<pre><b class="n"></b>// send() and checkItem() both end here
+<b class="n"></b>private suspend fun ask(path: String, request: ByteArray): RelayResponse {
 <b class="n">1</b>    val node = phoneNodeId ?: findPhone().also { phoneNodeId = it }
 <b class="n"></b>    val answer = try {
 <b class="n">2</b>        withTimeout(TIMEOUT_MS) {
-<b class="n"></b>            messageClient.sendRequest(node, RelayProtocol.PATH,
-<b class="n"></b>                RelayProtocol.encodeRequest(request)).await()
+<b class="n"></b>            messageClient.sendRequest(node, path, request).await()
 <b class="n"></b>        }
 <b class="n"></b>    } catch (e: TimeoutCancellationException) {
 <b class="n">3</b>        throw RelayException(RelayError.TIMEOUT)
@@ -87,7 +88,7 @@ https://home.lan/mealie/api/recipes/soup   what the phone calls</code></pre>
 <b class="n"></b>    LaunchedEffect(sent) {
 <b class="n"></b>        val slug = sent ?: return@LaunchedEffect
 <b class="n">2</b>        sentRecipe.value = null
-<b class="n">3</b>        nav.navigate(recipeRoute(slug)) { popUpTo(PLAN) }
+<b class="n">3</b>        nav.navigate(recipeRoute(slug)) { popUpTo(HOME) }
 <b class="n"></b>    }
 <b class="n"></b>}
 <b class="n"></b>
@@ -98,7 +99,7 @@ https://home.lan/mealie/api/recipes/soup   what the phone calls</code></pre>
 <ol>
   <li>Only on a real start. After a recreation the navigation state is restored, and the old intent must not open the recipe again.</li>
   <li>Handled once.</li>
-  <li>The plan stays underneath and any other recipe goes, so swiping back always returns to the plan.</li>
+  <li>The home stays underneath and any other recipe goes, so swiping back always returns to the home.</li>
   <li>The app was already running.</li>
 </ol>
 </div>

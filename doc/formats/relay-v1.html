@@ -13,7 +13,7 @@
 <main>
 <div class="crumbs">Formats · Relay messages v1</div>
 <h1>Relay messages v1</h1>
-<p class="tldr">The two messages between watch and phone, byte by byte.</p>
+<p class="tldr">The messages between watch and phone, byte by byte.</p>
 
 <h2 id="where">Where it is used</h2>
 <ul>
@@ -26,10 +26,15 @@
 <pre><code>{&quot;method&quot;:&quot;GET&quot;,&quot;path&quot;:&quot;/api/recipes/soup&quot;}</code></pre>
 <table>
   <tr><th>Field</th><th>Meaning</th></tr>
-  <tr><td><code>method</code></td><td>Always <code>GET</code>. The phone refuses anything else.</td></tr>
+  <tr><td><code>method</code></td><td>Always <code>GET</code>. The phone refuses anything else; ticks have <a href="#check">a message of their own</a>.</td></tr>
   <tr><td><code>path</code></td><td>Path and query, starting with <code>/api/</code>. No host, no headers, no token.</td></tr>
 </table>
 <p>Unknown fields are ignored, so fields can be added without a new version.</p>
+
+<h2 id="check">Tick of a shopping list item</h2>
+<p>Path <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val CHECK_PATH">/mealie/relay/v1/check-item</a>, UTF-8 JSON:</p>
+<pre><code>{&quot;itemId&quot;:&quot;20e36dcc-ef01-4ce8-a158-5ca653cf0cff&quot;,&quot;checked&quot;:true}</code></pre>
+<p>The answer has the format below: status 200 and no body, or Mealie's error, or a relay error. This path can do nothing else, so the relay itself stays read-only. A phone app without it does not answer, and the tick waits on the watch.</p>
 
 <h2 id="response">Response</h2>
 <p>Binary, big-endian, at most 90 KB (92 160 bytes) in total.</p>

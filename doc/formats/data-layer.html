@@ -19,6 +19,7 @@
 <table>
   <tr><th>Name</th><th>Value</th><th>Defined in</th><th>Declared again in</th></tr>
   <tr><td>Relay path</td><td><code>/mealie/relay/v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val PATH">RelayProtocol.PATH</a></td><td>phone manifest, as the prefix <code>/mealie/relay/</code></td></tr>
+  <tr><td>Tick path</td><td><code>/mealie/relay/v1/check-item</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val CHECK_PATH">CHECK_PATH</a></td><td>phone manifest, same prefix</td></tr>
   <tr><td>Phone capability</td><td><code>mealie_relay_v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val PHONE_CAPABILITY">PHONE_CAPABILITY</a></td><td><a class="src" data-src="mobile/src/main/res/values/wear.xml" data-sym="mealie_relay_v1">phone wear.xml</a></td></tr>
   <tr><td>Watch capability</td><td><code>mealie_watch_v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val WATCH_CAPABILITY">WATCH_CAPABILITY</a></td><td><a class="src" data-src="wear/src/main/res/values/wear.xml" data-sym="mealie_watch_v1">watch wear.xml</a></td></tr>
   <tr><td>Progress path</td><td><code>/mealie/cooking/{recipe id}</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val PATH_PREFIX">PATH_PREFIX</a></td><td></td></tr>
@@ -47,6 +48,16 @@
 <pre><code>{&quot;stepImages&quot;:true}</code></pre>
 <p>With every setting at its default the text is just <code>{}</code>.</p>
 
+<h2 id="shopping">File: shopping list</h2>
+<p>Each device keeps its own, as JSON (<code>ShoppingSnapshot</code>):</p>
+<table>
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td><code>lists</code></td><td>Id and name of every list</td></tr>
+  <tr><td><code>selectedId</code></td><td>The list on screen; phone and watch choose separately</td></tr>
+  <tr><td><code>list</code></td><td>That list, as the server last gave it</td></tr>
+  <tr><td><code>pending</code></td><td>Ticks not sent yet: item id → ticked or not</td></tr>
+</table>
+
 <h2 id="storage">What is stored where</h2>
 <table>
   <tr><th>Device</th><th>Store</th><th>Key</th><th>Content</th></tr>
@@ -56,12 +67,16 @@
   <tr><td>Phone</td><td>DataStore <code>session</code></td><td><code>certificate_sha256</code></td><td>Approved fingerprint; absent if none</td></tr>
   <tr><td>Phone</td><td>DataStore <code>settings</code></td><td><code>watch_step_images</code></td><td>Boolean</td></tr>
   <tr><td>Phone</td><td>Android Keystore</td><td><code>mealie_api_token</code></td><td>The AES key. Never leaves the Keystore</td></tr>
+  <tr><td>Phone</td><td>file</td><td><code>shopping-{number}.json</code></td><td>Shopping list; one file per server address</td></tr>
+  <tr><td>Watch</td><td>file</td><td><code>shopping.json</code></td><td>Shopping list</td></tr>
+  <tr><td>Watch</td><td>SharedPreferences <code>home</code></td><td><code>page</code></td><td>Number of the page used last</td></tr>
+  <tr><td>Both</td><td>WorkManager's database</td><td><code>shopping-ticks</code></td><td>The job that sends waiting ticks</td></tr>
   <tr><td>Both</td><td>Coil's caches</td><td>image address</td><td>Photos</td></tr>
   <tr><td>Both</td><td>Data Layer</td><td>paths above</td><td>Progress and settings</td></tr>
 </table>
 <ul>
-  <li>"Disconnect" clears the <code>session</code> store. Settings, Keystore key, images and data items stay.</li>
-  <li>The watch keeps no session, no token and no recipes of its own.</li>
+  <li>"Disconnect" clears the <code>session</code> store and deletes the phone's shopping files. Settings, Keystore key, images and data items stay.</li>
+  <li>The watch keeps no session, no token and no recipes of its own, only the shopping list.</li>
 </ul>
 
 <h2 id="related">Related</h2>

@@ -14,11 +14,11 @@
 <div class="crumbs">Watch app · Gestures</div>
 <h1>Gestures</h1>
 <p class="tldr">Two custom gestures the libraries do not offer: swipe back from anywhere, and push down for the ingredients.</p>
-<p class="files">SwipeBackBox.kt · 107 · TwoLevelPage.kt · 221</p>
+<p class="files">SwipeBackBox.kt · 117 · TwoLevelPage.kt · 221</p>
 
 <h2 id="what">What it does</h2>
 <ul>
-  <li><code>SwipeBackBox</code>: on a recipe's first page, a swipe right from <b>anywhere</b> returns to the plan.</li>
+  <li><code>SwipeBackBox</code>: on the first page of a pager, a swipe right from <b>anywhere</b> goes back: from a recipe to the home, from the <a href="../watch/shopping.html">home</a> out of the app.</li>
   <li><code>TwoLevelPage</code>: pushing past the end of a step opens a second level under it; pushing past its top goes back.</li>
   <li>Both are careful about what does <i>not</i> count: scrolling, slow small drags, and a fling that happens to reach the end.</li>
   <li>Both have tests that send real touch and crown events.</li>
@@ -27,7 +27,7 @@
 <h2 id="map">Map</h2>
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
-  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/SwipeBackBox.kt" data-sym="fun SwipeBackBox(">SwipeBackBox</a></td><td>Wraps the pager. Active while <code>enabled()</code> is true.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/common/SwipeBackBox.kt" data-sym="fun SwipeBackBox(">SwipeBackBox</a></td><td>Wraps the pager. Active while <code>enabled()</code> is true.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/TwoLevelPage.kt" data-sym="fun TwoLevelPage(">TwoLevelPage</a></td><td><code>main</code> on top, <code>below</code> one screen down.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/TwoLevelPage.kt" data-sym="class EdgePull(">EdgePull</a></td><td>Detects a push past one edge, by finger or crown.</td></tr>
 </table>
@@ -35,7 +35,7 @@
 <h2 id="thresholds">Thresholds</h2>
 <table>
   <tr><th>Gesture</th><th>Needs</th><th>Constant</th></tr>
-  <tr><td>Swipe back, slow</td><td>25% of the screen</td><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/SwipeBackBox.kt" data-sym="private const val BACK_FRACTION">BACK_FRACTION</a></td></tr>
+  <tr><td>Swipe back, slow</td><td>25% of the screen</td><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/common/SwipeBackBox.kt" data-sym="private const val BACK_FRACTION">BACK_FRACTION</a></td></tr>
   <tr><td>Swipe back, flick</td><td>faster than 300 dp/s and 10% of the screen</td><td><code>FLING</code>, <code>MIN_FLING_FRACTION</code></td></tr>
   <tr><td>Swipe back, slant</td><td>up to about 55° from horizontal</td><td><code>MIN_SLOPE</code> = 0.7</td></tr>
   <tr><td>Push with a finger</td><td>56 dp, starting <b>at</b> the edge</td><td><code>threshold</code></td></tr>

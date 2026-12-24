@@ -47,4 +47,17 @@
     <string name="recipe_done">All done!</string>
     <string name="restart">Start again</string>
     <string name="step_number_short">Step %1$d</string>
+    <string name="shopping_title">Shopping list</string>
+    <string name="shopping_lists">Shopping lists</string>
+    <string name="shopping_change_list">Change list</string>
+    <string name="shopping_no_label">No label</string>
+    <string name="shopping_checked">In the cart (%1$d)</string>
+    <string name="shopping_empty">The list is empty</string>
+    <string name="shopping_all_done">All done!</string>
+    <string name="shopping_no_lists">No shopping lists yet: create one on the phone</string>
+    <string name="shopping_offline">No connection: last list received</string>
+    <plurals name="shopping_pending">
+        <item quantity="one">No connection: %1$d change to send</item>
+        <item quantity="other">No connection: %1$d changes to send</item>
+    </plurals>
 </resources>

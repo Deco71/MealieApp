@@ -14,7 +14,9 @@ import java.util.zip.GZIPOutputStream
  *
  * The watch asks for a Mealie API path; the phone calls its own server with its
  * own token and network (VPN included) and sends back the raw answer. Only GET
- * requests are relayed: the watch app is read-only.
+ * requests are relayed. The one thing the watch may change, ticking an item of
+ * a shopping list, has a message of its own ([CHECK_PATH]) that can do nothing
+ * else.
  *
  * The request is small JSON. The response is binary so recipe images fit too:
  * version, status, error, content type, then the body, gzip-compressed unless
@@ -23,6 +25,9 @@ import java.util.zip.GZIPOutputStream
 object RelayProtocol {
     /** Message path; the version lets phone and watch notice a mismatch after an update. */
     const val PATH = "/mealie/relay/v1"
+
+    /** Ticks or unticks a shopping list item: a [CheckItemRequest], answered like a relayed request (no body). */
+    const val CHECK_PATH = "/mealie/relay/v1/check-item"
 
     /** Capability the phone app declares (res/values/wear.xml), so the watch finds the right node. */
     const val PHONE_CAPABILITY = "mealie_relay_v1"
@@ -36,6 +41,10 @@ object RelayProtocol {
     fun encodeRequest(request: RelayRequest): ByteArray = json.encodeToString(request).encodeToByteArray()
 
     fun decodeRequest(bytes: ByteArray): RelayRequest = json.decodeFromString(bytes.decodeToString())
+
+    fun encodeCheckItem(request: CheckItemRequest): ByteArray = json.encodeToString(request).encodeToByteArray()
+
+    fun decodeCheckItem(bytes: ByteArray): CheckItemRequest = json.decodeFromString(bytes.decodeToString())
 
     fun encodeResponse(response: RelayResponse): ByteArray {
         val compress = response.body.isNotEmpty() && !isCompressed(response.contentType)
@@ -79,6 +88,9 @@ object RelayProtocol {
 /** [path] is relative to the server, with query: e.g. "/api/households/mealplans?page=1". */
 @Serializable
 data class RelayRequest(val method: String, val path: String)
+
+@Serializable
+data class CheckItemRequest(val itemId: String, val checked: Boolean)
 
 /** Mealie's answer as the phone got it, or an [error] when the phone could not ask at all. */
 class RelayResponse(

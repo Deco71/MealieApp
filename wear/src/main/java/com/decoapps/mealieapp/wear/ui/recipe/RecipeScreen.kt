@@ -69,6 +69,7 @@ import com.decoapps.mealieapp.shared.recipe.stepSections
 import com.decoapps.mealieapp.shared.recipe.text
 import com.decoapps.mealieapp.shared.recipe.times
 import com.decoapps.mealieapp.wear.R
+import com.decoapps.mealieapp.wear.ui.common.SwipeBackBox
 import kotlin.math.roundToInt
 
 @Composable

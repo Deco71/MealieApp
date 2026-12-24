@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: talking to Mealie · API areas &amp; endpoints</div>
 <h1>API areas &amp; endpoints</h1>
 <p class="tldr">Every Mealie endpoint the apps call, grouped as in the code: recipes, meal plans, shopping lists, units and foods.</p>
-<p class="files">RecipesApi.kt · 123 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 67 · IngredientsApi.kt · 45</p>
+<p class="files">RecipesApi.kt · 123 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 102 · IngredientsApi.kt · 45</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -64,13 +64,17 @@
 <h2 id="shopping">Shopping lists</h2>
 <table>
   <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun lists(">lists</a></td><td><code>GET api/households/shopping/lists</code></td><td>Names only; first 50.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun get(listId">get</a></td><td><code>GET …/lists/{id}</code></td><td>With all items. Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun lists(">lists</a></td><td><code>GET api/households/shopping/lists</code></td><td>Names only; first 50, or all with <code>perPage = -1</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun get(listId">get</a></td><td><code>GET …/lists/{id}</code></td><td>With all items and the order of the labels.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun createList(">createList</a></td><td><code>POST …/shopping/lists</code></td><td>A new, empty list.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun deleteList(">deleteList</a></td><td><code>DELETE …/lists/{id}</code></td><td>With its items.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun labels(">labels</a></td><td><code>GET api/groups/labels?perPage=-1</code></td><td>All of the group's labels.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun addRecipes(">addRecipes</a></td><td><code>POST …/lists/{id}/recipe</code></td><td>Ingredients of several recipes, each with its scale.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun addItem(">addItem</a></td><td><code>POST …/shopping/items</code></td><td>Free text. Not used by a screen today.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun setChecked(">setChecked</a></td><td><code>GET</code> then <code>PUT …/items/{id}</code></td><td>Tick. Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun addItem(">addItem</a></td><td><code>POST …/shopping/items</code></td><td>Free text. Mealie adds it to an equal, unticked item if there is one, and the answer is then that item.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun setChecked(">setChecked</a></td><td><code>GET</code> then <code>PUT …/items/{id}</code></td><td>Tick or untick.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun editItem(">editItem</a></td><td><code>GET</code> then <code>PUT …/items/{id}</code></td><td>Note, quantity and label. Drops the old <code>label</code> object: Mealie goes by <code>labelId</code>.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun updateItem(">updateItem</a></td><td><code>GET</code> then <code>PUT …/items/{id}</code></td><td>Returns every item Mealie touched.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun deleteItem(">deleteItem</a></td><td><code>DELETE …/items/{id}</code></td><td>Not used by a screen today.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt" data-sym="suspend fun deleteItems(">deleteItems</a></td><td><code>DELETE …/shopping/items?ids=…&amp;ids=…</code></td><td>One or more.</td></tr>
 </table>
 
 <h2 id="ingredients">Units and foods</h2>

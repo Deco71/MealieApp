@@ -14,7 +14,7 @@
 <div class="crumbs">Watch app · Meal plan</div>
 <h1>Meal plan</h1>
 <p class="tldr">Today and the next six days, read-only, kept on screen while it refreshes.</p>
-<p class="files">MealPlanViewModel.kt · 106 · MealPlanScreen.kt · 248 · WatchPlan.kt · 30 · DateText.kt · 18</p>
+<p class="files">MealPlanViewModel.kt · 106 · MealPlanScreen.kt · 240 · WatchPlan.kt · 30 · DateText.kt · 18</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -23,6 +23,7 @@
   <li>Reloads on return if the data is older than five minutes, or if the day has changed.</li>
   <li>Keeps the old plan on screen while loading, and when loading fails.</li>
   <li>Opens a recipe with a tap. Notes have nothing more to show.</li>
+  <li>Is one of the two <a href="../watch/shopping.html">home pages</a>.</li>
 </ul>
 
 <h2 id="map">Map</h2>
@@ -65,8 +66,8 @@ plan.hasMeals               // true</code></pre>
 <details><summary>Working off the main thread <span class="lvl">depth 2</span></summary><div class="body">
 <p>A watch is slow enough for JSON parsing to freeze a scrolling list. Loading, parsing and layout run on <code>Dispatchers.Default</code>; only the finished plan reaches the screen.</p>
 </div></details>
-<details><summary>Nothing is saved on the watch <span class="lvl">depth 2</span></summary><div class="body">
-<p>The plan lives in the view model. When the system ends the process, it is gone and the next start loads it again through the phone. The local cache described in <code>docs/ARCHITECTURE.md</code> is not built yet.</p>
+<details><summary>The plan is not saved on the watch <span class="lvl">depth 2</span></summary><div class="body">
+<p>The plan lives in the view model. When the system ends the process, it is gone and the next start loads it again through the phone. Only the <a href="../core/shopping.html">shopping list</a> is kept in a file.</p>
 </div></details>
 <details><summary>Walkthrough: refreshIfStale <span class="lvl">depth 3 · line by line</span></summary><div class="body">
 <div class="walk">

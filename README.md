@@ -5,10 +5,10 @@ An unofficial Android and Wear OS client for [Mealie](https://mealie.io), the se
 - **Phone app**: a full Mealie client, covering what the web app offers:
   recipes, meal plans, shopping lists, cookbooks and organizers
   (categories, tags, tools, foods, units).
-- **Wear OS app**: read-only, always on your wrist:
+- **Wear OS app**: always on your wrist, read-only except for ticks:
   - the meal plan
   - recipes, step by step, opened from the meal plan or sent from the phone
-  - shopping lists
+  - the shopping list, with items to tick off
 
 Requires **Mealie v3 or later**.
 
@@ -16,7 +16,7 @@ Requires **Mealie v3 or later**.
 
 ```
 mobile/   # Android phone app (Jetpack Compose) — talks to the Mealie API
-wear/     # Wear OS app (Compose for Wear OS) — read-only, data from the phone
+wear/     # Wear OS app (Compose for Wear OS) — data from the phone
 shared/   # Common code: data models, Data Layer paths, color palette
 ```
 

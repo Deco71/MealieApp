@@ -18,6 +18,7 @@ window.BOOK_GLOSSARY.push(
   { term: 'MdInline', def: 'A piece of text inside a block: plain, bold, italic, struck, code, link or line break.', href: 'core/markdown.html', see: 'Markdown' },
   { term: 'MealieApiException', def: 'Mealie answered with an HTTP error. Carries the status and Mealie\'s own explanation.', href: 'core/api-client.html', see: 'API client' },
   { term: 'mealieEngine', def: 'Makes the OkHttp engine for a server, with the approved certificate if there is one.', href: 'core/tls.html', see: 'Certificates' },
+  { term: 'Pending tick', def: 'A shopping list item ticked on this device that the server does not have yet.', href: 'core/shopping.html', see: 'Shopping list logic' },
   { term: 'Pin mismatch', def: 'The server showed an untrusted certificate that is not the approved one. The app refuses it and says that the certificate changed.', href: 'core/tls.html', see: 'Certificates' },
   { term: 'Plan layout', def: 'Meal plan entries grouped into weeks, days and meal types.', href: 'core/plan-layout.html', see: 'Plan layout' },
   { term: 'Raw JSON', def: 'Mealie\'s answer as a <code>JsonObject</code>, with every field, known or not.', href: 'algorithms/safe-updates.html', see: 'Updates that lose nothing' },
@@ -28,5 +29,6 @@ window.BOOK_GLOSSARY.push(
   { term: 'Scale', def: 'Multiplies a recipe\'s quantities. 1 is the recipe as written.', href: 'core/recipe-view.html', see: 'Display helpers' },
   { term: 'SNI', def: 'The server name sent at the start of a TLS handshake, so a proxy with several sites can pick the right certificate.', href: 'core/tls.html', see: 'Certificates' },
   { term: 'TOFU', def: 'Trust on first use: the user approves a certificate once, and only that exact one is accepted from then on.', href: 'core/tls.html', see: 'Certificates' },
+  { term: 'ShoppingRepository', def: 'The shopping list on a device: kept in a file, ticked offline, sent when possible.', href: 'core/shopping.html', see: 'Shopping list logic' },
   { term: 'tokenProvider', def: 'A function the API client calls to get the token, so it need not know where it is stored.', href: 'core/api-client.html', see: 'API client' },
 );

@@ -14,13 +14,13 @@
 <div class="crumbs">Shared: logic &amp; drawing · Relay engine &amp; protocol</div>
 <h1>Relay engine &amp; protocol</h1>
 <p class="tldr">Makes the phone look like a network: a Ktor engine that sends requests as messages, and the bytes they travel in.</p>
-<p class="files">RelayEngine.kt · 56 · RelayProtocol.kt · 122</p>
+<p class="files">RelayEngine.kt · 56 · RelayProtocol.kt · 134</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li><code>RelayEngine</code> replaces the watch's network. <code>MealieClient</code> and Coil run on it unchanged.</li>
   <li>Sends only the <b>path and query</b>. The phone adds the server address and the token.</li>
-  <li>Refuses anything but GET before sending: the watch app is read-only.</li>
+  <li>Refuses anything but GET before sending. The one change the watch can make, a tick on the shopping list, does not go through this engine: see <a href="../formats/relay-v1.html#check">its message</a>.</li>
   <li><code>RelayProtocol</code> encodes request (JSON) and answer (binary, gzip). Byte by byte: <a href="../formats/relay-v1.html">Relay messages v1</a>.</li>
   <li>Pure Kotlin and Java: no Android, so the whole chain is tested on the JVM.</li>
 </ul>

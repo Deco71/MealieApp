@@ -98,7 +98,7 @@
 
     <!-- Shopping list -->
     <string name="choose_shopping_list">Add to shopping list</string>
-    <string name="no_shopping_lists">There are no shopping lists yet. Create one in Mealie.</string>
+    <string name="no_shopping_lists">There are no shopping lists yet. Create one in the Shopping tab.</string>
     <string name="untitled_list">Untitled list</string>
     <string name="shopping_added">Ingredients added</string>
     <string name="shopping_no_recipes">There are no recipes to add</string>
@@ -192,4 +192,31 @@
     <string name="settings_watch_step_images_detail">Show on the watch the images written in recipe steps. The phone shrinks each one and it loads only when its step is on screen.</string>
     <string name="local_network_hint">Android is blocking this app from the local network. If your server is at home or behind a VPN, allow it in the app\'s settings, under Permissions.</string>
     <string name="local_network_settings">Open app settings</string>
+    <string name="shopping_title">Shopping</string>
+    <string name="shopping_change_list">Change list</string>
+    <string name="shopping_new_list">New list</string>
+    <string name="shopping_list_name">Name of the list</string>
+    <string name="shopping_no_lists">There are no shopping lists yet.</string>
+    <string name="shopping_add_item">Add an item</string>
+    <string name="shopping_edit_item">Edit item</string>
+    <string name="shopping_item_text">Item</string>
+    <string name="shopping_item_note">Note</string>
+    <string name="shopping_item_quantity">Quantity</string>
+    <string name="shopping_item_label">Label</string>
+    <string name="shopping_no_label">No label</string>
+    <string name="shopping_empty">The list is empty.</string>
+    <string name="shopping_all_done">All done!</string>
+    <string name="shopping_checked">In the cart (%1$d)</string>
+    <string name="shopping_delete_checked">Delete ticked items</string>
+    <string name="shopping_delete_list">Delete list</string>
+    <string name="shopping_delete_list_confirm">Delete “%1$s” and all its items? This cannot be undone.</string>
+    <string name="shopping_offline">No connection: this is the last list received.</string>
+    <plurals name="shopping_offline_pending">
+        <item quantity="one">No connection: %1$d change will be sent later.</item>
+        <item quantity="other">No connection: %1$d changes will be sent later.</item>
+    </plurals>
+    <plurals name="shopping_delete_checked_confirm">
+        <item quantity="one">Delete %1$d ticked item? This cannot be undone.</item>
+        <item quantity="other">Delete %1$d ticked items? This cannot be undone.</item>
+    </plurals>
 </resources>

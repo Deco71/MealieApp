@@ -1,6 +1,9 @@
 package com.decoapps.mealieapp.wear.relay
 
 import android.content.Context
+import com.decoapps.mealieapp.shared.api.MealieApiException
+import com.decoapps.mealieapp.shared.api.MealieUnauthorizedException
+import com.decoapps.mealieapp.shared.relay.CheckItemRequest
 import com.decoapps.mealieapp.shared.relay.RelayError
 import com.decoapps.mealieapp.shared.relay.RelayException
 import com.decoapps.mealieapp.shared.relay.RelayProtocol
@@ -25,11 +28,24 @@ class PhoneRelay(context: Context) {
 
     @Volatile private var phoneNodeId: String? = null
 
-    suspend fun send(request: RelayRequest): RelayResponse {
+    suspend fun send(request: RelayRequest): RelayResponse = ask(RelayProtocol.PATH, RelayProtocol.encodeRequest(request))
+
+    /** Ticks or unticks a shopping list item: the one change the watch can make. */
+    suspend fun checkItem(itemId: String, checked: Boolean) {
+        val response = ask(RelayProtocol.CHECK_PATH, RelayProtocol.encodeCheckItem(CheckItemRequest(itemId, checked)))
+        response.error?.let { throw RelayException(it, response.message) }
+        when (response.status) {
+            in 200..299 -> Unit
+            401, 403 -> throw MealieUnauthorizedException(response.status, response.message.orEmpty())
+            else -> throw MealieApiException(response.status, response.message.orEmpty())
+        }
+    }
+
+    private suspend fun ask(path: String, request: ByteArray): RelayResponse {
         val node = phoneNodeId ?: findPhone().also { phoneNodeId = it }
         val answer = try {
             withTimeout(TIMEOUT_MS) {
-                messageClient.sendRequest(node, RelayProtocol.PATH, RelayProtocol.encodeRequest(request)).await()
+                messageClient.sendRequest(node, path, request).await()
             }
         } catch (e: TimeoutCancellationException) {
             throw RelayException(RelayError.TIMEOUT)

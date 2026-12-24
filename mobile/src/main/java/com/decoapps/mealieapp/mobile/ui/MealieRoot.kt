@@ -44,7 +44,7 @@ fun MealieRoot(container: AppContainer) {
                         ask = !container.localNetworkAsked && context.missesLocalNetwork(),
                         onAsked = { container.localNetworkAsked = true },
                     ) {
-                        MainNavigation(client, container, today, onLogout = { scope.launch { container.sessionStore.clear() } })
+                        MainNavigation(client, container, today, onLogout = { scope.launch { container.signOut() } })
                     }
                 }
             }

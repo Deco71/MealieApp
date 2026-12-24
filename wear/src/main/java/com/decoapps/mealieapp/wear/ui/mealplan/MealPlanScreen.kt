@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,8 +33,6 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CircularProgressIndicator
-import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListSubHeader
@@ -52,6 +49,7 @@ import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import com.decoapps.mealieapp.shared.plan.MealSection
 import com.decoapps.mealieapp.wear.R
+import com.decoapps.mealieapp.wear.ui.common.RefreshButton
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
 
@@ -83,14 +81,7 @@ fun MealPlanContent(
     val spec = rememberTransformationSpec()
     val plan = state.plan
 
-    ScreenScaffold(
-        scrollState = listState,
-        edgeButton = {
-            EdgeButton(onClick = onRefresh, buttonSize = EdgeButtonSize.ExtraSmall, enabled = !state.loading) {
-                Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
-            }
-        },
-    ) { contentPadding ->
+    ScreenScaffold(scrollState = listState) { contentPadding ->
         TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
             item {
                 ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
@@ -135,6 +126,7 @@ fun MealPlanContent(
                     }
                 }
             }
+            item { RefreshButton(onRefresh, enabled = !state.loading, Modifier.transformedHeight(this, spec)) }
         }
     }
 }

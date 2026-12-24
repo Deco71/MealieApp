@@ -26,13 +26,15 @@
     <a href="watch/meal-plan.html"><rect x="26" y="50" width="120" height="50" rx="8"/></a>
     <a href="watch/recipe.html"><rect x="156" y="50" width="120" height="50" rx="8"/></a>
     <a href="watch/gestures.html"><rect x="156" y="115" width="120" height="50" rx="8"/></a>
+    <a href="watch/shopping.html"><rect x="26" y="115" width="120" height="50" rx="8"/></a>
     <a href="watch/app.html"><rect x="26" y="230" width="250" height="50" rx="8"/></a>
     <a href="phone/setup.html"><rect x="426" y="50" width="120" height="50" rx="8"/></a>
     <a href="phone/planner.html"><rect x="556" y="50" width="120" height="50" rx="8"/></a>
     <a href="phone/recipe-list.html"><rect x="686" y="50" width="120" height="50" rx="8"/></a>
     <a href="phone/recipe-detail.html"><rect x="426" y="110" width="120" height="50" rx="8"/></a>
     <a href="phone/recipe-editor.html"><rect x="556" y="110" width="120" height="50" rx="8"/></a>
-    <a href="phone/settings.html"><rect x="686" y="110" width="120" height="50" rx="8"/></a>
+    <a href="phone/shopping.html"><rect x="686" y="110" width="56" height="50" rx="8"/></a>
+    <a href="phone/settings.html"><rect x="750" y="110" width="56" height="50" rx="8"/></a>
     <a href="phone/app.html"><rect x="426" y="170" width="380" height="40" rx="8"/></a>
     <a href="phone/relay-service.html"><rect x="426" y="230" width="380" height="50" rx="8"/></a>
     <a href="core/api-client.html"><rect x="426" y="390" width="180" height="50" rx="8"/></a>
@@ -45,14 +47,15 @@
     <a href="core/plan-layout.html"><rect x="226" y="455" width="180" height="50" rx="8"/></a>
     <a href="core/recipe-view.html"><rect x="26" y="520" width="180" height="50" rx="8"/></a>
     <a href="core/recipe-draft.html"><rect x="226" y="520" width="180" height="50" rx="8"/></a>
-    <a href="core/theme.html"><rect x="426" y="520" width="380" height="50" rx="8"/></a>
+    <a href="core/shopping.html"><rect x="426" y="520" width="180" height="50" rx="8"/></a>
+    <a href="core/theme.html"><rect x="626" y="520" width="180" height="50" rx="8"/></a>
     <rect x="870" y="215" width="100" height="80" rx="8" fill="#e8efff"/>
   </g>
   <g text-anchor="middle" pointer-events="none">
-    <text x="86" y="80">Meal plan</text><text x="216" y="80">Recipe pages</text><text x="216" y="145">Gestures</text>
+    <text x="86" y="80">Meal plan</text><text x="216" y="80">Recipe pages</text><text x="216" y="145">Gestures</text><text x="86" y="137">Home,</text><text x="86" y="153">shopping list</text>
     <text x="151" y="252">App shell + PhoneRelay</text><text x="151" y="270" class="small">no address, no token</text>
     <text x="486" y="80">Setup</text><text x="616" y="80">Meal planner</text><text x="746" y="80">Recipe list</text>
-    <text x="486" y="140">Recipe</text><text x="616" y="140">Recipe editor</text><text x="746" y="140">Settings</text>
+    <text x="486" y="140">Recipe</text><text x="616" y="140">Recipe editor</text><text x="714" y="139" class="small">Shopping</text><text x="778" y="139" class="small">Settings</text>
     <text x="616" y="195">App shell, navigation, session</text>
     <text x="616" y="252">Relay service</text><text x="616" y="270" class="small">started by Play Services, app closed or not</text>
     <text x="116" y="412">Relay engine</text><text x="116" y="429" class="small">requests as messages</text>
@@ -60,7 +63,7 @@
     <text x="516" y="412">API client</text><text x="516" y="429" class="small">Ktor</text>
     <text x="716" y="412">Certificates</text><text x="716" y="429" class="small">trust on first use</text>
     <text x="116" y="485">Markdown</text><text x="316" y="485">Plan layout</text><text x="516" y="485">API areas</text><text x="716" y="485">Models</text>
-    <text x="116" y="550">Display helpers</text><text x="316" y="550">Recipe draft</text><text x="616" y="550">Colours</text>
+    <text x="116" y="550">Display helpers</text><text x="316" y="550">Recipe draft</text><text x="516" y="542">Shopping list logic</text><text x="516" y="559" class="small">works offline</text><text x="716" y="550">Colours</text>
     <text x="920" y="250">Mealie</text><text x="920" y="268" class="small">server, v3+</text>
     <text x="350" y="222" class="small">Data Layer</text><text x="350" y="282" class="small">messages, items</text>
     <text x="846" y="332" class="small">HTTP(S)</text>
@@ -72,7 +75,7 @@
 <table>
   <tr><th>From</th><th>To</th><th>How</th></tr>
   <tr><td>Phone</td><td>Mealie</td><td>HTTP(S), with the token</td></tr>
-  <tr><td>Watch</td><td>Phone</td><td>Request messages, answered by the relay service</td></tr>
+  <tr><td>Watch</td><td>Phone</td><td>Request messages, answered by the relay service: reads, and ticks on the shopping list</td></tr>
   <tr><td>Phone ↔ watch</td><td>each other</td><td>Data items: ticks, watch settings. "Send to watch": a link</td></tr>
   <tr><td>Watch</td><td>Mealie</td><td><b>Never directly</b></td></tr>
   <tr><td><code>shared</code></td><td>the apps</td><td>Never. The apps depend on it, not the other way round</td></tr>
@@ -118,6 +121,13 @@
   <li>Its pager slides to the first step not done. Full story: <a href="algorithms/cooking-sync.html">Cooking together</a>.</li>
 </ol>
 </div></details>
+<details><summary>…you tick an item of the shopping list on the watch <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>The item moves to the cart at once, and the tick is saved on the watch.</li>
+  <li>The watch asks the phone, which changes the item in Mealie.</li>
+  <li>No phone or no server: the tick waits, and goes as soon as it can. More: <a href="core/shopping.html">Shopping list logic</a>.</li>
+</ol>
+</div></details>
 
 <h2 id="principles">Design principles</h2>
 <table>
@@ -128,7 +138,7 @@
   <tr><td>Screens are functions of state</td><td>A view model with one state object, a stateless content function.</td></tr>
   <tr><td>Logic without a screen is plain Kotlin</td><td>In <code>shared</code>, unit tested, reusable on iOS.</td></tr>
   <tr><td>Old data beats an empty screen</td><td>A failed refresh shows an error above what was there.</td></tr>
-  <tr><td>One feature set per device</td><td>The phone does everything. The watch shows what helps while cooking.</td></tr>
+  <tr><td>One feature set per device</td><td>The phone does everything. The watch shows what helps while cooking and shopping.</td></tr>
 </table>
 <p>The reasons behind the larger decisions are in <code>docs/ARCHITECTURE.md</code>. What is planned but missing: <a href="work/known-issues.html#not-built">Not built yet</a>.</p>
 </main>

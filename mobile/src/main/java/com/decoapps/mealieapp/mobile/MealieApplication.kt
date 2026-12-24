@@ -6,8 +6,10 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.decoapps.mealieapp.mobile.data.AppContainer
+import com.decoapps.mealieapp.shared.shopping.ShoppingHost
+import kotlinx.coroutines.flow.first
 
-class MealieApplication : Application(), SingletonImageLoader.Factory {
+class MealieApplication : Application(), SingletonImageLoader.Factory, ShoppingHost {
     lateinit var container: AppContainer
         private set
 
@@ -21,4 +23,7 @@ class MealieApplication : Application(), SingletonImageLoader.Factory {
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.imageCalls })) }
             .build()
+
+    override suspend fun shoppingRepository() =
+        container.sessionStore.session.first()?.let { container.shopping(container.client(it)) }
 }

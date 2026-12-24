@@ -14,12 +14,13 @@
 <div class="crumbs">Phone app · Relay service</div>
 <h1>Relay service</h1>
 <p class="tldr">Answers the watch's requests by calling Mealie with the phone's own address, token and network.</p>
-<p class="files">WatchRelayService.kt · 115 · ImageShrinker.kt · 56 · wear.xml · 7 <span class="tag hot">runs with the app closed</span></p>
+<p class="files">WatchRelayService.kt · 146 · ImageShrinker.kt · 56 · wear.xml · 7 <span class="tag hot">runs with the app closed</span></p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Is started by Google Play Services when the watch sends a request, even if the app is closed.</li>
   <li>Lets through only GET requests to <code>/api/…</code> on the configured server.</li>
+  <li>Makes one kind of change for the watch: ticking a <a href="../core/shopping.html">shopping list</a> item, on a path of its own.</li>
   <li>Calls Mealie through the same client as the app: token, approved certificate and VPN included.</li>
   <li>Shrinks images that do not fit in one answer.</li>
   <li>Answers every failure with a reason the watch can show.</li>
@@ -30,7 +31,9 @@
   <tr><th>Item</th><th>What it is</th></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="class WatchRelayService">WatchRelayService</a></td><td>A <code>WearableListenerService</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="override fun onRequest(">onRequest</a></td><td>Entry point; checks the path and the size of the answer.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun handle(">handle</a></td><td>Validation, session, permission, the call.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun read(">read</a></td><td>A relayed GET.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun checkItem(">checkItem</a></td><td>The tick. The id must look like an id, as it becomes part of an address.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun withMealie(">withMealie</a></td><td>Session, permission, time limit and reasons for failure, for both.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="fun RelayRequest.isAllowed()">isAllowed</a></td><td>The filter that keeps this from being an open proxy.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private fun fitForWatch(">fitForWatch</a></td><td>Shrinks large images.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/ImageShrinker.kt" data-sym="fun shrink(">shrink</a></td><td>Any image → WebP under a size, or null.</td></tr>
@@ -73,8 +76,11 @@ phone answers    status 200, application/json, gzip body</code></pre>
 <div class="walk">
 <pre><b class="n"></b>override fun onRequest(nodeId: String, path: String, request: ByteArray)
 <b class="n"></b>        : Task&lt;ByteArray&gt;? {
-<b class="n">1</b>    if (path != RelayProtocol.PATH) return null
-<b class="n">2</b>    val response = runBlocking { handle(request) }
+<b class="n"></b>    val response = when (path) {
+<b class="n">1</b>        RelayProtocol.PATH -&gt; runBlocking { read(request) }
+<b class="n"></b>        RelayProtocol.CHECK_PATH -&gt; runBlocking { checkItem(request) }
+<b class="n">2</b>        else -&gt; return null
+<b class="n"></b>    }
 <b class="n"></b>    val encoded = RelayProtocol.encodeResponse(response)
 <b class="n"></b>    val answer = if (encoded.size &lt;= RelayProtocol.MAX_RESPONSE_BYTES) {
 <b class="n">3</b>        encoded
@@ -85,8 +91,8 @@ phone answers    status 200, application/json, gzip body</code></pre>
 <b class="n"></b>    return Tasks.forResult(answer)
 <b class="n"></b>}</pre>
 <ol>
-  <li>The manifest filter is a prefix (<code>/mealie/relay/</code>), so a future <code>v2</code> would arrive here too.</li>
   <li>Blocking is wanted. The callback runs on a background thread, and the service could be stopped as soon as it returns.</li>
+  <li>The manifest filter is a prefix (<code>/mealie/relay/</code>), so a future <code>v2</code> would arrive here too.</li>
   <li>Checked after compression, on the bytes that will really travel.</li>
 </ol>
 </div>

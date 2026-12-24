@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home pages &amp; shopping list · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Watch app · Home pages &amp; shopping list</div>
+<h1>Home pages &amp; shopping list</h1>
+<p class="tldr">The watch's two first-level pages side by side, and the list that can be ticked from the wrist.</p>
+<p class="files">HomeScreen.kt · 38 · HomePageStore.kt · 17 · ShoppingScreen.kt · 222 · RefreshButton.kt · 30</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>Shows the <a href="../watch/meal-plan.html">meal plan</a> and the shopping list as two pages, swiped sideways, with dots at the bottom.</li>
+  <li>Opens on the page used last: at the shop every look at the wrist finds the list again.</li>
+  <li>Ticks items, also offline. Everything else about lists is for the phone.</li>
+  <li>Offers a choice of list only when there is more than one.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/home/HomeScreen.kt" data-sym="fun HomeScreen(">HomeScreen</a></td><td>The pager. A swipe right on the first page leaves the app.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/home/HomeScreen.kt" data-sym="enum class HomePage">HomePage</a></td><td><code>MEAL_PLAN</code>, <code>SHOPPING</code>. The order is saved: new pages go last.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/home/HomePageStore.kt" data-sym="class HomePageStore(">HomePageStore</a></td><td>Remembers the page.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/shopping/ShoppingScreen.kt" data-sym="fun ShoppingScreen(">ShoppingScreen</a></td><td>Updates every 30 seconds while it is the current page.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/shopping/ShoppingScreen.kt" data-sym="fun ShoppingContent(">ShoppingContent</a></td><td>The stateless list.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/shopping/ShoppingScreen.kt" data-sym="fun ShoppingListPicker(">ShoppingListPicker</a></td><td>Picks a list; a screen of its own.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/common/RefreshButton.kt" data-sym="fun RefreshButton(">RefreshButton</a></td><td>Last line of both pages.</td></tr>
+</table>
+
+<h2 id="example">Example</h2>
+<pre><code>HomeScreen(startPage = homePages.page, onPageShown = { homePages.page = it }, onExit = { moveTaskToBack(true) }) { page, isCurrent -&gt;
+    // MealPlanScreen or ShoppingScreen
+}</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>Leaving the app <span class="lvl">depth 2</span></summary><div class="body">
+<p>The pager would take most swipes to the right, as on a recipe, so the home uses <a href="../watch/gestures.html">SwipeBackBox</a> too. The app goes to the background and is not closed: its data is still there on return. One second later the box puts the page back in place, or it would be found swiped away.</p>
+<p>From the shopping list the first swipe goes to the meal plan and the second one leaves.</p>
+</div></details>
+<details><summary>No keys on the items <span class="lvl">depth 2</span></summary><div class="body">
+<p>A ticked item moves to the cart at the bottom. With a key the list would scroll down after it; without keys the next item takes its place under the finger.</p>
+</div></details>
+<details><summary>Ticks go through the phone <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>WearApplication.shopping</code> uses the shared <a href="../core/shopping.html">repository</a> with <code>PhoneRelay.checkItem</code> for ticks. Reading goes through the relay like everything else.</p>
+</div></details>
+<div class="gotcha">Refresh is not an edge button here: the page dots sit where that would be.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../core/shopping.html">Shopping list logic</a> · <a href="../watch/meal-plan.html">Meal plan</a> · <a href="../watch/gestures.html">Gestures</a> · <a href="../watch/app.html">App shell</a></p>
+</main>
+</body>
+</html>

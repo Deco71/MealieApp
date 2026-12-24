@@ -34,19 +34,18 @@
 <p>The README and <code>docs/ARCHITECTURE.md</code> describe the goal. This is what the code does not have today:</p>
 <table>
   <tr><th>Feature</th><th>State</th></tr>
-  <tr><td>Shopping lists on the phone</td><td>Only "add ingredients to a list". No screen to see, tick or create lists. The API calls exist.</td></tr>
-  <tr><td>Shopping lists on the watch</td><td>Nothing yet</td></tr>
+  <tr><td>Shopping lists: choosing food and unit of an item, renaming a list, order of the labels</td><td>Not in the app. New items are free text; the web app does the rest.</td></tr>
   <tr><td>Cookbooks, and managing categories, tags, tools, foods, units</td><td>Nothing, except creating a unit or food from the recipe editor</td></tr>
   <tr><td>Hybrid mode (watch calls the server directly)</td><td>Designed only</td></tr>
-  <tr><td>Local cache on the watch, offline use</td><td>Not built: data lives in memory. Only photos are cached, by Coil.</td></tr>
-  <tr><td>Queue for writes while offline</td><td>Designed only</td></tr>
+  <tr><td>Meal plan and recipes offline on the watch</td><td>Not built: they live in memory. Kept are the shopping list and, by Coil, the photos.</td></tr>
+  <tr><td>Queue for writes while offline</td><td>Only for ticks on the shopping list</td></tr>
   <tr><td>Advice about battery optimisation at setup</td><td>Not built</td></tr>
 </table>
 
 <h2 id="docs">Where the docs differ from the code</h2>
 <table>
   <tr><th><code>docs/ARCHITECTURE.md</code> says</th><th>The code</th></tr>
-  <tr><td>The watch "keeps a local cache and stays usable offline", and "shows cached data first"</td><td>No cache beyond the running process</td></tr>
+  <tr><td>The watch "shows cached data first"</td><td>Only the shopping list does</td></tr>
   <tr><td>The phone "returns only the fields the watch shows"</td><td>It returns Mealie's whole answer, compressed</td></tr>
   <tr><td>"The relay relies on Google Play Services waking <code>RelayService</code>"</td><td>The class is <code>WatchRelayService</code></td></tr>
   <tr><td>The phone app and the relay service "must request and check this permission" (local network)</td><td>The phone app does both. The relay service only checks it, as it has no screen to ask from</td></tr>
