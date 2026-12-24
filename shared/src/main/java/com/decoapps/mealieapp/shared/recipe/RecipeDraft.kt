@@ -9,6 +9,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * What the recipe editor changes, built from the recipe's raw JSON and written
@@ -202,7 +203,8 @@ data class RecipeDraft(
 
 /**
  * Reads the free-text times of older recipes when they are simple:
- * "1 h 30 min", "1 hour 30 minutes", "45 min", "PT1H30M", "90". Null otherwise.
+ * "1 h 30 min", "1h30m", "1h30", "1.5 hours", "45 min", "PT1H30M", "90".
+ * Null otherwise: better no time than a wrong one.
  */
 fun parseLegacyDuration(text: String): Int? {
     val t = text.trim().lowercase()
@@ -212,13 +214,23 @@ fun parseLegacyDuration(text: String): Int? {
         val (h, min, s) = m.destructured
         return (h.toIntOrNull() ?: 0) * 3600 + (min.toIntOrNull() ?: 0) * 60 + (s.toIntOrNull() ?: 0)
     }
-    val parts = Regex("(\\d+)\\s*(h|hr|hrs|hour|hours|ora|ore|m|min|mins|minute|minutes|minuto|minuti)\\b").findAll(t).toList()
+    val parts = DURATION_PART.findAll(t).toList()
     if (parts.isEmpty()) return null
-    return parts.sumOf { m ->
-        val value = m.groupValues[1].toInt()
-        if (m.groupValues[2].startsWith("h") || m.groupValues[2].startsWith("or")) value * 3600 else value * 60
+    val seconds = parts.sumOf { m ->
+        val value = m.groupValues[1].replace(',', '.').toDouble()
+        val hours = m.groupValues[2].startsWith("h") || m.groupValues[2].startsWith("or")
+        value * if (hours) 3600 else 60
     }
+    // "1h30": minutes without a unit after the hours.
+    val minutes = MINUTES_AFTER_HOURS.find(t)?.groupValues?.get(1)?.toInt() ?: 0
+    return (seconds + minutes * 60).roundToInt()
 }
+
+/** A number with its unit. Not the lower half of a fraction, and no letter right after the unit ("months"). */
+private val DURATION_PART =
+    Regex("(?<![\\d.,/])(\\d+(?:[.,]\\d+)?)\\s*(hours|hour|hrs|hr|h|ora|ore|minutes|minute|minuto|minuti|mins|min|m)(?![a-z])")
+
+private val MINUTES_AFTER_HOURS = Regex("\\d\\s*(?:hours|hour|hrs|hr|h|ora|ore)\\s*(\\d{1,2})$")
 
 /** 2.0 -> "2", 1.5 -> "1.5": a number as typed in a field. */
 private fun formatPlain(value: Double): String {

@@ -143,4 +143,16 @@ class RecipeTest {
         assertEquals(5400, parseLegacyDuration("PT1H30M"))
         assertNull(parseLegacyDuration("overnight"))
     }
+
+    @Test
+    fun `free-text durations, compact and decimal ones included`() {
+        val hourAndHalf = 90 * 60
+        listOf("1h30m", "1.5 hours", "1,5 ore", "1h30", "1 h 30", "1 h 30 min", "1h 30m", "1 hour 30 minutes", "90", "PT1H30M", "90min")
+            .forEach { assertEquals(it, hourAndHalf, parseLegacyDuration(it)) }
+        assertEquals(70 * 60, parseLegacyDuration("1 ora e 10 minuti"))
+        assertEquals(45 * 60, parseLegacyDuration("45 min"))
+        assertEquals(2 * 3600, parseLegacyDuration("2h"))
+        // Not understood is better than wrong: the text then stays as it is.
+        listOf("overnight", "2 days", "1/2 hour", "1 1/2 hours", "", "3 months").forEach { assertNull(it, parseLegacyDuration(it)) }
+    }
 }

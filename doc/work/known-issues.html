@@ -17,21 +17,6 @@
 <div class="note">Found on 24 December 2026, at commit <code>89dca8b</code>. "Run" means the behaviour was reproduced with a throwaway test; "read" means it follows from the code. Remove an entry when you fix it, together with the gotcha on its page.</div>
 
 <h2 id="fix">Worth fixing</h2>
-<h3 id="durations">Compact durations are misread (shared)</h3>
-<ul>
-  <li><b>Seen by:</b> editing a recipe whose old text time is written like this. <i>Run:</i></li>
-</ul>
-<table>
-  <tr><th>Text</th><th>Read as</th><th>Should be</th></tr>
-  <tr><td><code>1h30m</code></td><td>30 min</td><td>1 h 30 min</td></tr>
-  <tr><td><code>1.5 hours</code></td><td>5 h</td><td>1 h 30 min</td></tr>
-  <tr><td><code>1h30</code></td><td>nothing</td><td>1 h 30 min</td></tr>
-  <tr><td><code>1h 30m</code>, <code>1 hour 30 minutes</code>, <code>PT1H30M</code></td><td>right</td><td></td></tr>
-</table>
-<ul>
-  <li><b>Harm:</b> the editor shows a wrong time. It is saved only if the user edits that same field.</li>
-  <li><b>Where:</b> the regular expression in <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun parseLegacyDuration(">parseLegacyDuration</a>.</li>
-</ul>
 <h3 id="planner-picker">The shopping list dialog spins forever after an error (planner)</h3>
 <ul>
   <li><b>Seen by:</b> any failure while loading the lists. The message shows, but the dialog waits until "Cancel". <i>Run.</i></li>
