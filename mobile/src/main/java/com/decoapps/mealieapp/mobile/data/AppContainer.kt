@@ -19,7 +19,10 @@ class AppContainer(context: Context) {
 
     val watchLauncher = WatchLauncher(context)
 
-    private var cached: Pair<Session, MealieClient>? = null
+    @Volatile private var cached: Pair<Session, MealieClient>? = null
+
+    /** Loads images from the server in use, with the certificate approved for it. */
+    val imageCalls = ServerImageCalls { cached?.first }
 
     /** A client for [session], reused while the session does not change (keeps connections open). */
     @Synchronized

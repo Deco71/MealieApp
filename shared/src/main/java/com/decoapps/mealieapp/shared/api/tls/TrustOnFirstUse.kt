@@ -5,6 +5,7 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import java.net.InetSocketAddress
 import java.net.URI
 import java.security.KeyStore
@@ -84,13 +85,15 @@ class PinningTrustManager(
  * whatever its name; without, it is the plain system trust.
  */
 fun mealieEngine(pinnedSha256: String?): HttpClientEngine = OkHttp.create {
-    if (pinnedSha256 == null) return@create
-    config {
-        val trustManager = PinningTrustManager(pinnedSha256)
-        val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), null) }
-        sslSocketFactory(context.socketFactory, trustManager)
-        hostnameVerifier(pinnedHostnameVerifier(pinnedSha256))
-    }
+    if (pinnedSha256 != null) config { trustCertificate(pinnedSha256) }
+}
+
+/** Trusts what the system trusts, plus the certificate with this fingerprint, whatever its name. */
+fun OkHttpClient.Builder.trustCertificate(pinnedSha256: String): OkHttpClient.Builder {
+    val trustManager = PinningTrustManager(pinnedSha256)
+    val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), null) }
+    return sslSocketFactory(context.socketFactory, trustManager)
+        .hostnameVerifier(pinnedHostnameVerifier(pinnedSha256))
 }
 
 /** The system's name check, or the approved certificate whatever its name. */

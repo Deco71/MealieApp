@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · App shell &amp; navigation</div>
 <h1>App shell &amp; navigation</h1>
 <p class="tldr">How the phone app starts, decides between setup and content, and moves between screens.</p>
-<p class="files">AndroidManifest.xml · 48 · MainActivity.kt · 28 · MealieApplication.kt · 14 · AppContainer.kt · 31 · MealieRoot.kt · 48 · MainNavigation.kt · 159</p>
+<p class="files">AndroidManifest.xml · 48 · MainActivity.kt · 28 · MealieApplication.kt · 24 · AppContainer.kt · 34 · MealieRoot.kt · 48 · MainNavigation.kt · 159 · ServerImageCalls.kt · 36</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -27,9 +27,10 @@
 <h2 id="map">Map</h2>
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MealieApplication.kt" data-sym="class MealieApplication">MealieApplication</a></td><td>Creates the container. The relay service uses it too, with no screen open.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="class AppContainer(">AppContainer</a></td><td><code>sessionStore</code>, <code>settingsStore</code>, <code>cookingSync</code>, <code>watchLauncher</code>, <code>client(session)</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MealieApplication.kt" data-sym="class MealieApplication">MealieApplication</a></td><td>Creates the container and Coil's image loader. The relay service uses the container too, with no screen open.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="class AppContainer(">AppContainer</a></td><td><code>sessionStore</code>, <code>settingsStore</code>, <code>cookingSync</code>, <code>watchLauncher</code>, <code>client(session)</code>, <code>imageCalls</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="fun client(session">client</a></td><td>The client for a session, reused while the session does not change.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/ServerImageCalls.kt" data-sym="class ServerImageCalls(">ServerImageCalls</a></td><td>Network calls for images, with the certificate approved for the server.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MainActivity.kt" data-sym="class MainActivity">MainActivity</a></td><td>The only activity: theme, background, <code>MealieRoot</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MealieRoot.kt" data-sym="fun MealieRoot(">MealieRoot</a></td><td>Loading → setup or app.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="fun MainNavigation(">MainNavigation</a></td><td>Routes, and the wiring of screens to view models.</td></tr>
@@ -76,9 +77,17 @@ composable&lt;CookbooksRoute&gt; {                                   // 2. in Ma
 <details><summary>One-shot events <span class="lvl">depth 2</span></summary><div class="body">
 <p>Messages, "open this recipe" and "saved" are nullable fields in the state. The screen acts on them in a <code>LaunchedEffect</code> and calls the view model back (<code>messageShown()</code>, <code>openedHandled()</code>) to clear them. So nothing is lost on rotation, and nothing happens twice.</p>
 </div></details>
+<details id="images"><summary>Images and the approved certificate <span class="lvl">depth 2</span></summary><div class="body">
+<p>Coil keeps one image loader for the life of the process, while the user can sign in to another server or approve another certificate at any time. So the loader gets a call factory that looks at the current session for every image:</p>
+<ul>
+  <li><b>Image on the user's server</b> (same host and port), with an approved certificate: a client that trusts that certificate too. It is built again when the certificate changes, with new connections.</li>
+  <li><b>Any other image</b>, such as one from another site in a recipe text: a plain client, which trusts what Android trusts.</li>
+</ul>
+<p>The token is never sent with an image: Mealie serves images without it.</p>
+</div></details>
 <details><summary>Walkthrough: AppContainer.client <span class="lvl">depth 3 · line by line</span></summary><div class="body">
 <div class="walk">
-<pre><b class="n"></b>private var cached: Pair&lt;Session, MealieClient&gt;? = null
+<pre><b class="n"></b>@Volatile private var cached: Pair&lt;Session, MealieClient&gt;? = null
 <b class="n"></b>
 <b class="n">1</b>@Synchronized
 <b class="n"></b>fun client(session: Session): MealieClient {

@@ -1,9 +1,13 @@
 package com.decoapps.mealieapp.mobile
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.decoapps.mealieapp.mobile.data.AppContainer
 
-class MealieApplication : Application() {
+class MealieApplication : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
         private set
 
@@ -11,4 +15,10 @@ class MealieApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
     }
+
+    /** Coil's own network client would not know the certificate the user approved. */
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.imageCalls })) }
+            .build()
 }

@@ -106,7 +106,7 @@ catch (e: Exception) { ErrorMessage(e.toUiMessage()) }
 </ol>
 </div>
 </div></details>
-<div class="gotcha">Both image functions use Coil's default network client. It does not know the certificate the user approved, so with a self-signed server photos never load on the phone, and the placeholder hides the reason. See <a href="../work/known-issues.html#pinned-images">known issues</a>.</div>
+<p>Both image functions use the loader made in <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MealieApplication.kt" data-sym="fun newImageLoader(">MealieApplication</a>, which knows the certificate the user approved: see <a href="../phone/app.html#images">App shell</a>.</p>
 
 <h2 id="related">Related</h2>
 <p><a href="../core/api-client.html">API client</a> · <a href="../core/markdown.html">Markdown</a> · <a href="../core/tls.html">Certificates</a></p>

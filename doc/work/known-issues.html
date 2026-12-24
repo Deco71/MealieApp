@@ -17,12 +17,6 @@
 <div class="note">Found on 24 December 2026, at commit <code>89dca8b</code>. "Run" means the behaviour was reproduced with a throwaway test; "read" means it follows from the code. Remove an entry when you fix it, together with the gotcha on its page.</div>
 
 <h2 id="fix">Worth fixing</h2>
-<h3 id="pinned-images">Photos never load from a self-signed server (phone)</h3>
-<ul>
-  <li><b>Seen by:</b> everyone who connects through "Trust this certificate". Recipe photos and images in steps stay placeholders. <i>Read.</i></li>
-  <li><b>Why:</b> the approved fingerprint reaches <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun mealieEngine(">mealieEngine</a>, used by the API client. Images are loaded by Coil with its default OkHttp client, which trusts only what Android trusts.</li>
-  <li><b>Idea:</b> make <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MealieApplication.kt" data-sym="class MealieApplication">MealieApplication</a> a <code>SingletonImageLoader.Factory</code>, as <a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/WearApplication.kt" data-sym="class WearApplication">WearApplication</a> is, with an OkHttp client built from the current session.</li>
-</ul>
 <h3 id="local-network">Local network permission is asked only at setup (phone)</h3>
 <ul>
   <li><b>Seen by:</b> users who update to Android 17 after setup, or revoke the permission. The app only shows timeouts. <i>Read.</i></li>

@@ -1,7 +1,7 @@
 // Terms of the phone app.
 window.BOOK_GLOSSARY.push(
   { term: 'AppContainer', def: 'The hand-made box with everything the phone app shares: stores, watch helpers, the current API client.', href: 'phone/app.html', see: 'App shell' },
-  { term: 'Coil', def: 'The image loading library. On the phone it uses its own network client, on the watch the relay engine.', href: 'phone/common.html', see: 'Common UI' },
+  { term: 'Coil', def: 'The image loading library. On the phone it uses ServerImageCalls, which knows the approved certificate; on the watch the relay engine.', href: 'phone/common.html', see: 'Common UI' },
   { term: 'DataStore', def: 'Android\'s small key-value storage. Holds the session and the settings.', href: 'formats/data-layer.html#storage', see: 'What is stored where' },
   { term: 'Debounce', def: 'Wait for a pause in typing (300 ms) before searching, so not every letter sends a request.', href: 'phone/recipe-list.html', see: 'Recipe list' },
   { term: 'Edit mode (planner)', def: 'Compact rows with arrows, dice and delete, instead of photo cards.', href: 'phone/planner.html', see: 'Meal planner' },

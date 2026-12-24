@@ -90,6 +90,9 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     // Fake image loading for screenshots
     testImplementation(libs.coil.test)
+    // Real HTTPS server with a self-signed certificate, for the images
+    testImplementation(libs.okhttp.tls)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.ktor.client.mock)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.ui.test.junit4)

@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: talking to Mealie · Certificates (TOFU)</div>
 <h1>Certificates (TOFU)</h1>
 <p class="tldr">Lets the user approve one exact self-signed certificate, without ever trusting "any" certificate.</p>
-<p class="files">TrustOnFirstUse.kt · 154 · network_security_config.xml · 12</p>
+<p class="files">TrustOnFirstUse.kt · 157 · network_security_config.xml · 12</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -29,6 +29,7 @@
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun mealieEngine(">mealieEngine</a></td><td>The OkHttp engine for a server. Without a fingerprint: plain system trust.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun OkHttpClient.Builder.trustCertificate(">trustCertificate</a></td><td>The same trust for any OkHttp client. The API engine and the phone's image loading both use it.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="class PinningTrustManager(">PinningTrustManager</a></td><td>System check first; on failure, the fingerprint must match.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="fun pinnedHostnameVerifier(">pinnedHostnameVerifier</a></td><td>System name check, or the approved certificate whatever its name.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUse.kt" data-sym="suspend fun fetchServerCertificate(">fetchServerCertificate</a></td><td>Handshake only, to read the certificate. Sends no HTTP request.</td></tr>
@@ -105,7 +106,8 @@ catch (e: Exception) {
 </ol>
 </div>
 </div></details>
-<div class="gotcha">On the phone the approved certificate applies to <b>API calls only</b>. Recipe photos are loaded by Coil with its own default OkHttp client, which knows nothing of the pin, so on a self-signed server they stay placeholders. The watch is not affected: its images go through the phone's API client. See <a href="../work/known-issues.html#pinned-images">known issues</a>.</div>
+
+<p>On the phone, <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/ServerImageCalls.kt" data-sym="class ServerImageCalls(">ServerImageCalls</a> applies the approved certificate to images too, for the user's server only: see <a href="../phone/app.html#images">App shell</a>. The watch's images go through the phone's API client.</p>
 
 <h2 id="related">Related</h2>
 <p><a href="../phone/setup.html">Setup &amp; session</a> · <a href="../core/api-client.html">API client</a> · <a href="../glossary.html#tofu">TOFU</a> · <a href="../glossary.html#pin-mismatch">Pin mismatch</a></p>
