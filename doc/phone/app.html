@@ -142,7 +142,7 @@ composable&lt;CookbooksRoute&gt; {                                   // 2. in Ma
 </ol>
 </div>
 </div></details>
-<div class="gotcha">The setup view model belongs to the <b>activity</b>, not to a navigation entry. After "Disconnect" in the same run in which you connected, setup shows again with the same view model: address, token and trusted certificate still filled in. See <a href="../work/known-issues.html#setup-state">known issues</a>.</div>
+<p>The setup view model belongs to the <b>activity</b>, not to a navigation entry, so after "Disconnect" setup shows again with the same one. That is why <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupViewModel.kt" data-sym="fun connect()">connect</a> clears the token and the approved certificate once the session is saved. Only the address stays.</p>
 <div class="note">Screens change at once, without the library's default 0.7 s cross-fade: the old screen stayed visible through the new one.</div>
 
 <h2 id="related">Related</h2>

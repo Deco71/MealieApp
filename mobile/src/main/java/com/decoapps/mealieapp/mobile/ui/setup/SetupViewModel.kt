@@ -28,7 +28,11 @@ data class SetupState(
     val error: UiMessage? = null,
 )
 
-class SetupViewModel(private val container: AppContainer) : ViewModel() {
+class SetupViewModel(
+    private val container: AppContainer,
+    /** A parameter for the tests, which have no Android Keystore to encrypt the token with. */
+    private val save: suspend (Session) -> Unit = container.sessionStore::save,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(SetupState())
     val state: StateFlow<SetupState> = _state
@@ -66,7 +70,12 @@ class SetupViewModel(private val container: AppContainer) : ViewModel() {
             try {
                 client.app.checkServer()
                 client.users.self()
-                container.sessionStore.save(Session(url, token, certificate))
+                save(Session(url, token, certificate))
+                // This view model outlives the connection. After a disconnection the token must be
+                // typed again and the certificate, which may have changed, approved again.
+                trustedCertificate = null
+                insecureAccepted = false
+                _state.update { SetupState(url = it.url) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

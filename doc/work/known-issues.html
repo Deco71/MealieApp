@@ -20,8 +20,6 @@
 <p>Nothing left from the first review.</p>
 
 <h2 id="minor">Minor</h2>
-<h3 id="setup-state">Setup remembers the last connection</h3>
-<p>After connecting and disconnecting in the same run, the setup form still holds the address, the token and the approved certificate. Two effects: the token stays in memory and in the hidden field, and if the certificate changed meanwhile, "disconnect and connect again" (what the error message advises) repeats the error until the address is edited or the app restarted. The view model is scoped to the activity. <i>Read.</i></p>
 <h3 id="units">One created unit hides the others</h3>
 <p>If the units cannot be loaded and the user creates one from the empty picker, only that one is offered until the editor is reopened. <i>Run.</i> <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="fun createAndPick()">createAndPick</a> adds to a list that was never loaded.</p>
 <h3 id="watch-photos">The watch asks for photos that do not exist</h3>
