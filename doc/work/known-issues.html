@@ -20,8 +20,6 @@
 <p>Nothing left from the first review.</p>
 
 <h2 id="minor">Minor</h2>
-<h3 id="watch-loading">The watch's loading flag clears too early</h3>
-<p>When a refresh replaces a running one, <code>loading</code> turns false while the new one still runs. <i>Run:</i> false in 121 of 127 samples. Only the refresh button is affected. The cause is a <code>finally</code> that runs late, because the load works on <code>Dispatchers.Default</code>. The same pattern in the phone's planner was checked too and is not affected.</p>
 <h3 id="encoded-dots">Encoded dots pass the relay filter</h3>
 <p><code>/api/%2e%2e/x</code> is accepted by <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private fun isAllowed(">isAllowed</a> and reaches <code>/x</code> on the configured server. <i>Run</i>, through <code>getRaw</code>. Only an app with the same id and signature can send it, and it stays a GET to the same host.</p>
 <h3 id="entities">Extreme numeric entities crash the Markdown parser</h3>

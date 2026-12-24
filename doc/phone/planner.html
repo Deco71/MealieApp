@@ -128,7 +128,7 @@ vm.changeServings(entry, up = true)             // serves 4, scale 1.0 → PUT r
 </ol>
 </div>
 </div></details>
-<div class="gotcha">The <code>finally</code> is safe here only because the load runs entirely on the main thread, where cancelling it finishes it at once. Move the work to another dispatcher and the old load's <code>loading = false</code> arrives late and hides the new load's spinner. The <a href="../watch/meal-plan.html">watch&#x27;s plan</a> does have that problem; <a href="../phone/recipe-list.html">the recipe list</a> avoids it by not using a <code>finally</code>.</div>
+<div class="gotcha">The <code>finally</code> is safe here only because the load runs entirely on the main thread, where cancelling it finishes it at once. Move the work to another dispatcher and the old load's <code>loading = false</code> arrives late and hides the new load's spinner. The <a href="../watch/meal-plan.html">watch&#x27;s plan</a> and <a href="../phone/recipe-list.html">the recipe list</a> avoid it by not using a <code>finally</code>.</div>
 <p>If the shopping lists cannot be loaded, the picker closes and the error message says why, as on the <a href="../phone/recipe-detail.html">recipe page</a>.</p>
 <div class="gotcha"><code>today</code> is fixed when the view model is created. An app left open past midnight keeps highlighting yesterday until its process or screen state is recreated.</div>
 

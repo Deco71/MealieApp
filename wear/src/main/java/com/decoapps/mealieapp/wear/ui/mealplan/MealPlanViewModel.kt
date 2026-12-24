@@ -64,15 +64,14 @@ class MealPlanViewModel(
                 val plan = withContext(Dispatchers.Default) {
                     buildWatchPlan(client.mealPlans.listAll(day, lastWatchDay(day)), day)
                 }
-                _state.update { it.copy(plan = plan) }
+                _state.update { it.copy(plan = plan, loading = false) }
                 loadedAt = TimeSource.Monotonic.markNow()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.watchMessage()) }
-            } finally {
-                _state.update { it.copy(loading = false) }
+                _state.update { it.copy(error = e.watchMessage(), loading = false) }
             }
+            // Not in a finally: a load replaced by a newer one ends late, and must leave the flag alone.
         }
     }
 

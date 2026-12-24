@@ -69,15 +69,14 @@ class RecipeViewModel(
                 val recipe = withContext(Dispatchers.Default) { client.recipes.get(slug) }
                 val progress = CookingProgress.start(recipe)
                 val keep = _state.value.progress?.takeIf { it.recipeId == progress.recipeId && it.fingerprint == progress.fingerprint }
-                _state.update { it.copy(recipe = recipe, progress = keep ?: progress) }
+                _state.update { it.copy(recipe = recipe, progress = keep ?: progress, loading = false) }
                 if (keep == null) follow(recipe)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.watchMessage()) }
-            } finally {
-                _state.update { it.copy(loading = false) }
+                _state.update { it.copy(error = e.watchMessage(), loading = false) }
             }
+            // Not in a finally: a load replaced by a newer one ends late, and must leave the flag alone.
         }
     }
 
