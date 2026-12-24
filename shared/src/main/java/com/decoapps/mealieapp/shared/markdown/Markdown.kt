@@ -292,10 +292,14 @@ private class Converter(private val src: String) {
         fun decodeEntities(text: String): String = ENTITY.replace(text) { m ->
             val e = m.groupValues[1]
             when {
-                e.startsWith("#x") || e.startsWith("#X") -> e.drop(2).toIntOrNull(16)?.let { String(Character.toChars(it)) }
-                e.startsWith("#") -> e.drop(1).toIntOrNull()?.let { String(Character.toChars(it)) }
+                e.startsWith("#x") || e.startsWith("#X") -> e.drop(2).toIntOrNull(16)?.toCharacter()
+                e.startsWith("#") -> e.drop(1).toIntOrNull()?.toCharacter()
                 else -> NAMED[e]
             } ?: m.value
         }
+
+        /** Null for a number that is no character: beyond Unicode, or half of a surrogate pair. */
+        private fun Int.toCharacter(): String? =
+            if (this in 1..Character.MAX_CODE_POINT && this !in 0xD800..0xDFFF) String(Character.toChars(this)) else null
     }
 }

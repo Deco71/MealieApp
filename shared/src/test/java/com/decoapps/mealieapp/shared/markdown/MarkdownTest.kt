@@ -104,4 +104,13 @@ class MarkdownTest {
         assertEquals(null, mealieImagePath("https://images.example.com/pasta.jpg", "https://mealie.home"))
         assertEquals(null, mealieImagePath("//cdn.example.com/a.png"))
     }
+
+    @Test
+    fun `numeric entities, those that are no character included`() {
+        assertEquals("è €", Markdown.run { (Markdown.parse("&#232; &#x20AC;").single() as Paragraph).content.plainText() })
+        // Beyond Unicode, half of a pair, nothing: left as written, and no crash.
+        listOf("&#9999999;", "&#x110000;", "&#xD800;", "&#0;").forEach {
+            assertEquals(it, Markdown.run { (Markdown.parse(it).single() as Paragraph).content.plainText() })
+        }
+    }
 }
