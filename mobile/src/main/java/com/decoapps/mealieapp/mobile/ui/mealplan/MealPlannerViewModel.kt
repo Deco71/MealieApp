@@ -207,9 +207,13 @@ class MealPlannerViewModel(
         if (!editor.canSave) return
         editEditor { it.copy(saving = true) }
         viewModelScope.launch {
+            val saved = mutableListOf<LocalDate>()
             try {
                 if (editor.isNew) {
-                    editor.dates.forEach { client.mealPlans.create(editor.toCreate(it)) }
+                    editor.dates.forEach {
+                        client.mealPlans.create(editor.toCreate(it))
+                        saved += it
+                    }
                 } else {
                     client.mealPlans.update(editor.entryId!!) { json -> json.withEditor(editor) }
                 }
@@ -218,8 +222,11 @@ class MealPlannerViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                editEditor { it.copy(saving = false) }
+                // Trying again must not add the saved days twice. Not removed one by one while
+                // saving: the form needs at least one day.
+                editEditor { it.copy(saving = false, dates = it.dates - saved.toSet()) }
                 message(e.toUiMessage())
+                if (saved.isNotEmpty()) refresh()
             }
         }
     }

@@ -52,6 +52,10 @@ form.copy(mode = EditorMode.NOTE, title = &quot;Leftovers&quot;).canSave   // tr
 <details><summary>Whole week <span class="lvl">depth 2</span></summary><div class="body">
 <p>The switch adds <code>endDate = date + 6 days</code> on save. With several days chosen, each one starts its own week, but the caption shows only the first.</p>
 </div></details>
+<details><summary>Several days, one request each <span class="lvl">depth 2</span></summary><div class="body">
+<p><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun saveEditor()">saveEditor</a> creates one entry per day. If a request fails, the days already saved leave the form and show in the plan behind it; the others stay, so "Create" again asks only for those. They leave together, after the error, and not one by one: the form reads its first day while drawing.</p>
+<p>A request that reached the server but whose answer was lost looks like a failure, so that one day can still end up twice.</p>
+</div></details>
 <details><summary>Walkthrough: search above the keyboard <span class="lvl">depth 3 · line by line</span></summary><div class="body">
 <div class="walk">
 <pre><b class="n"></b>var searchTop by remember { mutableIntStateOf(0) }
@@ -92,7 +96,6 @@ form.copy(mode = EditorMode.NOTE, title = &quot;Leftovers&quot;).canSave   // tr
 </ol>
 </div>
 </div></details>
-<div class="gotcha">Several days are created one request at a time. If the second fails, the first is already saved but the form stays open with all days. "Create" again adds the first day twice. See <a href="../work/known-issues.html#multi-day">known issues</a>.</div>
 
 <h2 id="related">Related</h2>
 <p><a href="../phone/planner.html">Meal planner</a> · <a href="../core/models.html#mealplan">Meal plan models</a> · <a href="../work/tests.html">EntryEditorKeyboardTest</a></p>

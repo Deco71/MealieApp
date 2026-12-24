@@ -23,12 +23,6 @@
   <li><b>Why:</b> only <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/SetupScreen.kt" data-sym="fun SetupScreen(">SetupScreen</a> requests it. The relay service checks it, so the watch does explain the problem, and tells the user to open the phone app, which then does not ask.</li>
   <li><b>Idea:</b> check it in <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MealieRoot.kt" data-sym="fun MealieRoot(">MealieRoot</a> once a session exists.</li>
 </ul>
-<h3 id="multi-day">Retrying a meal for several days adds duplicates (phone)</h3>
-<ul>
-  <li><b>Seen by:</b> creating a meal on several days while one request fails, then pressing "Create" again. <i>Run:</i> days 21 and 22, the second request failing, gave 21, 21, 22.</li>
-  <li><b>Why:</b> <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun saveEditor()">saveEditor</a> creates one day at a time and keeps the full list after an error.</li>
-  <li><b>Idea:</b> remove each day from the form as soon as it is saved.</li>
-</ul>
 <h3 id="durations">Compact durations are misread (shared)</h3>
 <ul>
   <li><b>Seen by:</b> editing a recipe whose old text time is written like this. <i>Run:</i></li>

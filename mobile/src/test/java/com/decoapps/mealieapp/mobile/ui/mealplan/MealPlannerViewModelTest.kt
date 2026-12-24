@@ -1,0 +1,113 @@
+package com.decoapps.mealieapp.mobile.ui.mealplan
+
+import android.os.Looper
+import com.decoapps.mealieapp.mobile.R
+import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.api.model.PlanEntryType
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import io.ktor.http.headersOf
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.fail
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.Collections
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class MealPlannerViewModelTest {
+
+    private val monday = LocalDate(2026, 12, 21)
+    private val tuesday = LocalDate(2026, 12, 22)
+
+    /** Days the server has saved, in order. */
+    private val saved: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    @Volatile private var failOn: String? = null
+    @Volatile private var plansRead = 0
+
+    private val server = MockEngine { request ->
+        val json = headersOf(HttpHeaders.ContentType, "application/json")
+        when {
+            request.method == HttpMethod.Post -> {
+                val day = Json.parseToJsonElement((request.body as TextContent).text).jsonObject["date"]!!.jsonPrimitive.content
+                if (day == failOn) {
+                    respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
+                } else {
+                    saved += day
+                    respond(entry(saved.size, day), HttpStatusCode.Created, json)
+                }
+            }
+            else -> {
+                plansRead++
+                val items = saved.toList().mapIndexed { i, day -> entry(i + 1, day) }
+                respond("""{"page":1,"per_page":100,"total":${items.size},"total_pages":1,"items":$items}""", headers = json)
+            }
+        }
+    }
+
+    private fun entry(id: Int, day: String) =
+        """{"id":$id,"date":"$day","entryType":"dinner","title":"Pizza","text":"","groupId":"g","userId":"u","householdId":"h"}"""
+
+    private val viewModel = MealPlannerViewModel(MealieClient("https://mealie.test", { "token" }, server), monday)
+
+    private fun fillForm(vararg days: LocalDate) {
+        viewModel.openNew(monday, PlanEntryType.DINNER)
+        viewModel.editEditor { it.copy(mode = EditorMode.NOTE, title = "Pizza", dates = days.toList()) }
+    }
+
+    private fun saveAndWait() {
+        viewModel.saveEditor()
+        waitUntil("the save to end") { viewModel.state.value.editor?.saving != true }
+    }
+
+    @Test
+    fun `after an error only the days not saved are tried again`() {
+        fillForm(monday, tuesday)
+        failOn = "2026-12-22"
+        val readsBefore = plansRead
+        saveAndWait()
+
+        assertEquals("only what is missing stays in the form", listOf(tuesday), viewModel.state.value.editor?.dates)
+        assertEquals(R.string.error_server, viewModel.state.value.message?.message)
+        waitUntil("the plan to show the saved day") { plansRead > readsBefore && viewModel.state.value.entries.any { it.date == monday } }
+
+        failOn = null
+        saveAndWait()
+        assertEquals(listOf("2026-12-21", "2026-12-22"), saved.toList())
+        assertNull(viewModel.state.value.editor)
+    }
+
+    @Test
+    fun `when nothing was saved the form stays as it was`() {
+        fillForm(monday)
+        failOn = "2026-12-21"
+        saveAndWait()
+        assertEquals(listOf(monday), viewModel.state.value.editor?.dates)
+        assertFalse(viewModel.state.value.editor!!.saving)
+        assertNotNull(viewModel.state.value.message)
+    }
+
+    private fun waitUntil(what: String, condition: () -> Boolean) {
+        repeat(300) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        fail("Timed out waiting for: $what")
+    }
+}
