@@ -18,6 +18,7 @@
 
 <h2 id="what">What it does</h2>
 <ul>
+  <li>Is in the menus only for those who have a watch with the app: there is nothing else to set.</li>
   <li>Keeps the setting on the phone, in DataStore.</li>
   <li>Sends the watch's settings to it as a <a href="../glossary.html#data-item">data item</a>, which the Data Layer keeps until the watch is back.</li>
   <li>On the watch, delivers them as a flow, starting with the saved value or the defaults.</li>
@@ -75,6 +76,10 @@ data class WatchSettings(
   <li>Defaults until the phone has sent something.</li>
 </ol>
 </div>
+</div></details>
+<details><summary>Who sees the settings <span class="lvl">depth 2</span></summary><div class="body">
+<p>The three tabs take <code>onSettings</code>, and leave the entry out when it is null. <code>MainNavigation</code> passes it only if <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/watch/WatchLauncher.kt" data-sym="val hasWatch: Flow">hasWatch</a> is true: some watch of the user has the app, connected or not, so the entry does not come and go with the Bluetooth. It is asked again each time the app returns to the screen.</p>
+<p>A first setting that is not about the watch needs the entry always there, and this check around the "Watch" section instead.</p>
 </div></details>
 <div class="gotcha">The settings are sent only when a switch changes. If sending fails, it is not tried again until the next change, and the watch keeps the old value.</div>
 

@@ -181,7 +181,6 @@ class ShoppingScreenTest {
         override fun addItem() = Unit
         override fun refresh() = Unit
         override fun openDialog(dialog: ShoppingDialog) = Unit
-        override fun settings() = Unit
         override fun logout() = Unit
     }
 

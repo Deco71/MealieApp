@@ -86,7 +86,7 @@ fun RecipeListScreen(
     viewModel: RecipeListViewModel,
     onOpenRecipe: (slug: String, edit: Boolean) -> Unit,
     onLogout: () -> Unit,
-    onSettings: () -> Unit = {},
+    onSettings: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -143,7 +143,7 @@ fun RecipeListContent(
     onImport: () -> Unit,
     onCreate: () -> Unit,
     onLogout: () -> Unit,
-    onSettings: () -> Unit = {},
+    onSettings: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -193,12 +193,14 @@ fun RecipeListContent(
                             Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.settings)) },
-                                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                                onClick = { menuOpen = false; onSettings() },
-                            )
-                            HorizontalDivider()
+                            if (onSettings != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.settings)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                                    onClick = { menuOpen = false; onSettings() },
+                                )
+                                HorizontalDivider()
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.logout)) },
                                 leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Logout, null) },

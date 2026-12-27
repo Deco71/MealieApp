@@ -84,7 +84,7 @@ fun MealPlannerScreen(
     viewModel: MealPlannerViewModel,
     onOpenRecipe: (slug: String) -> Unit,
     onLogout: () -> Unit,
-    onSettings: () -> Unit = {},
+    onSettings: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -169,7 +169,7 @@ fun <A> MealPlannerContent(
     onToggleEdit: () -> Unit,
     onRefresh: () -> Unit,
     onLogout: () -> Unit,
-    onSettings: () -> Unit = {},
+    onSettings: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
 ) where A : MealActions, A : DayActions {
     var menuOpen by remember { mutableStateOf(false) }
@@ -192,11 +192,13 @@ fun <A> MealPlannerContent(
                                 leadingIcon = { Icon(Icons.Outlined.AddShoppingCart, null) },
                                 onClick = { menuOpen = false; actions.toShoppingList(ShoppingTarget.All) },
                             )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.settings)) },
-                                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                                onClick = { menuOpen = false; onSettings() },
-                            )
+                            if (onSettings != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.settings)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                                    onClick = { menuOpen = false; onSettings() },
+                                )
+                            }
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.logout)) },

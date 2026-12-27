@@ -91,7 +91,7 @@ import kotlin.time.Duration.Companion.seconds
 @Composable
 fun ShoppingScreen(
     viewModel: ShoppingViewModel,
-    onSettings: () -> Unit,
+    onSettings: (() -> Unit)?,
     onLogout: () -> Unit,
     bottomBar: @Composable () -> Unit = {},
 ) {
@@ -119,7 +119,7 @@ fun ShoppingScreen(
     ShoppingContent(
         state = state,
         snackbar = snackbar,
-        actions = remember(viewModel, onSettings, onLogout) {
+        actions = remember(viewModel, onLogout) {
             object : ShoppingActions {
                 override fun select(listId: String) = viewModel.select(listId)
                 override fun check(item: ShoppingListItem, checked: Boolean) = viewModel.setChecked(item, checked)
@@ -128,10 +128,10 @@ fun ShoppingScreen(
                 override fun addItem() = viewModel.addItem()
                 override fun refresh() = viewModel.refresh()
                 override fun openDialog(dialog: ShoppingDialog) = viewModel.setDialog(dialog)
-                override fun settings() = onSettings()
                 override fun logout() = onLogout()
             }
         },
+        onSettings = onSettings,
         bottomBar = bottomBar,
     )
     ShoppingDialogs(state, viewModel)
@@ -147,7 +147,6 @@ interface ShoppingActions {
     fun addItem()
     fun refresh()
     fun openDialog(dialog: ShoppingDialog)
-    fun settings()
     fun logout()
 }
 
@@ -158,6 +157,7 @@ fun ShoppingContent(
     state: ShoppingUiState,
     snackbar: SnackbarHostState,
     actions: ShoppingActions,
+    onSettings: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
 ) {
     val shopping = state.shopping
@@ -177,7 +177,7 @@ fun ShoppingContent(
         topBar = {
             TopAppBar(
                 title = { ListPicker(state, actions) },
-                actions = { ShoppingMenu(hasList = list != null, hasChecked = checked.isNotEmpty(), actions) },
+                actions = { ShoppingMenu(hasList = list != null, hasChecked = checked.isNotEmpty(), actions, onSettings) },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -280,7 +280,7 @@ private fun ListPicker(state: ShoppingUiState, actions: ShoppingActions) {
 }
 
 @Composable
-private fun ShoppingMenu(hasList: Boolean, hasChecked: Boolean, actions: ShoppingActions) {
+private fun ShoppingMenu(hasList: Boolean, hasChecked: Boolean, actions: ShoppingActions, onSettings: (() -> Unit)?) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options)) }
@@ -300,11 +300,13 @@ private fun ShoppingMenu(hasList: Boolean, hasChecked: Boolean, actions: Shoppin
                 )
                 HorizontalDivider()
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.settings)) },
-                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                onClick = { open = false; actions.settings() },
-            )
+            if (onSettings != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.settings)) },
+                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                    onClick = { open = false; onSettings() },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.logout)) },
                 leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Logout, null) },

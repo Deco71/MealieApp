@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Recipe detail</div>
 <h1>Recipe detail</h1>
 <p class="tldr">One recipe: scale it, tick it off while cooking, send it to the watch or to a shopping list.</p>
-<p class="files">RecipeDetailViewModel.kt · 250 · RecipeDetailScreen.kt · 479 · WatchLauncher.kt · 72</p>
+<p class="files">RecipeDetailViewModel.kt · 250 · RecipeDetailScreen.kt · 479 · WatchLauncher.kt · 82</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -68,7 +68,7 @@ state.servings         // 5.0, shown as &quot;5 servings&quot;</code></pre>
 </table>
 </div></details>
 <details><summary>When the watch button shows <span class="lvl">depth 2</span></summary><div class="body">
-<p><code>isWatchAvailable()</code> is asked once, when the screen opens, and again after a failed send. A watch that connects later appears the next time the screen opens.</p>
+<p>Only with a watch that has the app and is connected now. <code>isWatchAvailable()</code> is asked once, when the screen opens, and again after a failed send. A watch that connects later appears the next time the screen opens.</p>
 </div></details>
 <details><summary>Walkthrough: ticks from both sides <span class="lvl">depth 3 · line by line</span></summary><div class="body">
 <div class="walk">

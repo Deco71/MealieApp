@@ -67,7 +67,9 @@ fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDa
     val nav = rememberNavController()
     val bottomBar = @Composable { MainBar(nav) }
     val openRecipe = { slug: String -> nav.navigate(RecipeRoute(slug)) }
-    val openSettings = { nav.navigate(SettingsRoute) }
+    // All the settings are about the watch: without one there is nothing to set.
+    val hasWatch by container.watchLauncher.hasWatch.collectAsStateWithLifecycle(false)
+    val openSettings = if (hasWatch) ({ nav.navigate(SettingsRoute) }) else null
 
     CompositionLocalProvider(LocalServerUrl provides client.baseUrl) {
         NavHost(

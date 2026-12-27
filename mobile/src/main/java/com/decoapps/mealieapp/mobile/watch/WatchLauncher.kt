@@ -7,6 +7,8 @@ import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.decoapps.mealieapp.shared.cooking.CookingProtocol
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.Executors
@@ -23,6 +25,14 @@ class WatchLauncher(context: Context) {
     private val remote = RemoteActivityHelper(appContext, executor)
 
     enum class Result { OPENED, NO_WATCH, APP_MISSING, FAILED }
+
+    /**
+     * True when the user has a watch with the Mealie app, even if it is off or far away now.
+     * Asks each time it is collected, so a watch added meanwhile is noticed.
+     */
+    val hasWatch: Flow<Boolean> = flow {
+        emit(runCatching { watchNodes(CapabilityClient.FILTER_ALL).isNotEmpty() }.getOrDefault(false))
+    }
 
     /** True when a connected watch has the Mealie app. */
     suspend fun isWatchAvailable(): Boolean = runCatching { watchNodes().isNotEmpty() }.getOrDefault(false)
@@ -53,8 +63,8 @@ class WatchLauncher(context: Context) {
         return if (opened) Result.OPENED else Result.FAILED
     }
 
-    private suspend fun watchNodes(): List<String> =
-        capabilityClient.getCapability(CookingProtocol.WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
+    private suspend fun watchNodes(filter: Int = CapabilityClient.FILTER_REACHABLE): List<String> =
+        capabilityClient.getCapability(CookingProtocol.WATCH_CAPABILITY, filter)
             .await().nodes.sortedByDescending { it.isNearby }.map { it.id }
 
     private suspend fun start(intent: Intent, node: String) = suspendCancellableCoroutine { cont ->
