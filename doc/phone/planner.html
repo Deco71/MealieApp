@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Meal planner</div>
 <h1>Meal planner</h1>
 <p class="tldr">The meal plan for a range of days: view, change servings, reorder, random meals, send to a shopping list.</p>
-<p class="files">MealPlannerViewModel.kt · 335 · MealPlannerScreen.kt · 466 · MealCards.kt · 245 · DateText.kt · 25</p>
+<p class="files">MealPlannerViewModel.kt · 357 · MealPlannerScreen.kt · 501 · MealCards.kt · 248 · DateText.kt · 25 · PlanDrag.kt · 244</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -22,7 +22,8 @@
   <li>View mode: photo cards with servings buttons and "Cooking it today". Edit mode: compact rows with reorder, dice and delete.</li>
   <li>Adds Mealie's random meals, for a day or a week, by meal type.</li>
   <li>Sends the ingredients of a day, a week or the whole range to a shopping list.</li>
-  <li>After every change on the server it reloads the range. There is no optimistic update.</li>
+  <li>Long press on a meal and drag it to another day, or to a whole week and back, in both modes.</li>
+  <li>After every change on the server it reloads the range. Only a dragged meal is shown in its new place before the server answers.</li>
 </ul>
 
 <h2 id="map">Map</h2>
@@ -34,6 +35,10 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="private fun mutate(">mutate</a></td><td>Change, then reload.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun replaceWithRandom(">replaceWithRandom</a></td><td>New random entry first, then delete the old one.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun move(">move</a></td><td>One place up or down within the meal type.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun moveTo(">moveTo</a></td><td>To another day or week.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="data class PlanSlot(">PlanSlot</a></td><td>A day, or a whole week.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="class PlanDragState(">PlanDragState</a></td><td>The meal being carried and the slot under the finger.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="fun Modifier.planDrag(">planDrag</a></td><td>The gesture and the highlight, on the list.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun saveEditor()">saveEditor</a></td><td>Saves the <a href="../phone/meal-editor.html">meal editor</a>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun addToShoppingList(">addToShoppingList</a></td><td>Sends recipes with their scale.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="sealed interface ShoppingTarget">ShoppingTarget</a></td><td><code>Day</code>, <code>Week</code> or <code>All</code>.</td></tr>
@@ -51,6 +56,7 @@
   <tr><th>Action</th><th>Request</th></tr>
   <tr><td>− / + servings</td><td><code>PUT …/mealplans/{id}</code> with the new <code>recipeScale</code></td></tr>
   <tr><td>Up / down</td><td><code>PUT …/mealplans/reorder</code> with the whole day in its new order</td></tr>
+  <tr><td>Drag to another day</td><td><code>GET</code> then <code>PUT …/mealplans/{id}</code> with the new <code>date</code> and <code>endDate</code></td></tr>
   <tr><td>Dice on a meal</td><td><code>POST …/random</code>, then <code>DELETE</code> the old entry</td></tr>
   <tr><td>Random dinner / side / meal</td><td><code>POST …/random</code></td></tr>
   <tr><td>Cooking it today</td><td><code>PATCH api/recipes/{slug}/last-made</code></td></tr>
@@ -64,6 +70,16 @@ vm.setRange(monday, sunday)                     // reloads
 vm.changeServings(entry, up = true)             // serves 4, scale 1.0 → PUT recipeScale 1.25</code></pre>
 
 <h2 id="how">How it works</h2>
+<details><summary>Dragging a meal <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>The gesture is on the list, not on the cards: the list scrolls when the finger is near its top or bottom, and a card that scrolls away stops existing.</li>
+  <li>The key of each row tells its day. The day whose row is under the finger is the target; a gap belongs to the row above. <code>CarriedMeal</code>, above the finger, names it.</li>
+  <li>From the long press on, every event is consumed before the cards see it. Otherwise letting go would also open the recipe.</li>
+  <li>The meal keeps its type. The order within a day is still changed with the arrows of the edit mode.</li>
+  <li>On an error the plan is loaded again, which puts the meal back.</li>
+</ol>
+<p>With a screen reader the day is changed in the <a href="../phone/meal-editor.html">meal editor</a>.</p>
+</div></details>
 <details><summary>Which meals go to the shopping list <span class="lvl">depth 2</span></summary><div class="body">
 <table>
   <tr><th>Target</th><th>Entries</th></tr>

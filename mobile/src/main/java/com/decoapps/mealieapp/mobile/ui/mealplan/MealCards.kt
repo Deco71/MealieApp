@@ -46,6 +46,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.ui.common.RecipeImage
@@ -64,6 +65,8 @@ interface MealActions {
     fun replaceWithRandom(entry: MealPlanEntry)
     fun move(entry: MealPlanEntry, up: Boolean)
     fun canMove(entry: MealPlanEntry, up: Boolean): Boolean
+    /** Dropped on another day or week. */
+    fun moveTo(entry: MealPlanEntry, slot: PlanSlot)
 }
 
 /** View mode: photo, name, description, servings and "cooking it today". */
@@ -72,11 +75,7 @@ fun MealCard(entry: MealPlanEntry, imageUrl: String?, actions: MealActions, modi
     val recipe = entry.recipe
     ElevatedCard(onClick = { actions.open(entry) }, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.height(132.dp)) {
-            if (recipe != null) {
-                RecipeImage(imageUrl, Modifier.width(112.dp).fillMaxHeight())
-            } else {
-                NoteIcon(Modifier.width(112.dp).fillMaxHeight())
-            }
+            MealThumb(entry, imageUrl, Modifier.width(112.dp).fillMaxHeight(), iconSize = 32.dp)
             Column(Modifier.weight(1f).padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 4.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Text(
@@ -123,8 +122,7 @@ fun MealEditRow(entry: MealPlanEntry, imageUrl: String?, actions: MealActions, m
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val thumb = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
-            if (recipe != null) RecipeImage(imageUrl, thumb, iconSize = 24.dp) else NoteIcon(thumb)
+            MealThumb(entry, imageUrl, Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
                     recipe?.name ?: entry.title,
@@ -216,6 +214,11 @@ private fun MealMenu(entry: MealPlanEntry, actions: MealActions) {
         }
     }
 }
+
+/** The recipe's photo, or an icon for a note. */
+@Composable
+internal fun MealThumb(entry: MealPlanEntry, imageUrl: String?, modifier: Modifier, iconSize: Dp = 24.dp) =
+    if (entry.recipe != null) RecipeImage(imageUrl, modifier, iconSize = iconSize) else NoteIcon(modifier)
 
 @Composable
 private fun NoteIcon(modifier: Modifier) {

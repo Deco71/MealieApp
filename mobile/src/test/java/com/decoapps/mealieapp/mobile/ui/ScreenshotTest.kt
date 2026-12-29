@@ -9,6 +9,7 @@ import com.decoapps.mealieapp.mobile.theme.AppTheme
 import com.decoapps.mealieapp.mobile.ui.mealplan.DayActions
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealActions
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerContent
+import com.decoapps.mealieapp.mobile.ui.mealplan.PlanSlot
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerState
 import com.decoapps.mealieapp.mobile.ui.mealplan.ShoppingTarget
 import com.decoapps.mealieapp.mobile.ui.setup.CertificateDialog
@@ -79,6 +80,7 @@ class ScreenshotTest {
         override fun replaceWithRandom(entry: MealPlanEntry) = Unit
         override fun move(entry: MealPlanEntry, up: Boolean) = Unit
         override fun canMove(entry: MealPlanEntry, up: Boolean) = false
+        override fun moveTo(entry: MealPlanEntry, slot: PlanSlot) = Unit
         override fun add(date: LocalDate, wholeWeek: Boolean) = Unit
         override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = Unit
         override fun toShoppingList(target: ShoppingTarget) = Unit

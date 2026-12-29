@@ -13,6 +13,8 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -39,12 +41,25 @@ class MealPlannerViewModelTest {
 
     @Volatile private var failOn: String? = null
     @Volatile private var plansRead = 0
+    @Volatile private var failMove = false
+    @Volatile private var moved: JsonObject? = null
 
     private val server = MockEngine { request ->
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val path = request.url.encodedPath
         when {
             "shopping" in path -> respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
+            path.endsWith("/mealplans/1") -> {
+                if (request.method == HttpMethod.Put && failMove) {
+                    respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
+                } else {
+                    if (request.method == HttpMethod.Put) {
+                        moved = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+                        saved[0] = moved!!["date"]!!.jsonPrimitive.content
+                    }
+                    respond(entry(1, saved[0]), headers = json)
+                }
+            }
             request.method == HttpMethod.Post -> {
                 val day = Json.parseToJsonElement((request.body as TextContent).text).jsonObject["date"]!!.jsonPrimitive.content
                 if (day == failOn) {
@@ -102,6 +117,34 @@ class MealPlannerViewModelTest {
         assertEquals(listOf(monday), viewModel.state.value.editor?.dates)
         assertFalse(viewModel.state.value.editor!!.saving)
         assertNotNull(viewModel.state.value.message)
+    }
+
+    private fun plannedOnMonday() {
+        saved += "2026-12-21"
+        viewModel.refresh()
+        waitUntil("the plan") { viewModel.state.value.entries.isNotEmpty() }
+    }
+
+    @Test
+    fun `a meal moved to another day shows there at once and is saved with all its fields`() {
+        plannedOnMonday()
+        viewModel.moveTo(viewModel.state.value.entries.single(), PlanSlot(tuesday))
+        assertEquals(listOf(tuesday), viewModel.state.value.layout.days.filter { !it.isEmpty }.map { it.date })
+
+        waitUntil("the save") { moved != null && !viewModel.state.value.loading }
+        assertEquals("2026-12-22", moved!!["date"]!!.jsonPrimitive.content)
+        assertEquals(JsonNull, moved!!["endDate"])
+        assertEquals("u", moved!!["userId"]!!.jsonPrimitive.content)
+        assertEquals(tuesday, viewModel.state.value.entries.single().date)
+    }
+
+    @Test
+    fun `a move the server refuses is undone`() {
+        plannedOnMonday()
+        failMove = true
+        viewModel.moveTo(viewModel.state.value.entries.single(), PlanSlot(tuesday))
+        waitUntil("the meal to go back") { viewModel.state.value.entries.single().date == monday }
+        assertEquals(R.string.error_server, viewModel.state.value.message?.message)
     }
 
     @Test

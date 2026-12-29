@@ -164,6 +164,24 @@ class MealPlannerViewModel(
         return reorderedBucket(bucket, entry, up) != null
     }
 
+    /** To another day, or week: shown at once, and back where it was if the server refuses. */
+    fun moveTo(entry: MealPlanEntry, slot: PlanSlot) {
+        if (entry.slot == slot) return
+        // A plan read before the move would put the meal back.
+        loadJob?.cancel()
+        _state.update { s ->
+            val entries = s.entries.map { if (it.id == entry.id) it.copy(date = slot.date, endDate = slot.endDate) else it }
+            s.copy(entries = entries, layout = buildPlanLayout(entries, s.start, s.end))
+        }
+        launchAction {
+            try {
+                client.mealPlans.update(entry.id) { it.with(*slot.fields()) }
+            } finally {
+                refresh()
+            }
+        }
+    }
+
     // --- Editor ---
 
     fun openNew(date: LocalDate, type: PlanEntryType = PlanEntryType.DINNER, wholeWeek: Boolean = false) {
@@ -321,8 +339,7 @@ private fun JsonObject.withEditor(editor: EditorState): JsonObject {
     val date = editor.dates.first()
     val recipeMode = editor.mode == EditorMode.RECIPE
     return with(
-        "date" to JsonPrimitive(date.toString()),
-        "endDate" to (editor.endDateFor(date)?.let { JsonPrimitive(it.toString()) } ?: JsonNull),
+        *PlanSlot(date, editor.endDateFor(date)).fields(),
         "entryType" to JsonPrimitive(editor.type.name.lowercase()),
         "recipeId" to (if (recipeMode) JsonPrimitive(editor.recipe!!.id) else JsonNull),
         "recipeScale" to JsonPrimitive(if (recipeMode) editor.scale else 1.0),
@@ -330,6 +347,11 @@ private fun JsonObject.withEditor(editor: EditorState): JsonObject {
         "text" to JsonPrimitive(if (recipeMode) "" else editor.text.trim()),
     )
 }
+
+private fun PlanSlot.fields() = arrayOf(
+    "date" to JsonPrimitive(date.toString()),
+    "endDate" to (endDate?.let { JsonPrimitive(it.toString()) } ?: JsonNull),
+)
 
 private fun JsonObject.with(vararg fields: Pair<String, kotlinx.serialization.json.JsonElement>) =
     JsonObject(this + fields)

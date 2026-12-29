@@ -1,6 +1,9 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import com.decoapps.mealieapp.shared.plan.DayPlan
 import com.decoapps.mealieapp.shared.plan.MealSection
+import com.decoapps.mealieapp.shared.plan.PlanLayout
+import com.decoapps.mealieapp.shared.plan.WeekPlan
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowRight
@@ -64,6 +68,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -112,6 +117,7 @@ fun MealPlannerScreen(
             override fun replaceWithRandom(entry: MealPlanEntry) = viewModel.replaceWithRandom(entry)
             override fun move(entry: MealPlanEntry, up: Boolean) = viewModel.move(entry, up)
             override fun canMove(entry: MealPlanEntry, up: Boolean) = viewModel.canMove(entry, up)
+            override fun moveTo(entry: MealPlanEntry, slot: PlanSlot) = viewModel.moveTo(entry, slot)
             override fun add(date: LocalDate, wholeWeek: Boolean) = viewModel.openNew(date, wholeWeek = wholeWeek)
             override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) =
                 viewModel.addRandom(date, endDate, type)
@@ -173,6 +179,9 @@ fun <A> MealPlannerContent(
     bottomBar: @Composable () -> Unit = {},
 ) where A : MealActions, A : DayActions {
     var menuOpen by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val drag = remember(listState) { PlanDragState(listState) }
+    val rows = remember(state.layout) { state.layout.rows() }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -228,9 +237,10 @@ fun <A> MealPlannerContent(
                 .padding(padding),
         ) {
             LazyColumn(
+                state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().planDrag(drag, rows, actions::moveTo),
             ) {
                 item(key = "range") {
                     RangeBar(state, onShiftRange, onSetRange, onShowWeeks)
@@ -239,7 +249,7 @@ fun <A> MealPlannerContent(
                 if (state.showWeeks) {
                     state.layout.weeks.forEach { week ->
                         block(
-                            key = "week-${week.start}",
+                            key = week.key,
                             title = rangeText(week.start, week.end),
                             highlighted = true,
                             weekBlock = true,
@@ -247,13 +257,14 @@ fun <A> MealPlannerContent(
                             endDate = week.end,
                             sections = week.sections,
                             state = state,
+                            drag = drag,
                             actions = actions,
                         )
                     }
                 }
                 state.layout.days.forEach { day ->
                     block(
-                        key = "day-${day.date}",
+                        key = day.key,
                         title = day.date.dayTitle(),
                         highlighted = day.date == state.today,
                         weekBlock = false,
@@ -261,10 +272,12 @@ fun <A> MealPlannerContent(
                         endDate = null,
                         sections = day.sections,
                         state = state,
+                        drag = drag,
                         actions = actions,
                     )
                 }
             }
+            CarriedMeal(drag, actions::imageUrl, Modifier.padding(horizontal = 16.dp))
         }
     }
 }
@@ -347,13 +360,14 @@ private fun <A> LazyListScope.block(
     endDate: LocalDate?,
     sections: List<MealSection>,
     state: MealPlannerState,
+    drag: PlanDragState,
     actions: A,
 ) where A : MealActions, A : DayActions {
     item(key = key) {
         BlockHeader(title, highlighted, weekBlock, date, endDate, isToday = date == state.today && !weekBlock, actions)
     }
     if (sections.isEmpty()) {
-        item(key = "$key-empty") {
+        item(key = emptyKey(key)) {
             Text(
                 stringResource(R.string.no_meals),
                 style = MaterialTheme.typography.bodyMedium,
@@ -363,7 +377,7 @@ private fun <A> LazyListScope.block(
         }
     }
     sections.forEach { section ->
-        item(key = "$key-${section.type}") {
+        item(key = section.key(key)) {
             Text(
                 stringResource(section.type.label()).uppercase(),
                 style = MaterialTheme.typography.labelMedium,
@@ -371,11 +385,32 @@ private fun <A> LazyListScope.block(
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
         }
-        items(section.entries, key = { "entry-${it.id}" }) { entry ->
+        items(section.entries, key = { it.key }) { entry ->
             val url = entry.recipe?.let(actions::imageUrl)
-            if (state.editMode) MealEditRow(entry, url, actions) else MealCard(entry, url, actions)
+            val carried = Modifier.alpha(if (drag.entry?.id == entry.id) 0.3f else 1f)
+            if (state.editMode) MealEditRow(entry, url, actions, carried) else MealCard(entry, url, actions, carried)
         }
     }
+}
+
+// Keys of the list's rows, which also tell on which day a dragged meal is.
+private val DayPlan.key get() = "day-$date"
+private val WeekPlan.key get() = "week-$start"
+private val MealPlanEntry.key get() = "entry-$id"
+private fun emptyKey(block: String) = "$block-empty"
+private fun MealSection.key(block: String) = "$block-$type"
+
+private fun PlanLayout.rows(): Map<Any, PlanRow> = buildMap {
+    fun add(block: String, slot: PlanSlot, sections: List<MealSection>) {
+        put(block, PlanRow(slot))
+        put(emptyKey(block), PlanRow(slot))
+        sections.forEach { section ->
+            put(section.key(block), PlanRow(slot))
+            section.entries.forEach { put(it.key, PlanRow(slot, it)) }
+        }
+    }
+    weeks.forEach { add(it.key, PlanSlot(it.start, it.end), it.sections) }
+    days.forEach { add(it.key, PlanSlot(it.date), it.sections) }
 }
 
 @Composable
