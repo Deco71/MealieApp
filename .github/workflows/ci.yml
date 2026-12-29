@@ -1,0 +1,82 @@
+# Builds both apps, runs the JVM tests and Android lint, and checks the maintainer book.
+# Runs on pushes to master, on every pull request, and by hand from the Actions tab.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test, lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Gradle's daemon asks for JDK 21 (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Caches downloads and build outputs between runs; only master writes the cache.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      # Runners for private repositories have 7 GB of memory: the project's 6 GB heap,
+      # plus a Kotlin daemon and test JVMs, would not fit. This file wins over gradle.properties.
+      - name: Fit Gradle into the runner
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8
+          kotlin.compiler.execution.strategy=in-process
+          EOF
+
+      - name: Build, test and lint
+        # The default shell runs with pipefail, so a Gradle failure still fails the step.
+        run: ./gradlew assembleDebug testDebugUnitTest lintDebug --continue 2>&1 | tee build.log
+
+      # The build must stay free of Kotlin compiler warnings. Tasks restored from the
+      # build cache print none, so this sees the files that changed since master.
+      - name: No compiler warnings
+        run: |
+          if grep -E '^w: ' build.log; then
+            echo "::error::The Kotlin compiler printed the warnings above."
+            exit 1
+          fi
+
+      # The book (doc/) is checked only where it exists on the branch.
+      - name: Doc gate
+        if: hashFiles('doc/tools/check.py') != ''
+        run: python3 -I doc/tools/check.py
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            */build/reports/
+            */build/test-results/
+          retention-days: 14
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: debug-apks
+          path: '*/build/outputs/apk/debug/*.apk'
+          retention-days: 14
