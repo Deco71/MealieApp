@@ -1,5 +1,7 @@
 package com.decoapps.mealieapp.mobile.ui.common
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,3 +87,7 @@ fun RecipeImage(url: String?, modifier: Modifier = Modifier, iconSize: Dp = 40.d
         }
     }
 }
+
+/** For rows in dialogs and sheets: by default they paint the page's colour over the panel's. */
+@Composable
+fun panelRowColors() = ListItemDefaults.colors(containerColor = Color.Transparent)

@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -316,6 +317,7 @@ private fun RecipeFields(
             key(recipe.id) {
                 val selected = recipe.id == state.recipe?.id
                 ListItem(
+                    colors = panelRowColors(),
                     headlineContent = { Text(recipe.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = recipe.description?.takeIf { it.isNotBlank() }?.let {
                         { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }

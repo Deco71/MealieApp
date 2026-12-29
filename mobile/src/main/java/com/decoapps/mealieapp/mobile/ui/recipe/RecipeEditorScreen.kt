@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
 import com.decoapps.mealieapp.shared.api.OrganizerKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -525,6 +526,7 @@ fun RefPickerDialog(
                     if (query.isNotEmpty() && !exact && options != null) {
                         item(key = "create") {
                             ListItem(
+                                colors = panelRowColors(),
                                 headlineContent = { Text(stringResource(R.string.create_named, query)) },
                                 leadingContent = {
                                     if (picker.creating) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -536,6 +538,7 @@ fun RefPickerDialog(
                     }
                     item(key = "none") {
                         ListItem(
+                            colors = panelRowColors(),
                             headlineContent = {
                                 Text(stringResource(if (isUnit) R.string.no_unit else R.string.no_food), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             },
@@ -548,6 +551,7 @@ fun RefPickerDialog(
                     } else {
                         items(options, key = { it["id"]?.toString() ?: it.refName }) { option ->
                             ListItem(
+                                colors = panelRowColors(),
                                 headlineContent = { Text(option.refName) },
                                 supportingContent = option.abbreviation().takeIf { isUnit && it.isNotEmpty() }?.let { { Text(it) } },
                                 modifier = Modifier.clickable { onPick(option) },

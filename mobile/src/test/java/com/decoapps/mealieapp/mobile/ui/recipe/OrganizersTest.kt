@@ -1,5 +1,9 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
 import android.os.Looper
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -173,10 +177,19 @@ class OrganizersTest {
     }
 
     @Test
-    fun `the choices show what is ticked`() {
-        show { OrganizerChoices(OrganizerPicker(OrganizerKind.TAG, options = listOf(quick, summer)), listOf(summer), {}, {}, onCreate = null) }
+    fun `the choices have the colour of the dialog around them`() {
+        var panel = Color.Unspecified
+        compose.setContent {
+            AppTheme(darkTheme = true) {
+                panel = MaterialTheme.colorScheme.surfaceContainerHigh
+                Surface(color = panel) {
+                    OrganizerChoices(OrganizerPicker(OrganizerKind.TAG, options = listOf(quick, summer)), listOf(summer), {}, {}, onCreate = null)
+                }
+            }
+        }
         shot("recipe-organizer-choices")
-        compose.onNodeWithText("Quick").assertExists()
+        val row = compose.onNodeWithText("Quick").captureToImage()
+        assertEquals(panel, row.toPixelMap()[0, 0])
     }
 
     private fun waitUntil(what: String, condition: () -> Boolean) {

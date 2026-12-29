@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.Badge
@@ -354,6 +355,7 @@ internal fun FilterForm(filter: RecipeFilter, onFilter: (RecipeFilter) -> Unit, 
 @Composable
 private fun SheetAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, hint: Int, onClick: () -> Unit) {
     ListItem(
+        colors = panelRowColors(),
         headlineContent = { Text(stringResource(title)) },
         supportingContent = { Text(stringResource(hint)) },
         leadingContent = { Icon(icon, null) },

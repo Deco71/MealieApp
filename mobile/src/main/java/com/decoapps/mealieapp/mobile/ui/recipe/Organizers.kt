@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -139,6 +140,7 @@ internal fun OrganizerChoices(
             if (onCreate != null && shown != null && query.isNotEmpty() && !exists) {
                 item(key = "create") {
                     ListItem(
+                        colors = panelRowColors(),
                         headlineContent = { Text(stringResource(R.string.create_named, query)) },
                         leadingContent = {
                             if (picker.creating) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -155,6 +157,7 @@ internal fun OrganizerChoices(
             items(shown.orEmpty(), key = { it.refId }) { option ->
                 val on = chosen.any { it.refId == option.refId }
                 ListItem(
+                    colors = panelRowColors(),
                     headlineContent = { Text(option.refName) },
                     leadingContent = { Checkbox(on, onCheckedChange = null) },
                     modifier = Modifier.toggleable(on, role = Role.Checkbox) { onToggle(option) },
