@@ -131,14 +131,6 @@ class MealPlannerViewModel(
         mutate { client.mealPlans.update(entry.id) { it.with("recipeScale" to JsonPrimitive(newScale)) } }
     }
 
-    fun markCookedToday(entry: MealPlanEntry) {
-        val recipe = entry.recipe ?: return
-        launchAction {
-            client.recipes.markMade(recipe.slug)
-            message(UiMessage(R.string.cooked_today_done, recipe.name))
-        }
-    }
-
     /** Mealie's random meal for a day (or a week, with [endDate]). */
     fun addRandom(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = mutate {
         client.mealPlans.random(RandomMealPlanEntryCreate(date, endDate, type))

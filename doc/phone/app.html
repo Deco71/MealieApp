@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · App shell &amp; navigation</div>
 <h1>App shell &amp; navigation</h1>
 <p class="tldr">How the phone app starts, decides between setup and content, and moves between screens.</p>
-<p class="files">AndroidManifest.xml · 48 · MainActivity.kt · 28 · MealieApplication.kt · 29 · AppContainer.kt · 82 · MealieRoot.kt · 58 · MainNavigation.kt · 175 · ServerImageCalls.kt · 36</p>
+<p class="files">AndroidManifest.xml · 59 · MainActivity.kt · 28 · MealieApplication.kt · 29 · AppContainer.kt · 82 · MealieRoot.kt · 58 · MainNavigation.kt · 175 · ServerImageCalls.kt · 36</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -58,6 +58,7 @@
   <tr><td><code>networkSecurityConfig</code></td><td>Allows <code>http://</code> and user-installed CAs (<a href="../core/tls.html">Certificates</a>).</td></tr>
   <tr><td><code>allowBackup=&quot;false&quot;</code></td><td>App data stays on the device. The encrypted token would be useless on another one anyway.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/AndroidManifest.xml" data-sym=".relay.WatchRelayService">WatchRelayService</a></td><td>Exported, started by Google Play Services for paths under <code>/mealie/relay/</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/AndroidManifest.xml" data-sym="androidx.core.content.FileProvider">FileProvider</a></td><td>Not exported. Lets the camera app write one photo into <code>cache/photos</code>, for <a href="../phone/recipe-detail.html">"I cooked it today"</a>.</td></tr>
 </table>
 
 <h2 id="example">Example: adding a screen</h2>

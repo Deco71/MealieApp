@@ -76,7 +76,6 @@ class ScreenshotTest {
         override fun edit(entry: MealPlanEntry) = Unit
         override fun delete(entry: MealPlanEntry) = Unit
         override fun changeServings(entry: MealPlanEntry, up: Boolean) = Unit
-        override fun cookedToday(entry: MealPlanEntry) = Unit
         override fun replaceWithRandom(entry: MealPlanEntry) = Unit
         override fun place(entry: MealPlanEntry, drop: PlanDrop) = Unit
         override fun add(date: LocalDate, wholeWeek: Boolean) = Unit

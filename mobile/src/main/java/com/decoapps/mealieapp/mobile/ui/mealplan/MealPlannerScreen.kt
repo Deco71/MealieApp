@@ -112,7 +112,6 @@ fun MealPlannerScreen(
             override fun edit(entry: MealPlanEntry) = viewModel.openEdit(entry)
             override fun delete(entry: MealPlanEntry) = viewModel.delete(entry)
             override fun changeServings(entry: MealPlanEntry, up: Boolean) = viewModel.changeServings(entry, up)
-            override fun cookedToday(entry: MealPlanEntry) = viewModel.markCookedToday(entry)
             override fun replaceWithRandom(entry: MealPlanEntry) = viewModel.replaceWithRandom(entry)
             override fun place(entry: MealPlanEntry, drop: PlanDrop) = viewModel.place(entry, drop)
             override fun add(date: LocalDate, wholeWeek: Boolean) = viewModel.openNew(date, wholeWeek = wholeWeek)

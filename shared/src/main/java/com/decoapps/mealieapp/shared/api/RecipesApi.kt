@@ -1,5 +1,10 @@
 package com.decoapps.mealieapp.shared.api
 
+import kotlinx.serialization.json.contentOrNull
+import io.ktor.http.HttpHeaders
+import io.ktor.http.Headers
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.forms.MultiPartFormDataContent
 import com.decoapps.mealieapp.shared.api.model.Page
 import com.decoapps.mealieapp.shared.api.model.Recipe
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
@@ -12,7 +17,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
-import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -80,13 +84,45 @@ class RecipesApi internal constructor(private val client: MealieClient) {
     suspend fun patch(slug: String, fields: JsonObject): Recipe =
         client.callWithBody(HttpMethod.Patch, path(slug), fields).saved(slug)
 
-    /** "Cooking it today": records that the recipe was made at [at]. */
-    suspend fun markMade(slug: String, at: Instant = Clock.System.now()): Recipe =
+    /** Records that the recipe was made at [at], unless it was made again after that. */
+    suspend fun markMade(slug: String, at: Instant) {
+        val last = client.call(HttpMethod.Get, "api/households/self/recipes/${slug.encodeURLPathPart()}").body<JsonObject>()["lastMade"]
+            ?.jsonPrimitive?.contentOrNull?.let(Instant::parseOrNull)
+        if (last != null && last >= at) return
+        client.callWithBody(HttpMethod.Patch, "${path(slug)}/last-made", buildJsonObject { put("timestamp", at.toString()) }).saved(slug)
+    }
+
+    /** Adds a comment to the recipe's timeline and returns its id, for [setTimelineImage]. */
+    suspend fun addToTimeline(recipeId: String, subject: String, message: String?, at: Instant): String =
         client.callWithBody(
-            HttpMethod.Patch,
-            "${path(slug)}/last-made",
-            buildJsonObject { put("timestamp", at.toString()) },
-        ).body()
+            HttpMethod.Post,
+            "api/recipes/timeline/events",
+            buildJsonObject {
+                put("recipeId", recipeId)
+                put("subject", subject)
+                put("eventType", "comment")
+                if (!message.isNullOrBlank()) put("eventMessage", message.trim())
+                put("timestamp", at.toString())
+            },
+        ).body<JsonObject>().getValue("id").jsonPrimitive.content
+
+    /** Gives a timeline event its picture. There is only one: a second call replaces it. */
+    suspend fun setTimelineImage(eventId: String, jpeg: ByteArray) {
+        client.call(HttpMethod.Put, "api/recipes/timeline/events/$eventId/image") {
+            timeout { requestTimeoutMillis = UPLOAD_TIMEOUT_MILLIS; socketTimeoutMillis = UPLOAD_TIMEOUT_MILLIS }
+            setBody(
+                MultiPartFormDataContent(
+                    formData {
+                        append("image", jpeg, Headers.build {
+                            append(HttpHeaders.ContentType, ContentType.Image.JPEG.toString())
+                            append(HttpHeaders.ContentDisposition, "filename=\"image.jpg\"")
+                        })
+                        append("extension", "jpg")
+                    },
+                ),
+            )
+        }
+    }
 
     /**
      * Changes the whole recipe: GET as raw JSON, [transform], PUT back.
@@ -143,6 +179,7 @@ class RecipesApi internal constructor(private val client: MealieClient) {
 
     private companion object {
         const val IMPORT_TIMEOUT_MILLIS = 90_000L
+        const val UPLOAD_TIMEOUT_MILLIS = 90_000L
     }
 
     private fun path(slug: String) = "api/recipes/${slug.encodeURLPathPart()}"

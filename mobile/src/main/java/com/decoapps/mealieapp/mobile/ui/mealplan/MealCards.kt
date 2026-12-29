@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.OutdoorGrill
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,13 +52,12 @@ interface MealActions {
     fun edit(entry: MealPlanEntry)
     fun delete(entry: MealPlanEntry)
     fun changeServings(entry: MealPlanEntry, up: Boolean)
-    fun cookedToday(entry: MealPlanEntry)
     fun replaceWithRandom(entry: MealPlanEntry)
     /** Dropped somewhere else in its meal type, or on another day or week. */
     fun place(entry: MealPlanEntry, drop: PlanDrop)
 }
 
-/** A meal: photo, name, description, servings and "cooking it today". */
+/** A meal: photo, name, description and servings. */
 @Composable
 fun MealCard(entry: MealPlanEntry, imageUrl: String?, actions: MealActions, modifier: Modifier = Modifier) {
     val recipe = entry.recipe
@@ -89,12 +87,7 @@ fun MealCard(entry: MealPlanEntry, imageUrl: String?, actions: MealActions, modi
                 }
                 Box(Modifier.weight(1f))
                 if (recipe != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ServingsControl(entry, actions, Modifier.weight(1f))
-                        IconButton(onClick = { actions.cookedToday(entry) }) {
-                            Icon(Icons.Outlined.OutdoorGrill, stringResource(R.string.cooked_today))
-                        }
-                    }
+                    ServingsControl(entry, actions, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -139,11 +132,6 @@ private fun MealMenu(entry: MealPlanEntry, actions: MealActions) {
                 onClick = { open = false; actions.edit(entry) },
             )
             if (entry.recipe != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.cooked_today)) },
-                    leadingIcon = { Icon(Icons.Outlined.OutdoorGrill, null) },
-                    onClick = { open = false; actions.cookedToday(entry) },
-                )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.replace_random)) },
                     leadingIcon = { Icon(Icons.Outlined.Casino, null) },

@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Recipe detail</div>
 <h1>Recipe detail</h1>
 <p class="tldr">One recipe: scale it, tick it off while cooking, send it to the watch or to a shopping list.</p>
-<p class="files">RecipeDetailViewModel.kt · 250 · RecipeDetailScreen.kt · 479 · WatchLauncher.kt · 82</p>
+<p class="files">RecipeDetailViewModel.kt · 312 · RecipeDetailScreen.kt · 488 · MadeSheet.kt · 193 · DishPhoto.kt · 39 · photo_paths.xml · 5 · WatchLauncher.kt · 82</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -22,7 +22,8 @@
   <li>Scales every quantity by servings, or by halves when servings are unknown.</li>
   <li>Ticks ingredients and steps. The ticks are shared with the watch, not saved to Mealie.</li>
   <li>Opens the recipe on the watch, when a watch with the app is connected.</li>
-  <li>Edit, add to shopping list, "Cooking it today", open the original page, delete (after asking).</li>
+  <li>"I cooked it today": day, comment and a photo go to the recipe's timeline on Mealie.</li>
+  <li>Edit, add to shopping list, open the original page, delete (after asking).</li>
 </ul>
 
 <h2 id="map">Map</h2>
@@ -39,6 +40,11 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailScreen.kt" data-sym="interface RecipeDetailActions">RecipeDetailActions</a></td><td>Its callbacks.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailScreen.kt" data-sym="private fun StepCard(">StepCard</a></td><td>One step, tap to tick.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/watch/WatchLauncher.kt" data-sym="class WatchLauncher(">WatchLauncher</a></td><td>Finds watches with the app and opens a <a href="../glossary.html#deep-link">deep link</a> there.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/MadeSheet.kt" data-sym="data class MadeForm(">MadeForm</a></td><td>What is typed in "I cooked it".</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/MadeSheet.kt" data-sym="fun MadeSheet(">MadeSheet</a></td><td>Its sheet, with the photo picker and the camera.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeDetailViewModel.kt" data-sym="fun saveMade(">saveMade</a></td><td>Sends it.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/DishPhoto.kt" data-sym="suspend fun readPhoto(">readPhoto</a></td><td>Picture to JPEG, at most 2048 px a side.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/DishPhoto.kt" data-sym="fun cameraUri(">cameraUri</a></td><td>Where the camera app puts its photo.</td></tr>
 </table>
 
 <h2 id="send">Result of "Send to watch"</h2>
@@ -66,6 +72,16 @@ state.servings         // 5.0, shown as &quot;5 servings&quot;</code></pre>
   <tr><td>Lowest</td><td>1 serving, or ×0.5</td><td>1 serving, or ×0.5</td></tr>
   <tr><td>Saved</td><td>no</td><td>yes, as <code>recipeScale</code></td></tr>
 </table>
+</div></details>
+<details><summary>"I cooked it today" <span class="lvl">depth 2</span></summary><div class="body">
+<p>Opening the form saves nothing. "Save" does what Mealie's site does, in this order:</p>
+<ol>
+  <li>A comment in the timeline, titled "Anna made this" in the app's language, at 23:59:59 of the chosen day.</li>
+  <li>The recipe's "last made", unless a later one is there.</li>
+  <li>The photo, on the timeline comment. Mealie keeps one per comment.</li>
+</ol>
+<p>If a step fails the form stays open with the error. <code>eventId</code> remembers that step 1 is done, so saving again never adds a second comment.</p>
+<p>No permission is asked: the photo picker and the camera app hand over just the one picture. It is encoded anew before it is sent, which also drops the place where it was taken.</p>
 </div></details>
 <details><summary>When the watch button shows <span class="lvl">depth 2</span></summary><div class="body">
 <p>Only with a watch that has the app and is connected now. <code>isWatchAvailable()</code> is asked once, when the screen opens, and again after a failed send. A watch that connects later appears the next time the screen opens.</p>
