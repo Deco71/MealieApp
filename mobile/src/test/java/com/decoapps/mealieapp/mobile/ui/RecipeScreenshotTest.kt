@@ -175,7 +175,7 @@ class RecipeScreenshotTest {
         RecipeDetailContent(RecipeDetailState("p", bigTableRecipe, progress = CookingProgress.start(bigTableRecipe)), actions, SnackbarHostState())
     }
 
-    @Test fun settings() = shot("settings") { SettingsContent(WatchSettings(stepImages = true), {}, {}) }
+    @Test fun settings() = shot("settings") { SettingsContent(WatchSettings(stepImages = true), {}, {}, {}) }
 
     @Test fun recipeEditor() = shot("recipe-editor", scrollTo = 3) {
         RecipeEditorContent(RecipeEditorState("l", loading = false, draft = RecipeDraft.from(recipeJson())), {}, { _, _ -> }, {}, {}, {})

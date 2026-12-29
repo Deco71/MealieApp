@@ -1,4 +1,4 @@
-package com.decoapps.mealieapp.mobile.data
+package com.decoapps.mealieapp.shared.security
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -8,26 +8,32 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** Encrypts what may not be stored as it is. */
+interface SecretCipher {
+    fun encrypt(plain: String): Sealed
+    fun decrypt(sealed: Sealed): String
+}
+
+/** Encrypted bytes and the random IV needed to decrypt them. */
+class Sealed(val iv: ByteArray, val data: ByteArray)
+
 /**
  * Encrypts the API token with an AES-256-GCM key kept in the Android Keystore:
  * the key never leaves secure hardware, and the stored token is useless on another device.
  */
-internal object TokenCipher {
+object TokenCipher : SecretCipher {
 
     private const val KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "mealie_api_token"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val TAG_BITS = 128
 
-    /** Encrypted bytes and the random IV needed to decrypt them. */
-    class Sealed(val iv: ByteArray, val data: ByteArray)
-
-    fun encrypt(plain: String): Sealed {
+    override fun encrypt(plain: String): Sealed {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
         return Sealed(cipher.iv, cipher.doFinal(plain.encodeToByteArray()))
     }
 
-    fun decrypt(sealed: Sealed): String {
+    override fun decrypt(sealed: Sealed): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, sealed.iv))
         return cipher.doFinal(sealed.data).decodeToString()

@@ -20,11 +20,12 @@
   <tr><th>Name</th><th>Value</th><th>Defined in</th><th>Declared again in</th></tr>
   <tr><td>Relay path</td><td><code>/mealie/relay/v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val PATH">RelayProtocol.PATH</a></td><td>phone manifest, as the prefix <code>/mealie/relay/</code></td></tr>
   <tr><td>Tick path</td><td><code>/mealie/relay/v1/check-item</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val CHECK_PATH">CHECK_PATH</a></td><td>phone manifest, same prefix</td></tr>
+  <tr><td>Access path</td><td><code>/mealie/relay/v1/direct-access</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val ACCESS_PATH">ACCESS_PATH</a></td><td>phone manifest, same prefix</td></tr>
   <tr><td>Told tick path</td><td><code>/mealie/shopping/tick</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingPeer.kt" data-sym="const val PATH">DataLayerShoppingPeer</a></td><td></td></tr>
   <tr><td>Phone capability</td><td><code>mealie_relay_v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val PHONE_CAPABILITY">PHONE_CAPABILITY</a></td><td><a class="src" data-src="mobile/src/main/res/values/wear.xml" data-sym="mealie_relay_v1">phone wear.xml</a></td></tr>
   <tr><td>Watch capability</td><td><code>mealie_watch_v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val WATCH_CAPABILITY">WATCH_CAPABILITY</a></td><td><a class="src" data-src="wear/src/main/res/values/wear.xml" data-sym="mealie_watch_v1">watch wear.xml</a></td></tr>
   <tr><td>Progress path</td><td><code>/mealie/cooking/{recipe id}</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val PATH_PREFIX">PATH_PREFIX</a></td><td></td></tr>
-  <tr><td>Settings path</td><td><code>/mealie/settings/watch</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/settings/WatchSettings.kt" data-sym="const val PATH">DataLayerWatchSettings</a></td><td></td></tr>
+  <tr><td>Settings path</td><td><code>/mealie/settings/watch</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/settings/WatchSettings.kt" data-sym="const val PATH">DataLayerWatchSettings</a></td><td>watch manifest</td></tr>
   <tr><td>Deep link</td><td><code>mealieapp://recipe/{slug}</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val SCHEME">SCHEME</a>, <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val HOST_RECIPE">HOST_RECIPE</a></td><td><a class="src" data-src="wear/src/main/AndroidManifest.xml" data-sym="android:scheme=&quot;mealieapp&quot;">watch manifest</a></td></tr>
   <tr><td>Application id</td><td><code>com.decoapps.mealieapp</code></td><td>both <code>build.gradle.kts</code></td><td>must be equal, or the Data Layer connects nothing</td></tr>
 </table>
@@ -46,7 +47,8 @@
 
 <h2 id="settings">Data item: watch settings</h2>
 <p>One item, written by the phone. In a <code>DataMap</code>, under the key <code>settings</code>:</p>
-<pre><code>{&quot;stepImages&quot;:true}</code></pre>
+<pre><code>{&quot;stepImages&quot;:true,&quot;directAccess&quot;:&quot;0b9c0a52-7a4e-4d55-9f0e-2f6f0f0c7d11&quot;}</code></pre>
+<p><code>directAccess</code> is there only in <a href="../algorithms/watch-request.html#hybrid">hybrid mode</a>: a random id, new each time it is turned on. The token is never in a data item.</p>
 <p>With every setting at its default the text is just <code>{}</code>.</p>
 
 <h2 id="tick">Message: a tick on the shopping list</h2>
@@ -72,9 +74,12 @@
   <tr><td>Phone</td><td>DataStore <code>session</code></td><td><code>token_data</code></td><td>Base64 of the encrypted API token</td></tr>
   <tr><td>Phone</td><td>DataStore <code>session</code></td><td><code>certificate_sha256</code></td><td>Approved fingerprint; absent if none</td></tr>
   <tr><td>Phone</td><td>DataStore <code>settings</code></td><td><code>watch_step_images</code></td><td>Boolean</td></tr>
+  <tr><td>Phone</td><td>DataStore <code>settings</code></td><td><code>watch_direct_access</code></td><td>Id of the consent to hybrid mode; absent while it is off</td></tr>
   <tr><td>Phone</td><td>Android Keystore</td><td><code>mealie_api_token</code></td><td>The AES key. Never leaves the Keystore</td></tr>
   <tr><td>Phone</td><td>file</td><td><code>shopping-{number}.json</code></td><td>Shopping list; one file per server address</td></tr>
   <tr><td>Watch</td><td>file</td><td><code>shopping.json</code></td><td>Shopping list</td></tr>
+  <tr><td>Watch</td><td>SharedPreferences <code>direct_access</code></td><td><code>consent</code>, <code>server_url</code>, <code>token_iv</code>, <code>token_data</code>, <code>certificate_sha256</code></td><td>Only in hybrid mode. As on the phone, plus the id they were given for</td></tr>
+  <tr><td>Watch</td><td>Android Keystore</td><td><code>mealie_api_token</code></td><td>The watch's own AES key, made in hybrid mode</td></tr>
   <tr><td>Watch</td><td>SharedPreferences <code>home</code></td><td><code>page</code></td><td>Number of the page used last</td></tr>
   <tr><td>Both</td><td>WorkManager's database</td><td><code>shopping-ticks</code></td><td>The job that sends waiting ticks</td></tr>
   <tr><td>Both</td><td>Coil's caches</td><td>image address</td><td>Photos</td></tr>

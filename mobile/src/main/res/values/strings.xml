@@ -190,6 +190,11 @@
     <string name="settings_watch">Watch</string>
     <string name="settings_watch_step_images">Images in steps</string>
     <string name="settings_watch_step_images_detail">Show on the watch the images written in recipe steps. The phone shrinks each one and it loads only when its step is on screen.</string>
+    <string name="settings_watch_direct">Direct access to the server</string>
+    <string name="settings_watch_direct_detail">The watch also tries to reach Mealie by itself, for example over Wi-Fi. When it can\'t, it goes through the phone as usual.</string>
+    <string name="watch_direct_token">Your API token will be copied to the watch and kept there encrypted. It is deleted when you turn this off or disconnect, as soon as the watch is in reach. If you lose the watch, delete the token in Mealie.</string>
+    <string name="watch_direct_http">Your server uses HTTP: the watch will send the token unencrypted on every network it joins.</string>
+    <string name="turn_on">Turn on</string>
     <string name="local_network_hint">Android is blocking this app from the local network. If your server is at home or behind a VPN, allow it in the app\'s settings, under Permissions.</string>
     <string name="local_network_settings">Open app settings</string>
     <string name="shopping_title">Shopping</string>

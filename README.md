@@ -16,14 +16,15 @@ Requires **Mealie v3 or later**.
 
 ```
 mobile/   # Android phone app (Jetpack Compose) — talks to the Mealie API
-wear/     # Wear OS app (Compose for Wear OS) — data from the phone
+wear/     # Wear OS app (Compose for Wear OS) — data through the phone
 shared/   # Common code: data models, Data Layer paths, color palette
 ```
 
 By default the watch reaches Mealie through the phone, which relays its
 requests over the Wearable Data Layer API, so the API token stays on the phone
 and servers behind a VPN work. An opt-in hybrid mode also lets the watch call
-the server directly when it can reach it.
+the server directly when it can reach it: it is in the phone app's settings,
+under *Watch*, and keeps an encrypted copy of the token on the watch.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions.
 

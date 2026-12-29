@@ -14,12 +14,13 @@
 <div class="crumbs">Shared: logic &amp; drawing · Relay engine &amp; protocol</div>
 <h1>Relay engine &amp; protocol</h1>
 <p class="tldr">Makes the phone look like a network: a Ktor engine that sends requests as messages, and the bytes they travel in.</p>
-<p class="files">RelayEngine.kt · 56 · RelayProtocol.kt · 134</p>
+<p class="files">RelayEngine.kt · 56 · RelayProtocol.kt · 148 · WatchRoute.kt · 36 · HybridRoute.kt · 188</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li><code>RelayEngine</code> replaces the watch's network. <code>MealieClient</code> and Coil run on it unchanged.</li>
   <li>Sends only the <b>path and query</b>. The phone adds the server address and the token.</li>
+  <li>In <a href="../algorithms/watch-request.html#hybrid">hybrid mode</a>, <code>HybridRoute</code> stands between the engine and the phone, and also calls the server directly when that works.</li>
   <li>Refuses anything but GET before sending. The one change the watch can make, a tick on the shopping list, does not go through this engine: see <a href="../formats/relay-v1.html#check">its message</a>.</li>
   <li><code>RelayProtocol</code> encodes request (JSON) and answer (binary, gzip). Byte by byte: <a href="../formats/relay-v1.html">Relay messages v1</a>.</li>
   <li>Pure Kotlin and Java: no Android, so the whole chain is tested on the JVM.</li>
@@ -35,10 +36,14 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="class RelayResponse(">RelayResponse</a></td><td>Mealie's answer, or an <code>error</code> when there is none.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="enum class RelayError">RelayError</a></td><td>Why it failed. <b>Sent as a position in the enum.</b></td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="class RelayException(">RelayException</a></td><td>A <code>RelayError</code> as an exception, for the watch's screens.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/WatchRoute.kt" data-sym="interface WatchRoute">WatchRoute</a></td><td>A way to Mealie: <code>send</code> a read, or <code>checkItem</code>. The phone, the direct one and the hybrid one are all routes.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/WatchRoute.kt" data-sym="class DirectRoute(">DirectRoute</a></td><td>A <code>MealieClient</code> that gives up early: 3 s to connect, 10 s in all.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/HybridRoute.kt" data-sym="class HybridRoute(">HybridRoute</a></td><td>Chooses between the two, request by request.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="class DirectAccess(">DirectAccess</a></td><td>Address, token and approved fingerprint, as given to the watch.</td></tr>
 </table>
 
 <h2 id="example">Example</h2>
-<pre><code>// The watch&#x27;s whole network stack
+<pre><code>// The watch&#x27;s whole network stack, without hybrid mode
 val engine = RelayEngine(PhoneRelay(context)::send)
 val client = MealieClient(&quot;https://mealie.relay&quot;, { &quot;kept-on-phone&quot; }, engine)
 client.recipes.get(&quot;soup&quot;)   // the phone receives {&quot;method&quot;:&quot;GET&quot;,&quot;path&quot;:&quot;/api/recipes/soup&quot;}</code></pre>

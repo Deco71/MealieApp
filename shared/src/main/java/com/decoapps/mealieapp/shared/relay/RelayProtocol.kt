@@ -29,6 +29,12 @@ object RelayProtocol {
     /** Ticks or unticks a shopping list item: a [CheckItemRequest], answered like a relayed request (no body). */
     const val CHECK_PATH = "/mealie/relay/v1/check-item"
 
+    /**
+     * Asks for a [DirectAccess]. The body is the id of the user's consent
+     * ([com.decoapps.mealieapp.shared.settings.WatchSettings.directAccess]): with any other the phone refuses.
+     */
+    const val ACCESS_PATH = "/mealie/relay/v1/direct-access"
+
     /** Capability the phone app declares (res/values/wear.xml), so the watch finds the right node. */
     const val PHONE_CAPABILITY = "mealie_relay_v1"
 
@@ -45,6 +51,10 @@ object RelayProtocol {
     fun encodeCheckItem(request: CheckItemRequest): ByteArray = json.encodeToString(request).encodeToByteArray()
 
     fun decodeCheckItem(bytes: ByteArray): CheckItemRequest = json.decodeFromString(bytes.decodeToString())
+
+    fun encodeAccess(access: DirectAccess): ByteArray = json.encodeToString(access).encodeToByteArray()
+
+    fun decodeAccess(bytes: ByteArray): DirectAccess = json.decodeFromString(bytes.decodeToString())
 
     fun encodeResponse(response: RelayResponse): ByteArray {
         val compress = response.body.isNotEmpty() && !isCompressed(response.contentType)
@@ -91,6 +101,10 @@ data class RelayRequest(val method: String, val path: String)
 
 @Serializable
 data class CheckItemRequest(val itemId: String, val checked: Boolean)
+
+/** What the watch needs to call the server by itself. Given only in hybrid mode. */
+@Serializable
+class DirectAccess(val serverUrl: String, val token: String, val certificateSha256: String? = null)
 
 /** Mealie's answer as the phone got it, or an [error] when the phone could not ask at all. */
 class RelayResponse(

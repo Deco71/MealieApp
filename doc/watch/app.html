@@ -14,13 +14,13 @@
 <div class="crumbs">Watch app · App shell &amp; phone relay</div>
 <h1>App shell &amp; phone relay</h1>
 <p class="tldr">How the watch app starts, opens recipes sent by the phone, and reaches Mealie through it.</p>
-<p class="files">AndroidManifest.xml · 45 · MainActivity.kt · 115 · WearApplication.kt · 65 · PhoneRelay.kt · 76 · wear.xml · 7</p>
+<p class="files">AndroidManifest.xml · 63 · MainActivity.kt · 120 · WearApplication.kt · 114 · PhoneRelay.kt · 84 · WatchSettingsService.kt · 16 · DirectAccessStore.kt · 50 · DirectAccessKeeper.kt · 62 · network_security_config.xml · 11 · wear.xml · 7</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Starts on the <a href="../watch/shopping.html">home</a>: meal plan and shopping list side by side. A recipe, or the choice of a list, opens on top. There is no recipe list, on purpose.</li>
   <li>Sends every request, API calls and photos alike, through one <a href="../core/relay.html">relay engine</a> to the phone.</li>
-  <li>Holds no server address and no token. Its client is built with placeholders.</li>
+  <li>Holds no server address and no token, and its client is built with placeholders. The exception is <a href="../algorithms/watch-request.html#hybrid">hybrid mode</a>, off by default: both are then kept here, the token encrypted.</li>
   <li>Opens <code>mealieapp://recipe/{slug}</code> links, which is how "Send to watch" works.</li>
 </ul>
 
@@ -31,6 +31,10 @@
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/WearApplication.kt" data-sym="override fun newImageLoader(">newImageLoader</a></td><td>Makes Coil load photos through the same engine.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="class PhoneRelay(">PhoneRelay</a></td><td>Sends one request to the phone and waits for the answer.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="suspend fun checkItem(">checkItem</a></td><td>Ticks a shopping list item: the one change the watch can make.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="suspend fun directAccess(">directAccess</a></td><td>Asks the phone for the token, in hybrid mode.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/WatchSettingsService.kt" data-sym="class WatchSettingsService">WatchSettingsService</a></td><td>Wakes up when the phone changes the settings.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/DirectAccessKeeper.kt" data-sym="class DirectAccessKeeper(">DirectAccessKeeper</a></td><td>Gets or deletes the token as the settings say, and holds the direct route.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/DirectAccessStore.kt" data-sym="class DirectAccessStore(">DirectAccessStore</a></td><td>Address, encrypted token and fingerprint on the watch.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/PhoneRelay.kt" data-sym="private suspend fun findPhone()">findPhone</a></td><td>The nearest phone with the app, or a reason why there is none.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/MainActivity.kt" data-sym="class MainActivity">MainActivity</a></td><td>Navigation, and recipes sent from the phone.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/MainActivity.kt" data-sym="private fun Intent.recipeSlug()">recipeSlug</a></td><td>Slug from the deep link, or null.</td></tr>
@@ -43,12 +47,14 @@
   <tr><td><code>standalone</code> = false</td><td>The app needs its phone app.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/AndroidManifest.xml" data-sym="android:launchMode=&quot;singleTask&quot;">singleTask</a></td><td>A recipe sent while the app is open arrives in <code>onNewIntent</code>, in the same screen stack.</td></tr>
   <tr><td><code>VIEW</code> + <code>BROWSABLE</code> for <code>mealieapp://recipe</code></td><td><code>RemoteActivityHelper</code> needs both.</td></tr>
-  <tr><td>no <code>INTERNET</code> here</td><td>The app opens no connection of its own. The permission is still in the built APK: OkHttp's library manifest adds it.</td></tr>
+  <tr><td><code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code></td><td>Used only in hybrid mode: the direct calls, and noticing another network.</td></tr>
+  <tr><td><code>network_security_config</code></td><td>Same rules as on the phone, where the user already agreed to plain HTTP or to a certificate.</td></tr>
+  <tr><td><code>DATA_CHANGED</code> for <code>/mealie/settings/watch</code></td><td>So that hybrid mode can be turned off with the app closed.</td></tr>
 </table>
 
 <h2 id="example">Example</h2>
 <pre><code>https://mealie.relay/api/recipes/soup      what the watch&#x27;s client builds
-/api/recipes/soup                          what leaves the watch
+/api/recipes/soup                          what leaves the watch, through the phone
 https://home.lan/mealie/api/recipes/soup   what the phone calls</code></pre>
 
 <h2 id="how">How it works</h2>

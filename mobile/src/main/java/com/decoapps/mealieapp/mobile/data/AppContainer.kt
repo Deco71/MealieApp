@@ -67,6 +67,8 @@ class AppContainer(private val context: Context) {
 
     /** Forgets the server and what the phone kept from it. */
     suspend fun signOut() {
+        // The watch forgets the token too.
+        settingsStore.setWatchDirectAccess(false)
         sessionStore.clear()
         synchronized(this) {
             shoppingScope?.cancel()
