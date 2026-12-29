@@ -31,7 +31,7 @@
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/recipe/CookingTest.kt" data-sym="class CookingTest">CookingTest</a></td><td>Pages and progress, fingerprint</td></tr>
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/markdown/MarkdownTest.kt" data-sym="class MarkdownTest">MarkdownTest</a></td><td>Every block and inline type, Mealie's image addresses</td></tr>
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/plan/PlanLayoutTest.kt" data-sym="class PlanLayoutTest">PlanLayoutTest</a></td><td>Grouping, order, moving, servings</td></tr>
-  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/shopping/ShoppingTest.kt" data-sym="class ShoppingTest">ShoppingTest</a></td><td>Ticks made offline are kept, survive a restart and are sent once; an old answer does not undo a tick; order of the labels</td></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/shopping/ShoppingTest.kt" data-sym="class ShoppingTest">ShoppingTest</a></td><td>Ticks made offline are kept, survive a restart and are sent once; an old answer does not undo a tick; the other device follows; order of the labels</td></tr>
 </table>
 
 <h2 id="phone">Phone</h2>
@@ -70,7 +70,7 @@
 <h2 id="gaps">What is not covered</h2>
 <ul>
   <li><code>WatchRelayService</code> itself: session, permission check, size limit and the tick of a list item. <code>RelayTest</code> imitates it; the filter has its own test.</li>
-  <li><code>DataLayerCookingSync</code>, <code>DataLayerWatchSettings</code>, <code>PhoneRelay</code> and <code>WatchLauncher</code>: they need Google Play Services.</li>
+  <li><code>DataLayerCookingSync</code>, <code>DataLayerWatchSettings</code>, <code>DataLayerShoppingPeer</code>, <code>PhoneRelay</code> and <code>WatchLauncher</code>: they need Google Play Services.</li>
   <li>Most of the view models of recipe detail and editor, planner and watch: only the cases listed above.</li>
   <li><code>ShoppingSyncWorker</code>: when Android really runs it.</li>
   <li><code>SessionStore</code> and <code>TokenCipher</code>: they need the Android Keystore.</li>

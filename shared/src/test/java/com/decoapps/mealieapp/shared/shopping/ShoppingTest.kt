@@ -8,6 +8,7 @@ import com.decoapps.mealieapp.shared.api.model.ShoppingListLabelSetting
 import com.decoapps.mealieapp.shared.api.model.ShoppingListSummary
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -21,6 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShoppingTest {
@@ -57,6 +60,13 @@ class ShoppingTest {
     private class Memory(var saved: ShoppingSnapshot = ShoppingSnapshot()) : ShoppingStorage {
         override suspend fun load() = saved
         override suspend fun save(snapshot: ShoppingSnapshot) { saved = snapshot }
+    }
+
+    /** One end of the connection between the two devices; [other] is the other one. */
+    private class Peer : ShoppingPeer {
+        override val ticks = MutableSharedFlow<ShoppingTick>()
+        var other: Peer? = null
+        override suspend fun tell(tick: ShoppingTick) = (other ?: throw IOException("not connected")).ticks.emit(tick)
     }
 
     private fun ShoppingRepository.isChecked(id: String) = state.value.list!!.listItems.first { it.id == id }.checked
@@ -127,6 +137,68 @@ class ShoppingTest {
         answer.complete(Unit)
         advanceUntilIdle()
         assertTrue(repository.isChecked("milk"))
+    }
+
+    @Test
+    fun `a tick shows on the other device before the server has it`() = runTest {
+        val phoneEnd = Peer()
+        val watchEnd = Peer().apply { other = phoneEnd }
+        phoneEnd.other = watchEnd
+        val server = Server()
+        val phone = ShoppingRepository(server, Memory(), this, phoneEnd)
+        // The watch cannot reach the server.
+        val watchServer = Server()
+        val watch = ShoppingRepository(watchServer, Memory(), this, watchEnd)
+        phone.refresh()
+        watch.refresh()
+        watchServer.down = true
+        val listening = listOf(launch { phone.listen() }, launch { watch.listen() })
+        runCurrent()
+
+        watch.setChecked("milk", true).join()
+        runCurrent()
+        assertTrue(phone.isChecked("milk"))
+        assertEquals("the watch sends it, not the phone", 0, phone.state.value.pending)
+        // Read from a server that does not have the tick yet.
+        phone.refresh()
+        assertTrue(phone.isChecked("milk"))
+
+        // The newer tick wins, also over the one still waiting on the watch.
+        phone.setChecked("milk", false).join()
+        runCurrent()
+        assertFalse(watch.isChecked("milk"))
+        assertEquals(0, watch.state.value.pending)
+        phone.refresh()
+        assertFalse(phone.isChecked("milk"))
+        listening.forEach { it.cancel() }
+    }
+
+    @Test
+    fun `in the end the server is right about a tick of the other device`() = runTest {
+        val time = TestTimeSource()
+        val end = Peer()
+        val server = Server()
+        val repository = ShoppingRepository(server, Memory(), this, end, time)
+        repository.refresh()
+        val listening = launch { repository.listen() }
+        runCurrent()
+
+        // It reached the server, and someone else unticked it right after.
+        end.ticks.emit(ShoppingTick("milk", true))
+        server.checked["milk"] = true
+        repository.refresh()
+        server.checked["milk"] = false
+        repository.refresh()
+        assertFalse(repository.isChecked("milk"))
+
+        // It never reaches the server.
+        end.ticks.emit(ShoppingTick("bread", true))
+        repository.refresh()
+        assertTrue(repository.isChecked("bread"))
+        time += 1.minutes
+        repository.refresh()
+        assertFalse(repository.isChecked("bread"))
+        listening.cancel()
     }
 
     @Test

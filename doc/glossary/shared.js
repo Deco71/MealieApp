@@ -29,6 +29,7 @@ window.BOOK_GLOSSARY.push(
   { term: 'Scale', def: 'Multiplies a recipe\'s quantities. 1 is the recipe as written.', href: 'core/recipe-view.html', see: 'Display helpers' },
   { term: 'SNI', def: 'The server name sent at the start of a TLS handshake, so a proxy with several sites can pick the right certificate.', href: 'core/tls.html', see: 'Certificates' },
   { term: 'TOFU', def: 'Trust on first use: the user approves a certificate once, and only that exact one is accepted from then on.', href: 'core/tls.html', see: 'Certificates' },
+  { term: 'ShoppingPeer', def: 'The user\'s other device, as the shopping list sees it: told about each tick so its screen follows at once.', href: 'core/shopping.html', see: 'Shopping list logic' },
   { term: 'ShoppingRepository', def: 'The shopping list on a device: kept in a file, ticked offline, sent when possible.', href: 'core/shopping.html', see: 'Shopping list logic' },
   { term: 'tokenProvider', def: 'A function the API client calls to get the token, so it need not know where it is stored.', href: 'core/api-client.html', see: 'API client' },
 );

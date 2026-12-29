@@ -76,7 +76,7 @@
   <tr><th>From</th><th>To</th><th>How</th></tr>
   <tr><td>Phone</td><td>Mealie</td><td>HTTP(S), with the token</td></tr>
   <tr><td>Watch</td><td>Phone</td><td>Request messages, answered by the relay service: reads, and ticks on the shopping list</td></tr>
-  <tr><td>Phone ↔ watch</td><td>each other</td><td>Data items: ticks, watch settings. "Send to watch": a link</td></tr>
+  <tr><td>Phone ↔ watch</td><td>each other</td><td>Data items: ticks, watch settings. "Send to watch": a link. Shopping list ticks: messages</td></tr>
   <tr><td>Watch</td><td>Mealie</td><td><b>Never directly</b></td></tr>
   <tr><td><code>shared</code></td><td>the apps</td><td>Never. The apps depend on it, not the other way round</td></tr>
 </table>
@@ -124,6 +124,7 @@
 <details><summary>…you tick an item of the shopping list on the watch <span class="lvl">depth 2</span></summary><div class="body">
 <ol>
   <li>The item moves to the cart at once, and the tick is saved on the watch.</li>
+  <li>The phone is told and shows it too, if the list is on its screen.</li>
   <li>The watch asks the phone, which changes the item in Mealie.</li>
   <li>No phone or no server: the tick waits, and goes as soon as it can. More: <a href="core/shopping.html">Shopping list logic</a>.</li>
 </ol>

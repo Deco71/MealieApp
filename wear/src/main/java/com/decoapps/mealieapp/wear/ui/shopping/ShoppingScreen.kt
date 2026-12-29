@@ -63,6 +63,7 @@ fun ShoppingScreen(repository: ShoppingRepository, isCurrent: Boolean, onPickLis
     LaunchedEffect(repository, isCurrent, lifecycle) {
         if (!isCurrent) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            launch { repository.listen() }
             while (true) {
                 repository.refresh()
                 delay(UPDATE_EVERY)
@@ -77,7 +78,7 @@ fun ShoppingScreen(repository: ShoppingRepository, isCurrent: Boolean, onPickLis
     )
 }
 
-/** Every update goes over Bluetooth: less often than on the phone. */
+/** Every update goes over Bluetooth: less often than on the phone. The phone's own ticks arrive by themselves. */
 private val UPDATE_EVERY = 30.seconds
 
 /** Stateless: used by the screen and the screenshot tests. */

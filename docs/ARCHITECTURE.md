@@ -139,7 +139,9 @@ iOS app is ever made:
   at the next update (every 10 s on the phone, 30 s on the watch, while on
   screen) or with a WorkManager job when the app is closed; one that Mealie
   refuses (the item is gone) is dropped. A list read before a tick arrived is
-  never used, as it would undo it. All other changes need the server and are
+  never used, as it would undo it. Each device also tells the other its ticks
+  with a Wearable message, so both screens follow at once; the server stays
+  the one that decides. All other changes need the server and are
   for the phone only.
 - Mealie adds a new item to an equal one already on the list instead of making
   a second: the answer then has it under `updatedItems`.

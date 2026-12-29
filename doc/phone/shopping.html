@@ -14,14 +14,14 @@
 <div class="crumbs">Phone app · Shopping list</div>
 <h1>Shopping list</h1>
 <p class="tldr">The "Shopping" tab: pick a list, tick, add, edit and delete items.</p>
-<p class="files">ShoppingViewModel.kt · 180 · ShoppingScreen.kt · 440 · ShoppingDialogs.kt · 158</p>
+<p class="files">ShoppingViewModel.kt · 183 · ShoppingScreen.kt · 443 · ShoppingDialogs.kt · 158</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Shows one list, grouped by label; ticked items move to "In the cart" at the bottom.</li>
   <li>Ticks through the shared <a href="../core/shopping.html">ShoppingRepository</a>, so they work offline.</li>
   <li>Everything else needs the server. After each change the list is read again.</li>
-  <li>Updates every 10 seconds while on screen: the watch or someone else may be ticking too.</li>
+  <li>While on screen, follows the watch's ticks <a href="../core/shopping.html">at once</a>, and reads the list every 10 seconds for what others change.</li>
 </ul>
 
 <h2 id="map">Map</h2>

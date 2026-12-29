@@ -81,6 +81,9 @@ class ShoppingViewModel(
     /** Reads the list again; the screen calls it regularly, as others may be shopping too. */
     suspend fun update() = repository.refresh()
 
+    /** Follows the ticks made on the watch. */
+    suspend fun listen() = repository.listen()
+
     fun refresh() {
         ui.update { it.copy(refreshing = true) }
         viewModelScope.launch {

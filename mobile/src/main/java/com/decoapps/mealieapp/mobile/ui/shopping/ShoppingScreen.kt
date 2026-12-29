@@ -86,6 +86,7 @@ import com.decoapps.mealieapp.shared.api.model.ShoppingListLabel
 import com.decoapps.mealieapp.shared.shopping.checkedItems
 import com.decoapps.mealieapp.shared.shopping.sections
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -100,9 +101,11 @@ fun ShoppingScreen(
     val resources = LocalResources.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    // Kept up to date while on screen: the watch, or someone else at the shop, may tick items too.
+    // Kept up to date while on screen: ticks made on the watch arrive by themselves,
+    // what others change is read from the server.
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            launch { viewModel.listen() }
             while (true) {
                 viewModel.update()
                 delay(UPDATE_EVERY)

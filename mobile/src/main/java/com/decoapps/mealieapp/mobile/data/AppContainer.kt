@@ -6,6 +6,7 @@ import com.decoapps.mealieapp.mobile.watch.WatchLauncher
 import com.decoapps.mealieapp.shared.api.tls.mealieEngine
 import com.decoapps.mealieapp.shared.cooking.CookingSync
 import com.decoapps.mealieapp.shared.cooking.DataLayerCookingSync
+import com.decoapps.mealieapp.shared.shopping.DataLayerShoppingPeer
 import com.decoapps.mealieapp.shared.shopping.FileShoppingStorage
 import com.decoapps.mealieapp.shared.shopping.MealieShoppingRemote
 import com.decoapps.mealieapp.shared.shopping.ShoppingRepository
@@ -59,6 +60,7 @@ class AppContainer(private val context: Context) {
             remote = MealieShoppingRemote(client),
             storage = FileShoppingStorage(file),
             scope = scope,
+            peer = DataLayerShoppingPeer(context),
             onPending = { ShoppingSyncWorker.schedule(context, needsInternet = true) },
         ).also { shoppingFor = client to it }
     }

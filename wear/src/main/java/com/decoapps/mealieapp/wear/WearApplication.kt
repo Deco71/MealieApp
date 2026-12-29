@@ -10,6 +10,7 @@ import com.decoapps.mealieapp.shared.cooking.DataLayerCookingSync
 import com.decoapps.mealieapp.shared.relay.RelayEngine
 import com.decoapps.mealieapp.shared.settings.DataLayerWatchSettings
 import com.decoapps.mealieapp.wear.relay.PhoneRelay
+import com.decoapps.mealieapp.shared.shopping.DataLayerShoppingPeer
 import com.decoapps.mealieapp.shared.shopping.FileShoppingStorage
 import com.decoapps.mealieapp.shared.shopping.MealieShoppingRemote
 import com.decoapps.mealieapp.shared.shopping.ShoppingHost
@@ -46,6 +47,7 @@ class WearApplication : Application(), SingletonImageLoader.Factory, ShoppingHos
             remote = MealieShoppingRemote(client, relay::checkItem),
             storage = FileShoppingStorage(File(filesDir, "shopping.json")),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            peer = DataLayerShoppingPeer(this),
             onPending = { ShoppingSyncWorker.schedule(this, needsInternet = false) },
         )
     }

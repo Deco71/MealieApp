@@ -20,6 +20,7 @@
   <tr><th>Name</th><th>Value</th><th>Defined in</th><th>Declared again in</th></tr>
   <tr><td>Relay path</td><td><code>/mealie/relay/v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val PATH">RelayProtocol.PATH</a></td><td>phone manifest, as the prefix <code>/mealie/relay/</code></td></tr>
   <tr><td>Tick path</td><td><code>/mealie/relay/v1/check-item</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val CHECK_PATH">CHECK_PATH</a></td><td>phone manifest, same prefix</td></tr>
+  <tr><td>Told tick path</td><td><code>/mealie/shopping/tick</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/shopping/ShoppingPeer.kt" data-sym="const val PATH">DataLayerShoppingPeer</a></td><td></td></tr>
   <tr><td>Phone capability</td><td><code>mealie_relay_v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/RelayProtocol.kt" data-sym="const val PHONE_CAPABILITY">PHONE_CAPABILITY</a></td><td><a class="src" data-src="mobile/src/main/res/values/wear.xml" data-sym="mealie_relay_v1">phone wear.xml</a></td></tr>
   <tr><td>Watch capability</td><td><code>mealie_watch_v1</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val WATCH_CAPABILITY">WATCH_CAPABILITY</a></td><td><a class="src" data-src="wear/src/main/res/values/wear.xml" data-sym="mealie_watch_v1">watch wear.xml</a></td></tr>
   <tr><td>Progress path</td><td><code>/mealie/cooking/{recipe id}</code></td><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/cooking/CookingProgress.kt" data-sym="const val PATH_PREFIX">PATH_PREFIX</a></td><td></td></tr>
@@ -47,6 +48,11 @@
 <p>One item, written by the phone. In a <code>DataMap</code>, under the key <code>settings</code>:</p>
 <pre><code>{&quot;stepImages&quot;:true}</code></pre>
 <p>With every setting at its default the text is just <code>{}</code>.</p>
+
+<h2 id="tick">Message: a tick on the shopping list</h2>
+<p>Sent both ways with <code>MessageClient.sendMessage</code>, without an answer, to every connected device. UTF-8 JSON:</p>
+<pre><code>{&quot;itemId&quot;:&quot;20e36dcc-ef01-4ce8-a158-5ca653cf0cff&quot;,&quot;checked&quot;:true}</code></pre>
+<p>It only makes the other screen follow. What changes the item in Mealie is the <a href="../formats/relay-v1.html#check">relay's tick message</a>, or the phone's own call.</p>
 
 <h2 id="shopping">File: shopping list</h2>
 <p>Each device keeps its own, as JSON (<code>ShoppingSnapshot</code>):</p>
