@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -55,7 +56,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -384,11 +384,13 @@ internal fun ImportForm(
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { onImport() }),
             modifier = Modifier.fillMaxWidth(),
         )
-        ImportOption(R.string.import_tags, state.includeTags, !state.working) { on ->
-            onChange { (it as AddRecipeDialog.Import).copy(includeTags = on) }
-        }
-        ImportOption(R.string.import_then_edit, state.thenEdit, !state.working) { on ->
-            onChange { (it as AddRecipeDialog.Import).copy(thenEdit = on) }
+        Column {
+            ImportOption(R.string.import_tags, state.includeTags, !state.working) { on ->
+                onChange { (it as AddRecipeDialog.Import).copy(includeTags = on) }
+            }
+            ImportOption(R.string.import_then_edit, state.thenEdit, !state.working) { on ->
+                onChange { (it as AddRecipeDialog.Import).copy(thenEdit = on) }
+            }
         }
         if (state.working) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -403,12 +405,13 @@ internal fun ImportForm(
 @Composable
 private fun ImportOption(@StringRes label: Int, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        // The whole row is the checkbox, for the finger and for screen readers.
+        Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        // The whole row is the switch, for the finger and for screen readers.
-        Switch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(vertical = 8.dp))
+        Checkbox(checked, onCheckedChange = null, enabled = enabled)
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

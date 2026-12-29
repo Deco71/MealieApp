@@ -75,7 +75,7 @@ class RecipeImportTest {
     }
 
     @Test
-    fun `the dialog has a switch for it, off at first`() {
+    fun `the dialog has a checkbox for it, off at first`() {
         var state: AddRecipeDialog by mutableStateOf(AddRecipeDialog.Import(url = "https://example.com/ragu"))
         compose.setContent {
             AppTheme { Surface { ImportForm(state as AddRecipeDialog.Import, onChange = { state = it(state) }, onImport = {}) } }
