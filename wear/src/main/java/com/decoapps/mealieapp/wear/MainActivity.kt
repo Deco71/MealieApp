@@ -93,6 +93,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as WearApplication).updateDirectAccess()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.recipeSlug()?.let { sentRecipe.value = it }

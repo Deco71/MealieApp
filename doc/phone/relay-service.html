@@ -14,13 +14,14 @@
 <div class="crumbs">Phone app · Relay service</div>
 <h1>Relay service</h1>
 <p class="tldr">Answers the watch's requests by calling Mealie with the phone's own address, token and network.</p>
-<p class="files">WatchRelayService.kt · 146 · ImageShrinker.kt · 56 · wear.xml · 7 <span class="tag hot">runs with the app closed</span></p>
+<p class="files">WatchRelayService.kt · 159 · ImageShrinker.kt · 56 · wear.xml · 7 <span class="tag hot">runs with the app closed</span></p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Is started by Google Play Services when the watch sends a request, even if the app is closed.</li>
   <li>Lets through only GET requests to <code>/api/…</code> on the configured server.</li>
   <li>Makes one kind of change for the watch: ticking a <a href="../core/shopping.html">shopping list</a> item, on a path of its own.</li>
+  <li>Hands out address and token only in <a href="../algorithms/watch-request.html#hybrid">hybrid mode</a>, to a watch that shows the current consent.</li>
   <li>Calls Mealie through the same client as the app: token, approved certificate and VPN included.</li>
   <li>Shrinks images that do not fit in one answer.</li>
   <li>Answers every failure with a reason the watch can show.</li>
@@ -33,6 +34,7 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="override fun onRequest(">onRequest</a></td><td>Entry point; checks the path and the size of the answer.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun read(">read</a></td><td>A relayed GET.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun checkItem(">checkItem</a></td><td>The tick. The id must look like an id, as it becomes part of an address.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun directAccess(">directAccess</a></td><td>The answer to a watch in hybrid mode.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private suspend fun withMealie(">withMealie</a></td><td>Session, permission, time limit and reasons for failure, for both.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="fun RelayRequest.isAllowed()">isAllowed</a></td><td>The filter that keeps this from being an open proxy.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private fun fitForWatch(">fitForWatch</a></td><td>Shrinks large images.</td></tr>
@@ -60,7 +62,7 @@ phone answers    status 200, application/json, gzip body</code></pre>
 <table>
   <tr><th>What happened</th><th>Answer</th></tr>
   <tr><td>The request cannot be decoded</td><td><code>UNKNOWN</code></td></tr>
-  <tr><td>Not a GET, or not under <code>/api/</code></td><td><code>NOT_ALLOWED</code></td></tr>
+  <tr><td>Not a GET, or not under <code>/api/</code>; or a consent to hybrid mode that no longer holds</td><td><code>NOT_ALLOWED</code></td></tr>
   <tr><td>No session, or the token cannot be decrypted</td><td><code>NOT_SIGNED_IN</code></td></tr>
   <tr><td>Android 17+ without the permission</td><td><code>LOCAL_NETWORK_PERMISSION</code></td></tr>
   <tr><td>15 s without an answer, or any network error</td><td><code>SERVER_UNREACHABLE</code></td></tr>

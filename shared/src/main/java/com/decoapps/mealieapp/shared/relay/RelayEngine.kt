@@ -18,11 +18,11 @@ import io.ktor.util.date.GMTDate
 import io.ktor.utils.io.ByteReadChannel
 
 /**
- * Ktor engine that sends each request through [send] (the watch -> phone relay)
- * instead of the network. With it the watch uses the same MealieClient as the
+ * Ktor engine that sends each request through [send] (a [WatchRoute]) instead
+ * of the network. With it the watch uses the same MealieClient as the
  * phone, and Coil loads recipe images through the phone too.
  *
- * Only the path and query are sent: the phone adds its own server address and
+ * Only the path and query are sent: the route adds the server address and the
  * token. Anything but GET fails, because the watch app is read-only.
  */
 class RelayEngine(

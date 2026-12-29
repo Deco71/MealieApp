@@ -4,11 +4,13 @@ import android.content.Context
 import com.decoapps.mealieapp.shared.api.MealieApiException
 import com.decoapps.mealieapp.shared.api.MealieUnauthorizedException
 import com.decoapps.mealieapp.shared.relay.CheckItemRequest
+import com.decoapps.mealieapp.shared.relay.DirectAccess
 import com.decoapps.mealieapp.shared.relay.RelayError
 import com.decoapps.mealieapp.shared.relay.RelayException
 import com.decoapps.mealieapp.shared.relay.RelayProtocol
 import com.decoapps.mealieapp.shared.relay.RelayRequest
 import com.decoapps.mealieapp.shared.relay.RelayResponse
+import com.decoapps.mealieapp.shared.relay.WatchRoute
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
@@ -20,7 +22,7 @@ import kotlinx.coroutines.withTimeout
  * Sends relay requests to the Mealie app on the paired phone, which calls the
  * server for the watch (see RelayProtocol and the phone's WatchRelayService).
  */
-class PhoneRelay(context: Context) {
+class PhoneRelay(context: Context) : WatchRoute {
 
     private val capabilityClient = Wearable.getCapabilityClient(context)
     private val nodeClient = Wearable.getNodeClient(context)
@@ -28,10 +30,16 @@ class PhoneRelay(context: Context) {
 
     @Volatile private var phoneNodeId: String? = null
 
-    suspend fun send(request: RelayRequest): RelayResponse = ask(RelayProtocol.PATH, RelayProtocol.encodeRequest(request))
+    override suspend fun send(request: RelayRequest): RelayResponse = ask(RelayProtocol.PATH, RelayProtocol.encodeRequest(request))
 
-    /** Ticks or unticks a shopping list item: the one change the watch can make. */
-    suspend fun checkItem(itemId: String, checked: Boolean) {
+    /** Hybrid mode: what is needed to call the server directly, given for [consent] (WatchSettings.directAccess). */
+    suspend fun directAccess(consent: String): DirectAccess {
+        val response = ask(RelayProtocol.ACCESS_PATH, consent.encodeToByteArray())
+        response.error?.let { throw RelayException(it, response.message) }
+        return RelayProtocol.decodeAccess(response.body)
+    }
+
+    override suspend fun checkItem(itemId: String, checked: Boolean) {
         val response = ask(RelayProtocol.CHECK_PATH, RelayProtocol.encodeCheckItem(CheckItemRequest(itemId, checked)))
         response.error?.let { throw RelayException(it, response.message) }
         when (response.status) {

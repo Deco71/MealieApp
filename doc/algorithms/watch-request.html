@@ -92,9 +92,35 @@
   <tr><td>Mealie says no</td><td>the HTTP status, as on the phone</td></tr>
 </table>
 </div></details>
-<details><summary>Planned: hybrid mode <span class="lvl">depth 2</span></summary><div class="body">
-<p><code>docs/ARCHITECTURE.md</code> describes an opt-in mode in which the watch also calls the server directly when it can: race both routes on the first GET, stay on the direct one until it fails, re-check at most once a minute. <b>None of it is built.</b> It would be another Ktor engine beside <code>RelayEngine</code>; nothing above the engine should need to change.</p>
+
+<h2 id="hybrid">Hybrid mode</h2>
+<p>Off by default. Turned on in the phone's <a href="../phone/settings.html">settings</a>, it lets the watch also call the server itself: useful on the home Wi-Fi, or with a server open to the internet. Then the token is on the watch too, encrypted.</p>
+<table>
+  <tr><th>Situation</th><th>A read</th><th>A tick</th></tr>
+  <tr><td>Direct route not known yet, or due for a check</td><td>Goes both ways; the first good answer is shown</td><td>First a read of <code>/api/users/self</code>, at most 3 s; then the tick, one way only</td></tr>
+  <tr><td>Direct route works</td><td>Direct only</td><td>Direct only</td></tr>
+  <tr><td>It just failed</td><td>Repeated through the phone at once</td><td>Repeated through the phone, unless it had arrived after all</td></tr>
+  <tr><td>Less than 60 s after a failure</td><td>Through the phone; direct only if that fails</td><td>Through the phone</td></tr>
+</table>
+<p>A check is due at the first request, 60 s after the last failure, and when the watch changes network. It always rides on a request the app makes anyway: nothing runs in the background.</p>
+<details><summary>What counts as an answer <span class="lvl">depth 2</span></summary><div class="body">
+<p>Only a 2xx status that is not a web page. A login page of a hotel's Wi-Fi, or a proxy that refuses whoever is not in the VPN, is not Mealie. When both routes give the same error, such as 404 for a deleted recipe, the direct one stays in use.</p>
+<p>If neither works, the watch shows the phone's reason, because it is the more precise one.</p>
 </div></details>
+<details><summary>Why a tick is never sent twice blindly <span class="lvl">depth 2</span></summary><div class="body">
+<p>No connection means it never left: it goes through the phone. After a timeout, or an error 5xx, it may have been applied with only the answer lost. <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/relay/HybridRoute.kt" data-sym="override suspend fun checkItem(">checkItem</a> then reads the item through the phone, and repeats the tick only if it is not there.</p>
+</div></details>
+<details><summary>How the token gets to the watch, and away from it <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li>Turning the switch on makes a new random id, the consent, and publishes it with the <a href="../formats/data-layer.html#settings">watch settings</a>. The token is not in there, because data items stay on both devices.</li>
+  <li><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/WatchSettingsService.kt" data-sym="class WatchSettingsService">WatchSettingsService</a> is started on the watch, even with the app closed.</li>
+  <li><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/DirectAccessKeeper.kt" data-sym="suspend fun follow(">follow</a> deletes what is there and <a href="../formats/relay-v1.html#access">asks the phone</a>, showing the id. The phone answers only if it is the current one.</li>
+  <li><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/relay/DirectAccessStore.kt" data-sym="class DirectAccessStore(">DirectAccessStore</a> keeps the token encrypted with a key of the watch's own Keystore.</li>
+  <li>Turning it off, or disconnecting, publishes settings without an id: the watch deletes everything. If it is out of reach, this happens as soon as it is back.</li>
+</ol>
+<p>The watch also compares ids each time the app opens, in case something went wrong before.</p>
+</div></details>
+<div class="gotcha">A lost watch that never comes back in reach keeps its copy. The way out is deleting the token in Mealie, and the confirmation says so.</div>
 
 <h2 id="related">Related</h2>
 <p><a href="../core/relay.html">Relay engine &amp; protocol</a> · <a href="../formats/relay-v1.html">Relay messages v1</a> · <a href="../glossary.html#hybrid-mode">Hybrid mode</a> · <a href="../glossary.html#node">Node</a></p>

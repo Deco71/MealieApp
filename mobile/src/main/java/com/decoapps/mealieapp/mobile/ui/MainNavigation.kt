@@ -127,7 +127,7 @@ fun MainNavigation(client: MealieClient, container: AppContainer, today: LocalDa
                 )
             }
             composable<SettingsRoute> {
-                SettingsScreen(container.settingsStore, onBack = { nav.popBackStack() })
+                SettingsScreen(container.settingsStore, client.baseUrl, onBack = { nav.popBackStack() })
             }
             composable<RecipeEditRoute> { entry ->
                 val route = entry.toRoute<RecipeEditRoute>()

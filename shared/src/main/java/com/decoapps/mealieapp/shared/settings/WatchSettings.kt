@@ -21,6 +21,11 @@ import kotlinx.serialization.json.Json
 data class WatchSettings(
     /** Show the images written in recipe steps (Markdown or HTML). Off: the watch hides them. */
     val stepImages: Boolean = false,
+    /**
+     * Hybrid mode: the watch may also call the server itself. Null while it is off, else an id
+     * made when the user turned it on. The watch shows it to get the token; the token is never here.
+     */
+    val directAccess: String? = null,
 )
 
 /**
@@ -39,17 +44,19 @@ class DataLayerWatchSettings(context: Context) {
         }
         val anyDevice = Uri.Builder().scheme("wear").authority("*").path(PATH).build()
         dataClient.addListener(listener, anyDevice, DataClient.FILTER_LITERAL).await()
-        val saved = runCatching {
-            val items = dataClient.getDataItems(Uri.Builder().scheme("wear").path(PATH).build(), DataClient.FILTER_LITERAL).await()
-            try {
-                items.firstNotNullOfOrNull { decode(it) }
-            } finally {
-                items.release()
-            }
-        }.getOrNull()
-        trySend(saved ?: WatchSettings())
+        trySend(runCatching { saved() }.getOrDefault(WatchSettings()))
         awaitClose { dataClient.removeListener(listener) }
     }.distinctUntilChanged()
+
+    /** What the phone last sent, or the defaults if it never did. Fails when the Data Layer cannot be read. */
+    suspend fun saved(): WatchSettings {
+        val items = dataClient.getDataItems(Uri.Builder().scheme("wear").path(PATH).build(), DataClient.FILTER_LITERAL).await()
+        return try {
+            items.firstNotNullOfOrNull { decode(it) } ?: WatchSettings()
+        } finally {
+            items.release()
+        }
+    }
 
     suspend fun publish(settings: WatchSettings) {
         val request = PutDataMapRequest.create(PATH).apply {

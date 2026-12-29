@@ -30,7 +30,7 @@
 
 <h2 id="tour">A 60-second tour</h2>
 <ul>
-  <li>The <b>phone app</b> talks to a Mealie server (v3 or later) with an API token that never leaves the phone.</li>
+  <li>The <b>phone app</b> talks to a Mealie server (v3 or later) with an API token that stays on the phone, unless the user turns on <a href="algorithms/watch-request.html#hybrid">hybrid mode</a>.</li>
   <li>The <b>watch app</b> knows neither server nor token. Each of its requests travels to the phone as a message, and the phone calls Mealie. That is the <i>relay</i>, and it works even through the phone's VPN.</li>
   <li>Both apps share one <b>module</b> with the API client, the models, the relay, the Markdown renderer and the logic that needs no screen.</li>
   <li>While cooking, <b>ticks</b> are shared between phone and watch directly. Mealie never sees them.</li>

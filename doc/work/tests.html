@@ -27,6 +27,7 @@
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/api/MealieClientTest.kt" data-sym="class MealieClientTest">MealieClientTest</a></td><td>Paths, parameters, token, error details, snake_case paging, unknown fields kept</td></tr>
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/api/tls/TrustOnFirstUseTest.kt" data-sym="class TrustOnFirstUseTest">TrustOnFirstUseTest</a></td><td>TOFU, against a real local HTTPS server with a self-signed certificate</td></tr>
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/relay/RelayTest.kt" data-sym="class RelayTest">RelayTest</a></td><td>The whole relay without the Data Layer: watch client → bytes → phone client → mock Mealie, and back</td></tr>
+  <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/relay/HybridRouteTest.kt" data-sym="class HybridRouteTest">HybridRouteTest</a></td><td>Which way each request goes in hybrid mode; a tick never goes both ways; no token with images</td></tr>
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/recipe/RecipeTest.kt" data-sym="class RecipeTest">RecipeTest</a></td><td>Draft round trip, sections, times, quantities</td></tr>
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/recipe/CookingTest.kt" data-sym="class CookingTest">CookingTest</a></td><td>Pages and progress, fingerprint</td></tr>
   <tr><td><a class="src" data-src="shared/src/test/java/com/decoapps/mealieapp/shared/markdown/MarkdownTest.kt" data-sym="class MarkdownTest">MarkdownTest</a></td><td>Every block and inline type, Mealie's image addresses</td></tr>
@@ -46,6 +47,7 @@
   <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/ShoppingListPickerTest.kt" data-sym="class ShoppingListPickerTest">ShoppingListPickerTest</a></td><td>The last of many lists can be reached</td></tr>
   <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/ShoppingScreenTest.kt" data-sym="class ShoppingScreenTest">ShoppingScreenTest</a></td><td>Add, tick, lose the connection and get it back, against a server that answers like Mealie</td></tr>
   <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/SettingsEntryTest.kt" data-sym="class SettingsEntryTest">SettingsEntryTest</a></td><td>The menus offer the settings only with a watch</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/WatchDirectAccessTest.kt" data-sym="class WatchDirectAccessTest">WatchDirectAccessTest</a></td><td>Hybrid mode is asked before it is turned on, with a warning for plain HTTP</td></tr>
   <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/relay/ImageShrinkerTest.kt" data-sym="class ImageShrinkerTest">ImageShrinkerTest</a></td><td>A large noisy photo fits in one relay answer</td></tr>
   <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/relay/RelayFilterTest.kt" data-sym="class RelayFilterTest">RelayFilterTest</a></td><td>The watch's own requests pass; nothing outside <code>/api/</code> does, however it is written</td></tr>
   <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/data/ServerImagesTest.kt" data-sym="class ServerImagesTest">ServerImagesTest</a></td><td>Photos from a real self-signed server load only with the approved certificate, also after signing in elsewhere; the token is never sent</td></tr>
@@ -59,6 +61,7 @@
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/RecipeSwipeBackTest.kt" data-sym="class RecipeSwipeBackTest">RecipeSwipeBackTest</a></td><td>What is and is not a swipe back</td></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/RecipeSwipeBackNavigationTest.kt" data-sym="class RecipeSwipeBackNavigationTest">RecipeSwipeBackNavigationTest</a></td><td>64 different swipes through the <b>real window</b>, on Wear OS 5.1 and 6</td></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/HomeTest.kt" data-sym="class HomeTest">HomeTest</a></td><td>Between the two pages and out of the app, through the real window; a ticked item leaves its place to the next</td></tr>
+  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/relay/DirectAccessTest.kt" data-sym="class DirectAccessTest">DirectAccessTest</a></td><td>The token on the watch is encrypted, asked once, and gone when hybrid mode is off</td></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/IngredientDrawerTest.kt" data-sym="class IngredientDrawerTest">IngredientDrawerTest</a></td><td>Pushing opens the ingredients, reading does not; finger and crown</td></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/TwoLevelPagePerformanceTest.kt" data-sym="class TwoLevelPagePerformanceTest">TwoLevelPagePerformanceTest</a></td><td>A push does not recompose the page on every frame</td></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/mealplan/WatchPlanTest.kt" data-sym="class WatchPlanTest">WatchPlanTest</a></td><td>Which days are shown</td></tr>
@@ -69,8 +72,8 @@
 
 <h2 id="gaps">What is not covered</h2>
 <ul>
-  <li><code>WatchRelayService</code> itself: session, permission check, size limit and the tick of a list item. <code>RelayTest</code> imitates it; the filter has its own test.</li>
-  <li><code>DataLayerCookingSync</code>, <code>DataLayerWatchSettings</code>, <code>DataLayerShoppingPeer</code>, <code>PhoneRelay</code> and <code>WatchLauncher</code>: they need Google Play Services.</li>
+  <li><code>WatchRelayService</code> itself: session, permission check, size limit, the tick of a list item and handing out the token. <code>RelayTest</code> imitates it; the filter has its own test.</li>
+  <li><code>DataLayerCookingSync</code>, <code>DataLayerWatchSettings</code>, <code>DataLayerShoppingPeer</code>, <code>PhoneRelay</code>, <code>WatchSettingsService</code> and <code>WatchLauncher</code>: they need Google Play Services.</li>
   <li>Most of the view models of recipe detail and editor, planner and watch: only the cases listed above.</li>
   <li><code>ShoppingSyncWorker</code>: when Android really runs it.</li>
   <li><code>SessionStore</code> and <code>TokenCipher</code>: they need the Android Keystore.</li>

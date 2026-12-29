@@ -1,12 +1,12 @@
 // Mealie's own words, and terms used across the project.
 window.BOOK_GLOSSARY.push(
-  { term: 'API token', def: 'A secret made in Mealie under your profile, sent with every request instead of a password. Kept encrypted on the phone; the watch never has it.', href: 'phone/setup.html', see: 'Setup & session' },
+  { term: 'API token', def: 'A secret made in Mealie under your profile, sent with every request instead of a password. Kept encrypted on the phone, and on the watch only in hybrid mode.', href: 'phone/setup.html', see: 'Setup & session' },
   { term: 'Asset image', def: 'An image put into a recipe text with Mealie\'s "insert asset" button. Mealie writes it as an HTML <code>&lt;img&gt;</code> tag with a full address.', href: 'core/markdown.html', see: 'Markdown' },
   { term: 'display (ingredient)', def: 'Ready-made text of an ingredient, written by Mealie from quantity, unit, food and note. Shown at scale 1; dropped when the editor saves.', href: 'core/recipe-view.html', see: 'Display helpers' },
   { term: 'Doc gate', def: 'The checker <code>doc/tools/check.py</code>. It fails when this book no longer matches the code.', href: 'index.html#true', see: 'Keeping it true' },
   { term: 'Food', def: 'Mealie\'s word for what an ingredient is ("flour"). Foods are shared by all recipes, and there can be thousands.', href: 'core/api-areas.html#ingredients', see: 'Units and foods' },
   { term: 'Household', def: 'A group of users in Mealie v3 that shares meal plans and shopping lists. That is why their paths start with <code>api/households/</code>.', href: 'core/api-areas.html', see: 'API areas' },
-  { term: 'Hybrid mode', def: 'Planned, not built: the watch would call the server directly when it can, and use the phone otherwise.', href: 'algorithms/watch-request.html#failures', see: 'A watch request' },
+  { term: 'Hybrid mode', def: 'Off by default. The watch calls the server directly when it can, and goes through the phone otherwise. It needs an encrypted copy of the token on the watch.', href: 'algorithms/watch-request.html#hybrid', see: 'A watch request' },
   { term: 'Last made', def: 'When a recipe was last cooked. "Cooking it today" sets it to now.', href: 'core/api-areas.html#recipes', see: 'Recipe endpoints' },
   { term: 'Mealie', def: 'The self-hosted recipe manager this app is a client for. Only version 3 and later is supported.', href: 'overview.html', see: 'Architecture map' },
   { term: 'Meal type', def: 'Breakfast, lunch, dinner, side, snack, drink or dessert. In the code: <code>PlanEntryType</code>.', href: 'core/models.html#mealplan', see: 'Models' },
