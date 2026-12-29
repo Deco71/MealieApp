@@ -199,11 +199,6 @@ fun RecipeListContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.recipes_title)) },
                 actions = {
-                    IconButton(onClick = { filtersOpen = true }) {
-                        BadgedBox(badge = { if (state.filter.count > 0) Badge { Text(state.filter.count.toString()) } }) {
-                            Icon(Icons.Outlined.FilterList, stringResource(R.string.filters))
-                        }
-                    }
                     Box {
                         IconButton(onClick = { sortOpen = true }) {
                             Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort))
@@ -255,21 +250,28 @@ fun RecipeListContent(
     ) { padding ->
         // Above the keyboard while searching: the last results must be reachable.
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = onQuery,
-                placeholder = { Text(stringResource(R.string.search_recipe)) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = {
-                    if (state.query.isNotEmpty()) {
-                        IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Clear, stringResource(R.string.clear)) }
+            Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = onQuery,
+                    placeholder = { Text(stringResource(R.string.search_recipe)) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    trailingIcon = {
+                        if (state.query.isNotEmpty()) {
+                            IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Clear, stringResource(R.string.clear)) }
+                        }
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { filtersOpen = true }) {
+                    BadgedBox(badge = { if (state.filter.count > 0) Badge { Text(state.filter.count.toString()) } }) {
+                        Icon(Icons.Outlined.FilterList, stringResource(R.string.filters))
                     }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+                }
+            }
             if (state.filter.count > 0) {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.filter.chosen.forEach { (kind, chosen) ->
