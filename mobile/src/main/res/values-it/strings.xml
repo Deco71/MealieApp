@@ -125,6 +125,7 @@
     <string name="import_intro">Incolla l\'indirizzo della pagina di una ricetta. Mealie scarica la pagina e legge la ricetta da solo; dopo potrai controllarla e modificarla.</string>
     <string name="recipe_url">Indirizzo della ricetta</string>
     <string name="import_tags">Importa anche tag e categorie</string>
+    <string name="import_then_edit">Apri in modifica dopo l\'importazione</string>
     <string name="importing">Mealie sta leggendo la pagina…</string>
     <string name="import_action">Importa</string>
     <string name="import_invalid_url">Inserisci un indirizzo web che inizi con https://</string>

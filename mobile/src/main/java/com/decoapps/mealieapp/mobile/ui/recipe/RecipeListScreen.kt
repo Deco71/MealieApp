@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -70,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -349,37 +352,7 @@ fun ImportDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Link, null) },
         title = { Text(stringResource(R.string.import_from_link)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.import_intro), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = state.url,
-                    onValueChange = { url -> onChange { (it as AddRecipeDialog.Import).copy(url = url, error = null) } },
-                    label = { Text(stringResource(R.string.recipe_url)) },
-                    placeholder = { Text("https://") },
-                    singleLine = true,
-                    enabled = !state.working,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { onImport() }),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.import_tags), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Switch(
-                        checked = state.includeTags,
-                        enabled = !state.working,
-                        onCheckedChange = { on -> onChange { (it as AddRecipeDialog.Import).copy(includeTags = on) } },
-                    )
-                }
-                if (state.working) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text(stringResource(R.string.importing), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                state.error?.let { ErrorMessage(it) }
-            }
-        },
+        text = { ImportForm(state, onChange, onImport) },
         confirmButton = {
             TextButton(onClick = onImport, enabled = !state.working && state.url.isNotBlank()) {
                 Text(stringResource(R.string.import_action))
@@ -389,6 +362,54 @@ fun ImportDialog(
             TextButton(onClick = onDismiss, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+/** The dialog's content, apart so that tests can show it without a dialog. */
+@Composable
+internal fun ImportForm(
+    state: AddRecipeDialog.Import,
+    onChange: ((AddRecipeDialog) -> AddRecipeDialog) -> Unit,
+    onImport: () -> Unit,
+) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.import_intro), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = state.url,
+            onValueChange = { url -> onChange { (it as AddRecipeDialog.Import).copy(url = url, error = null) } },
+            label = { Text(stringResource(R.string.recipe_url)) },
+            placeholder = { Text("https://") },
+            singleLine = true,
+            enabled = !state.working,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { onImport() }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ImportOption(R.string.import_tags, state.includeTags, !state.working) { on ->
+            onChange { (it as AddRecipeDialog.Import).copy(includeTags = on) }
+        }
+        ImportOption(R.string.import_then_edit, state.thenEdit, !state.working) { on ->
+            onChange { (it as AddRecipeDialog.Import).copy(thenEdit = on) }
+        }
+        if (state.working) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.importing), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        state.error?.let { ErrorMessage(it) }
+    }
+}
+
+@Composable
+private fun ImportOption(@StringRes label: Int, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        // The whole row is the switch, for the finger and for screen readers.
+        Switch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(vertical = 8.dp))
+    }
 }
 
 @Composable

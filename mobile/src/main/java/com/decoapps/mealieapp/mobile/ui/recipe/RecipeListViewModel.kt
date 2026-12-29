@@ -30,6 +30,8 @@ sealed interface AddRecipeDialog {
     data class Import(
         val url: String = "",
         val includeTags: Boolean = false,
+        /** Open the editor once imported, to check the recipe. */
+        val thenEdit: Boolean = false,
         val working: Boolean = false,
         val error: UiMessage? = null,
     ) : AddRecipeDialog
@@ -151,7 +153,7 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
         viewModelScope.launch {
             try {
                 val slug = client.recipes.importFromUrl(dialog.url, includeTags = dialog.includeTags, includeCategories = dialog.includeTags)
-                _state.update { it.copy(dialog = null, opened = slug, openEditor = false, message = UiMessage(R.string.import_done)) }
+                _state.update { it.copy(dialog = null, opened = slug, openEditor = dialog.thenEdit, message = UiMessage(R.string.import_done)) }
                 refresh()
             } catch (e: CancellationException) {
                 throw e

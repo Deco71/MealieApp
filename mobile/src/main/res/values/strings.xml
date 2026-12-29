@@ -125,6 +125,7 @@
     <string name="import_intro">Paste the address of a recipe page. Mealie downloads the page and reads the recipe itself; you can check and edit it afterwards.</string>
     <string name="recipe_url">Recipe address</string>
     <string name="import_tags">Also import tags and categories</string>
+    <string name="import_then_edit">Open for editing after importing</string>
     <string name="importing">Mealie is reading the page…</string>
     <string name="import_action">Import</string>
     <string name="import_invalid_url">Enter a web address starting with https://</string>

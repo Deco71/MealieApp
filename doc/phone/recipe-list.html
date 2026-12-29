@@ -14,14 +14,14 @@
 <div class="crumbs">Phone app · Recipe list</div>
 <h1>Recipe list</h1>
 <p class="tldr">All recipes with search, five sort orders and endless scrolling, plus import and create.</p>
-<p class="files">RecipeListViewModel.kt · 209 · RecipeListScreen.kt · 426</p>
+<p class="files">RecipeListViewModel.kt · 211 · RecipeListScreen.kt · 447</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Loads 30 recipes at a time, and the next page as soon as one of the last five rows is on screen.</li>
   <li>Searches on the server, 300 ms after the last key.</li>
   <li>Starts from the top for a new search or order, but keeps its place when you return from a recipe.</li>
-  <li>Imports a recipe from a link, or creates an empty one and opens its editor.</li>
+  <li>Imports a recipe from a link, and opens it or, if asked in the dialog, its editor; or creates an empty one and opens its editor.</li>
 </ul>
 
 <h2 id="map">Map</h2>
@@ -30,7 +30,7 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="data class RecipeListState(">RecipeListState</a></td><td>Query, order, recipes, flags, open dialog, the recipe to open.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private fun load(">load</a></td><td>Every load: first page, search, order, next page.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun loadMore()">loadMore</a></td><td>Next page, unless something is loading or there is none.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun import()">import</a></td><td>Sends the address to Mealie, then opens the recipe.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun import()">import</a></td><td>Sends the address to Mealie, then opens the recipe, or its editor with <code>thenEdit</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun create()">create</a></td><td>Creates by name, then opens the editor.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun isWebAddress(">isWebAddress</a></td><td>Cheap check before importing.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeListScreen(">RecipeListScreen</a></td><td>Wires state, snackbar and dialogs.</td></tr>
