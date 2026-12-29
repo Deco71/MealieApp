@@ -21,6 +21,7 @@
     { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/MealPlansApi.kt", "pattern": "    suspend fun (\\w+)", "page": "core/api-areas.html", "what": "API method" },
     { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/ShoppingListsApi.kt", "pattern": "    suspend fun (\\w+)", "page": "core/api-areas.html", "what": "API method" },
     { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt", "pattern": "    suspend fun (\\w+)", "page": "core/api-areas.html", "what": "API method" },
+    { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt", "pattern": "    suspend fun (\\w+)", "page": "core/api-areas.html", "what": "API method" },
     { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt", "pattern": "class (\\w+)", "page": "core/models.html", "what": "model" },
     { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/model/MealPlan.kt", "pattern": "class (\\w+)", "page": "core/models.html", "what": "model" },
     { "file": "shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Recipe.kt", "pattern": "class (\\w+)", "page": "core/models.html", "what": "model" },

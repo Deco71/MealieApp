@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: talking to Mealie · API areas &amp; endpoints</div>
 <h1>API areas &amp; endpoints</h1>
 <p class="tldr">Every Mealie endpoint the apps call, grouped as in the code: recipes, meal plans, shopping lists, units and foods.</p>
-<p class="files">RecipesApi.kt · 146 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 102 · IngredientsApi.kt · 45</p>
+<p class="files">RecipesApi.kt · 149 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 102 · IngredientsApi.kt · 45 · OrganizersApi.kt · 43</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -27,7 +27,7 @@
 <h2 id="recipes">Recipes</h2>
 <table>
   <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun list(">list</a></td><td><code>GET api/recipes</code></td><td>One <a href="../glossary.html#page">page</a>. Search, sort, and filters by category, tag, tool (ids or slugs).</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun list(">list</a></td><td><code>GET api/recipes</code></td><td>One <a href="../glossary.html#page">page</a>. Search, sort, and filters by category, tag, tool (ids or slugs). Any of the given ones is enough; <code>requireAll</code> adds <code>requireAllTags=true</code> and the like.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun get(slug">get</a></td><td><code>GET api/recipes/{slug}</code></td><td>Typed <code>Recipe</code>.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun getJson(">getJson</a></td><td><code>GET api/recipes/{slug}</code></td><td>Same answer as raw JSON, for the editor.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun put(">put</a></td><td><code>PUT api/recipes/{slug}</code></td><td>Sends the raw JSON back, changed.</td></tr>
@@ -86,6 +86,14 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="suspend fun createUnit(">createUnit</a></td><td><code>POST api/units</code></td><td>From the editor's picker.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="suspend fun createFood(">createFood</a></td><td><code>POST api/foods</code></td><td>From the editor's picker.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="val JsonObject.refName">refName</a></td><td>none</td><td>Name of a raw unit or food.</td></tr>
+</table>
+
+<h2 id="organizers">Categories, tags and tools</h2>
+<table>
+  <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt" data-sym="suspend fun all(">all</a></td><td><code>GET api/organizers/{categories|tags|tools}?perPage=-1</code></td><td>All of one <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt" data-sym="enum class OrganizerKind(">OrganizerKind</a>, by name, as raw JSON.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt" data-sym="suspend fun create(">create</a></td><td><code>POST api/organizers/{…}</code></td><td>From the editor's picker.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt" data-sym="fun List&lt;JsonObject&gt;.toggled(">toggled</a></td><td>none</td><td>Adds one to a list, or takes it away. Compares by <code>refId</code>.</td></tr>
 </table>
 
 <h2 id="example">Example</h2>

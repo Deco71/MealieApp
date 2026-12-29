@@ -218,4 +218,18 @@
         <item quantity="one">Delete %1$d ticked item? This cannot be undone.</item>
         <item quantity="other">Delete %1$d ticked items? This cannot be undone.</item>
     </plurals>
+
+    <!-- Categories, tags and tools -->
+    <string name="categories">Categories</string>
+    <string name="tags">Tags</string>
+    <string name="tools">Tools</string>
+    <string name="choose">Choose</string>
+    <string name="remove">Remove</string>
+    <string name="done">Done</string>
+    <string name="nothing_to_choose">Nothing found</string>
+    <string name="filters">Filters</string>
+    <string name="clear_filters">Clear all</string>
+    <string name="match_any">Any of them</string>
+    <string name="match_all">All of them</string>
+    <string name="show_recipes">Show recipes</string>
 </resources>

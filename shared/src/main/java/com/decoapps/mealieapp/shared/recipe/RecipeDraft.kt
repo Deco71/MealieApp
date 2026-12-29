@@ -1,5 +1,7 @@
 package com.decoapps.mealieapp.shared.recipe
 
+import com.decoapps.mealieapp.shared.api.OrganizerKind
+import com.decoapps.mealieapp.shared.api.toggled
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -33,6 +35,8 @@ data class RecipeDraft(
     val ingredients: List<IngredientRow>,
     val steps: List<StepRow>,
     val notes: List<NoteRow>,
+    /** Categories, tags and tools, as raw JSON. */
+    val organizers: Map<OrganizerKind, List<JsonObject>> = emptyMap(),
 ) {
     /** A section title, or one ingredient. [unit] and [food] are raw JSON as Mealie sends them. */
     data class IngredientRow(
@@ -98,8 +102,16 @@ data class RecipeDraft(
                 note.raw.with("title" to JsonPrimitive(note.title.trim()), "text" to JsonPrimitive(note.text.trim()))
             },
         )
+        organizers.forEach { (kind, chosen) ->
+            if (chosen != recipe.objects(kind.field)) fields[kind.field] = JsonArray(chosen)
+        }
         return JsonObject(fields)
     }
+
+    fun organizersOf(kind: OrganizerKind) = organizers[kind].orEmpty()
+
+    /** Adds [item], or takes it away if it is there. */
+    fun toggled(kind: OrganizerKind, item: JsonObject) = copy(organizers = organizers + (kind to organizersOf(kind).toggled(item)))
 
     private fun ingredientsJson(): List<JsonObject> {
         var section: String? = null
@@ -172,6 +184,7 @@ data class RecipeDraft(
                 sectionThen(item.text("title"), StepRow(text = item.text("text"), raw = item)) { StepRow(isSection = true, title = it) }
             },
             notes = recipe.objects("notes").map { NoteRow(title = it.text("title"), text = it.text("text"), raw = it) },
+            organizers = OrganizerKind.entries.associateWith { recipe.objects(it.field) },
         )
 
         private fun <T> sectionThen(title: String, row: T, section: (String) -> T): List<T> =

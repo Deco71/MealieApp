@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: logic &amp; drawing · Recipe draft</div>
 <h1>Recipe draft</h1>
 <p class="tldr">The recipe editor's form as data: read from Mealie's raw JSON, written back into it without losing anything.</p>
-<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt · 250 lines</p>
+<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt · 263 lines</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -37,6 +37,7 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun applyTo(">applyTo</a></td><td>Draft → raw JSON.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="private fun applyTime(">applyTime</a></td><td>Decides between seconds and text (see below).</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun parseLegacyDuration(">parseLegacyDuration</a></td><td>Reads old free-text times: <code>&quot;1 h 30 min&quot;</code>, <code>&quot;1h30&quot;</code>, <code>&quot;1.5 hours&quot;</code>, <code>&quot;PT1H30M&quot;</code>, <code>&quot;90&quot;</code> (minutes). Anything else, such as <code>&quot;overnight&quot;</code> or <code>&quot;1/2 hour&quot;</code>, gives null and the text stays as it is.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun toggled(">toggled</a></td><td>Adds or removes a category, tag or tool. They are raw JSON, and written only if they changed.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/recipe/RecipeDraft.kt" data-sym="fun nextKey()">nextKey</a></td><td>Row keys for the list on screen. Never sent.</td></tr>
 </table>
 

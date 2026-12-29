@@ -63,6 +63,7 @@ class MealieClient(
     val mealPlans = MealPlansApi(this)
     val shoppingLists = ShoppingListsApi(this)
     val ingredients = IngredientsApi(this)
+    val organizers = OrganizersApi(this)
 
     /** Sends a request to [path] (relative, e.g. "api/recipes") and throws [MealieApiException] on HTTP errors. */
     internal suspend fun call(

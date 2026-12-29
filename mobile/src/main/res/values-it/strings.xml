@@ -220,4 +220,17 @@
         <item quantity="many">Eliminare %1$d voci spuntate? Non si può annullare.</item>
         <item quantity="other">Eliminare %1$d voci spuntate? Non si può annullare.</item>
     </plurals>
+
+    <string name="categories">Categorie</string>
+    <string name="tags">Tag</string>
+    <string name="tools">Utensili</string>
+    <string name="choose">Scegli</string>
+    <string name="remove">Rimuovi</string>
+    <string name="done">Fatto</string>
+    <string name="nothing_to_choose">Nessun risultato</string>
+    <string name="filters">Filtri</string>
+    <string name="clear_filters">Azzera</string>
+    <string name="match_any">Basta una scelta</string>
+    <string name="match_all">Tutte le scelte</string>
+    <string name="show_recipes">Mostra le ricette</string>
 </resources>

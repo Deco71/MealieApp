@@ -42,7 +42,8 @@ class RecipesApi internal constructor(private val client: MealieClient) {
     val changes: SharedFlow<RecipeChange> = _changes
 
     /**
-     * One page of recipes. [categories], [tags] and [tools] take ids or slugs.
+     * One page of recipes. [categories], [tags] and [tools] take ids or slugs: any of them
+     * is enough, unless their kind is in [requireAll].
      */
     suspend fun list(
         page: Int = 1,
@@ -51,6 +52,7 @@ class RecipesApi internal constructor(private val client: MealieClient) {
         categories: List<String> = emptyList(),
         tags: List<String> = emptyList(),
         tools: List<String> = emptyList(),
+        requireAll: Set<OrganizerKind> = emptySet(),
         orderBy: String = "name",
         ascending: Boolean = true,
     ): Page<RecipeSummary> = client.call(HttpMethod.Get, "api/recipes") {
@@ -62,6 +64,7 @@ class RecipesApi internal constructor(private val client: MealieClient) {
         categories.forEach { parameter("categories", it) }
         tags.forEach { parameter("tags", it) }
         tools.forEach { parameter("tools", it) }
+        requireAll.forEach { parameter(it.requireAll, true) }
     }.body()
 
     suspend fun get(slug: String): Recipe = client.call(HttpMethod.Get, path(slug)).body()
