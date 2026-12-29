@@ -14,13 +14,14 @@
 <div class="crumbs">Phone app · Recipe list</div>
 <h1>Recipe list</h1>
 <p class="tldr">All recipes with search, five sort orders and endless scrolling, plus import and create.</p>
-<p class="files">RecipeListViewModel.kt · 211 · RecipeListScreen.kt · 450</p>
+<p class="files">RecipeListViewModel.kt · 254 · RecipeListScreen.kt · 450</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Loads 30 recipes at a time, and the next page as soon as one of the last five rows is on screen.</li>
   <li>Searches on the server, 300 ms after the last key.</li>
   <li>Starts from the top for a new search or order, but keeps its place when you return from a recipe.</li>
+  <li>Follows recipes deleted or edited on their page, without losing its place.</li>
   <li>Imports a recipe from a link, and opens it or, if asked in the dialog, its editor; or creates an empty one and opens its editor.</li>
 </ul>
 
@@ -30,6 +31,8 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="data class RecipeListState(">RecipeListState</a></td><td>Query, order, recipes, flags, open dialog, the recipe to open.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private fun load(">load</a></td><td>Every load: first page, search, order, next page.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun loadMore()">loadMore</a></td><td>Next page, unless something is loading or there is none.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private fun onChanged(">onChanged</a></td><td>A recipe was deleted or saved: fixes its row, then calls <code>reloadShown</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private fun reloadShown()">reloadShown</a></td><td>All the pages on screen again, in one request.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun import()">import</a></td><td>Sends the address to Mealie, then opens the recipe, or its editor with <code>thenEdit</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun create()">create</a></td><td>Creates by name, then opens the editor.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun isWebAddress(">isWebAddress</a></td><td>Cheap check before importing.</td></tr>
@@ -53,6 +56,11 @@
 <pre><code>GET api/recipes?page=2&amp;perPage=30&amp;orderBy=rating&amp;orderDirection=desc&amp;search=pasta</code></pre>
 
 <h2 id="how">How it works</h2>
+<details><summary>After a recipe is deleted or edited <span class="lvl">depth 2</span></summary><div class="body">
+<p>The list stays open below the recipe page. <code>client.recipes.changes</code> tells it what was deleted or saved, and the row changes at once. An edit can change the <a href="../glossary.html#slug">slug</a>, so an old row would open "Not found".</p>
+<p>Then the pages on screen are read again as one big page. After a deletion every later recipe moves up by one on the server: asking for the next page of 30 would skip one.</p>
+<p>Changes made elsewhere, like on Mealie's site, appear after pulling to refresh.</p>
+</div></details>
 <details><summary>Import errors <span class="lvl">depth 2</span></summary><div class="body">
 <p>Mealie answers 400 when it finds no recipe on the page. Any 4xx except 401 and 403 becomes "Mealie could not read a recipe from this page", with Mealie's detail. The dialog stays open with the address still in it, and cannot be closed while the import runs.</p>
 </div></details>

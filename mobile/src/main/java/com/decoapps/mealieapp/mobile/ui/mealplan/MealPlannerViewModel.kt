@@ -79,6 +79,8 @@ class MealPlannerViewModel(
 
     init {
         refresh()
+        // A planned recipe may be the one deleted or renamed.
+        viewModelScope.launch { client.recipes.changes.collect { refresh() } }
     }
 
     // --- Range and display ---

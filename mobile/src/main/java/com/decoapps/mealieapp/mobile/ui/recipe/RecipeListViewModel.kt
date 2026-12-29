@@ -6,6 +6,7 @@ import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.ui.common.UiMessage
 import com.decoapps.mealieapp.mobile.ui.common.toUiMessage
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.api.RecipeChange
 import com.decoapps.mealieapp.shared.api.RecipesApi
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import kotlinx.coroutines.CancellationException
@@ -70,6 +71,7 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
 
     init {
         refresh()
+        viewModelScope.launch { client.recipes.changes.collect(::onChanged) }
     }
 
     fun refresh() = load(reset = true)
@@ -125,6 +127,47 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
                 }
             }
             // Not in a finally: a load cancelled by a newer one must leave its flags alone.
+        }
+    }
+
+    /** The list stays open below the recipe: without this it would offer a deleted one, or an old address. */
+    private fun onChanged(change: RecipeChange) {
+        _state.update { s ->
+            s.copy(
+                recipes = when (change) {
+                    is RecipeChange.Deleted -> s.recipes.filter { it.slug != change.slug }
+                    is RecipeChange.Saved -> s.recipes.map {
+                        if (it.slug == change.slug) it.copy(slug = change.recipe.slug, name = change.recipe.name) else it
+                    }
+                },
+            )
+        }
+        if (_state.value.loading || page == 0) load(reset = true) else reloadShown()
+    }
+
+    /**
+     * Asks again for all the pages on screen, as one, so the list keeps its place. Needed after
+     * a deletion too: the server's pages move up by one, and the next one would skip a recipe.
+     */
+    private fun reloadShown() {
+        loadJob?.cancel()
+        val s = _state.value
+        // Also keeps loadMore away until the pages are right again.
+        _state.update { it.copy(loadingMore = true) }
+        loadJob = viewModelScope.launch {
+            try {
+                val result = client.recipes.list(
+                    perPage = page * PAGE_SIZE,
+                    search = s.query.takeIf { it.isNotBlank() },
+                    orderBy = s.sort.orderBy,
+                    ascending = s.sort.ascending,
+                )
+                _state.update { it.copy(recipes = result.items, hasMore = result.hasNext, loadingMore = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(loadingMore = false, message = e.toUiMessage()) }
+            }
         }
     }
 

@@ -5,22 +5,41 @@ import com.decoapps.mealieapp.shared.api.model.Recipe
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.parameter
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
-import io.ktor.http.contentType
-import io.ktor.client.request.parameter
 import io.ktor.http.HttpMethod
+import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+/** A recipe changed by this app, for the screens that already show it. */
+sealed interface RecipeChange {
+    /** The address the recipe had until now. */
+    val slug: String
+
+    data class Deleted(override val slug: String) : RecipeChange
+
+    /** The slug follows the name: [recipe] may have another one. */
+    data class Saved(override val slug: String, val recipe: Recipe) : RecipeChange
+}
 
 class RecipesApi internal constructor(private val client: MealieClient) {
+
+    private val _changes = MutableSharedFlow<RecipeChange>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** What was deleted or saved through this client. Changes made elsewhere are not here. */
+    val changes: SharedFlow<RecipeChange> = _changes
 
     /**
      * One page of recipes. [categories], [tags] and [tools] take ids or slugs.
@@ -56,7 +75,7 @@ class RecipesApi internal constructor(private val client: MealieClient) {
      * `buildJsonObject { put("description", "...") }`.
      */
     suspend fun patch(slug: String, fields: JsonObject): Recipe =
-        client.callWithBody(HttpMethod.Patch, path(slug), fields).body()
+        client.callWithBody(HttpMethod.Patch, path(slug), fields).saved(slug)
 
     /** "Cooking it today": records that the recipe was made at [at]. */
     suspend fun markMade(slug: String, at: Instant = Clock.System.now()): Recipe =
@@ -71,14 +90,14 @@ class RecipesApi internal constructor(private val client: MealieClient) {
      * Returns the saved recipe; its slug changes when the name does.
      */
     suspend fun update(slug: String, transform: (JsonObject) -> JsonObject): Recipe =
-        client.modify(path(slug), transform).body()
+        client.modify(path(slug), transform).saved(slug)
 
     /** The recipe as raw JSON, with every field Mealie sends (for the editor). */
     suspend fun getJson(slug: String): JsonObject = client.call(HttpMethod.Get, path(slug)).body()
 
     /** PUTs [recipe] (raw JSON as read with [getJson] and changed). */
     suspend fun put(slug: String, recipe: JsonObject): Recipe =
-        client.callWithBody(HttpMethod.Put, path(slug), recipe).body()
+        client.callWithBody(HttpMethod.Put, path(slug), recipe).saved(slug)
 
     /**
      * Asks Mealie to import the recipe published at [url]: the server downloads
@@ -100,6 +119,7 @@ class RecipesApi internal constructor(private val client: MealieClient) {
 
     suspend fun delete(slug: String) {
         client.call(HttpMethod.Delete, path(slug))
+        _changes.tryEmit(RecipeChange.Deleted(slug))
     }
 
     /** Address of a recipe image; Mealie serves these without a token. */
@@ -111,6 +131,9 @@ class RecipesApi internal constructor(private val client: MealieClient) {
         MEDIUM("min-original.webp"),
         SMALL("tiny-original.webp"),
     }
+
+    private suspend fun HttpResponse.saved(slug: String): Recipe =
+        body<Recipe>().also { _changes.tryEmit(RecipeChange.Saved(slug, it)) }
 
     /** Mealie answers some calls with a bare JSON string, which Ktor would give back with its quotes. */
     private suspend fun HttpResponse.jsonString(): String = body<JsonElement>().jsonPrimitive.content

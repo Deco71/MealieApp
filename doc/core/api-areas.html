@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: talking to Mealie · API areas &amp; endpoints</div>
 <h1>API areas &amp; endpoints</h1>
 <p class="tldr">Every Mealie endpoint the apps call, grouped as in the code: recipes, meal plans, shopping lists, units and foods.</p>
-<p class="files">RecipesApi.kt · 123 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 102 · IngredientsApi.kt · 45</p>
+<p class="files">RecipesApi.kt · 146 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 102 · IngredientsApi.kt · 45</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -39,6 +39,7 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun delete(slug">delete</a></td><td><code>DELETE api/recipes/{slug}</code></td><td></td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="fun imageUrl(">imageUrl</a></td><td>builds <code>…/api/media/recipes/{id}/images/{file}</code></td><td>No request; no token needed. By <b>id</b>, not slug.</td></tr>
 </table>
+<p><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="val changes: SharedFlow">changes</a> tells the open screens what <code>delete</code>, <code>put</code>, <code>patch</code> and <code>update</code> did, as a <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="sealed interface RecipeChange">RecipeChange</a>: the <a href="../phone/recipe-list.html">recipe list</a> and the <a href="../phone/planner.html">planner</a> follow it. Only changes made through this client.</p>
 <p>Image sizes (<a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="enum class ImageSize(">ImageSize</a>):</p>
 <table>
   <tr><th>Size</th><th>File</th><th>Used for</th></tr>
