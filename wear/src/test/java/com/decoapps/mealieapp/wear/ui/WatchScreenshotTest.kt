@@ -136,7 +136,7 @@ class WatchScreenshotTest {
         compose.setContent {
             Screen {
                 RecipeContent(
-                    state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onPageShown = {}, onRestart = {},
+                    state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onPageShown = {},
                     stepImageUrl = if (stepImages) { url -> "https://mealie.relay$url" } else null,
                     ingredientsOpenOn = openOn,
                 )
@@ -194,6 +194,10 @@ class WatchScreenshotTest {
     @Test
     @Config(qualifiers = "it-$LARGE_ROUND")
     fun recipeIngredients() = captureRecipe("watch-recipe-ingredients-it", WatchRecipeState(recipe, progress = progress), scrollTo = 5)
+
+    @Test
+    @Config(qualifiers = "it-$SMALL_ROUND")
+    fun recipeDoneSmall() = captureRecipe("watch-recipe-done-small-it", WatchRecipeState(recipe, progress = progress, page = 3))
 
     @Test
     @Config(qualifiers = "it-$LARGE_ROUND")

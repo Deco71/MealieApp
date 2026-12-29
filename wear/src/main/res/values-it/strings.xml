@@ -44,7 +44,7 @@
     <string name="step_of">Passaggio %1$d di %2$d</string>
     <string name="swipe_to_start">Scorri a sinistra per iniziare</string>
     <string name="recipe_done">Fatto!</string>
-    <string name="restart">Ricomincia</string>
+    <string name="go_home">Torna alla schermata principale</string>
     <string name="step_number_short">Passaggio %1$d</string>
     <string name="shopping_title">Lista della spesa</string>
     <string name="shopping_lists">Liste della spesa</string>

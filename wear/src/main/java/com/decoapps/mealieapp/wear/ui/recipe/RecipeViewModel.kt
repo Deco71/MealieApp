@@ -104,12 +104,6 @@ class RecipeViewModel(
 
     fun toggleIngredient(index: Int) = changeProgress { it.toggleIngredient(index) }
 
-    /** Clears every tick and goes back to the ingredients. */
-    fun restart() {
-        changeProgress { it.reset() }
-        showPage(0)
-    }
-
     private fun changeProgress(change: (CookingProgress) -> CookingProgress) {
         val current = _state.value.progress ?: return
         val next = change(current).copy(updatedAt = System.currentTimeMillis())

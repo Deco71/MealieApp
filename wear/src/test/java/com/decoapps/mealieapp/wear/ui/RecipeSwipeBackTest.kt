@@ -2,7 +2,9 @@ package com.decoapps.mealieapp.wear.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.wear.compose.material3.AppScaffold
@@ -20,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** On a recipe's first page a swipe right goes back, from anywhere on the screen. */
+/** Back to the home: on a recipe's first page with a swipe right from anywhere, on its last with a button. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
 class RecipeSwipeBackTest {
@@ -42,7 +44,7 @@ class RecipeSwipeBackTest {
         compose.setContent {
             AppTheme {
                 AppScaffold(timeText = {}) {
-                    RecipeContent(state, { null }, {}, {}, onPageShown = { page = it }, onRestart = {}, onBack = { backs++ })
+                    RecipeContent(state, { null }, {}, {}, onPageShown = { page = it }, onBack = { backs++ })
                 }
             }
         }
@@ -101,5 +103,12 @@ class RecipeSwipeBackTest {
         drag(Offset(0.3f, 0.5f), Offset(0.9f, 0.5f))
         assertEquals(0, backs)
         assertEquals(0, page)
+    }
+
+    @Test
+    fun `when the recipe is done, a button goes home`() {
+        show(3)
+        compose.onNodeWithContentDescription("Back to the home screen").performClick()
+        assertEquals(1, backs)
     }
 }

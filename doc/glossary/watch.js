@@ -4,7 +4,7 @@ window.BOOK_GLOSSARY.push(
   { term: 'Crown', def: 'The turning button of a watch. Compose calls its events "rotary".', href: 'watch/gestures.html', see: 'Gestures' },
   { term: 'Data item', def: 'A small piece of data the Data Layer keeps in step on both devices, delivered later if one is out of reach.', href: 'formats/data-layer.html', see: 'Data items' },
   { term: 'Deep link', def: '<code>mealieapp://recipe/{slug}</code>: opens a recipe in the watch app.', href: 'formats/data-layer.html#names', see: 'Shared names' },
-  { term: 'Edge button', def: 'Wear OS\'s button that hugs the bottom of the round screen. Used for "Start again" and to retry a recipe that did not load.', href: 'watch/recipe.html', see: 'Recipe pages' },
+  { term: 'Edge button', def: 'Wear OS\'s button that hugs the bottom of the round screen. Used to go home from a finished recipe and to retry a recipe that did not load.', href: 'watch/recipe.html', see: 'Recipe pages' },
   { term: 'EdgePull', def: 'Detects a push past the end of a list, by finger or crown, that started at the end.', href: 'watch/gestures.html', see: 'Gestures' },
   { term: 'Home page', def: 'One of the watch\'s two first-level pages: meal plan or shopping list.', href: 'watch/shopping.html', see: 'Home pages' },
   { term: 'Message (Data Layer)', def: 'A request with an answer between two devices that are connected now. At most about 100 KB.', href: 'formats/relay-v1.html', see: 'Relay messages' },
