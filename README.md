@@ -37,3 +37,8 @@ run `python3 -I doc/tools/serve.py` and open <http://localhost:8769/doc/>.
 - App icon: Mealie's logo, the "silverware-variant" icon from
   [Material Design Icons](https://pictogrammers.com/library/mdi/) by
   Pictogrammers, under the Apache License 2.0.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The app icon keeps its own Apache License 2.0
+(see Credits).
