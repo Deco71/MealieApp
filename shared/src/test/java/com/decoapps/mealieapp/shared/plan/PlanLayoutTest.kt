@@ -55,15 +55,23 @@ class PlanLayoutTest {
     }
 
     @Test
-    fun `moving swaps only within the same meal type`() {
+    fun `an entry takes its place among those of its own type`() {
         val a = entry(1, mon, PlanEntryType.DINNER, position = 0)
         val b = entry(2, mon, PlanEntryType.DINNER, position = 1)
         val c = entry(3, mon, PlanEntryType.LUNCH)
         val bucket = listOf(a, b, c)
 
-        assertEquals(listOf(3, 2, 1), reorderedBucket(bucket, b, up = true)!!.map { it.id })
-        assertNull("first dinner cannot go above lunch", reorderedBucket(bucket, a, up = true))
-        assertNull(reorderedBucket(bucket, b, up = false))
+        assertEquals(listOf(3, 2, 1), reorderedBucket(bucket, b, index = 0).map { it.id })
+        assertEquals(listOf(3, 2, 1), reorderedBucket(bucket, a, index = 1).map { it.id })
+        assertEquals("positions follow the new order", listOf(0, 1, 2), reorderedBucket(bucket, b, index = 0).map { it.position })
+    }
+
+    @Test
+    fun `an entry from another day goes between, or starts its own section`() {
+        val bucket = listOf(entry(1, mon, PlanEntryType.DINNER, position = 0), entry(2, mon, PlanEntryType.DINNER, position = 1))
+
+        assertEquals(listOf(1, 9, 2), reorderedBucket(bucket, entry(9, mon, PlanEntryType.DINNER), index = 1).map { it.id })
+        assertEquals(listOf(9, 1, 2), reorderedBucket(bucket, entry(9, mon, PlanEntryType.LUNCH), index = 0).map { it.id })
     }
 
     @Test

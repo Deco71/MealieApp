@@ -53,8 +53,6 @@
     <string name="today">Oggi</string>
     <string name="whole_week">Tutta la settimana</string>
     <string name="no_meals">Nessun pasto pianificato</string>
-    <string name="edit_plan">Modifica il piano</string>
-    <string name="done_editing">Fine modifica</string>
     <string name="new_meal">Nuovo pasto</string>
     <string name="edit_meal">Modifica pasto</string>
     <string name="remove_from_plan">Rimuovi dal piano</string>

@@ -47,16 +47,15 @@ fun sectionsOf(entries: List<MealPlanEntry>): List<MealSection> =
         .map { (type, list) -> MealSection(type, list.sortedWith(compareBy({ it.position }, { it.id }))) }
 
 /**
- * The bucket's entries (same day, or same week) in a new order where [entry] moved one place
- * up or down among the entries of its own type. Null when it cannot move.
+ * The [bucket] (same day, or same week) as it is once [entry] is at [index] among the entries of
+ * its own type. The entry may come from another bucket. Positions are numbered like Mealie does.
  */
-fun reorderedBucket(bucket: List<MealPlanEntry>, entry: MealPlanEntry, up: Boolean): List<MealPlanEntry>? {
-    val ordered = sectionsOf(bucket).flatMap { it.entries }.toMutableList()
-    val index = ordered.indexOfFirst { it.id == entry.id }
-    val target = if (up) index - 1 else index + 1
-    if (index < 0 || target !in ordered.indices || ordered[target].entryType != entry.entryType) return null
-    ordered[index] = ordered[target].also { ordered[target] = ordered[index] }
-    return ordered
+fun reorderedBucket(bucket: List<MealPlanEntry>, entry: MealPlanEntry, index: Int): List<MealPlanEntry> {
+    val sections = sectionsOf(bucket.filter { it.id != entry.id })
+    val sameType = sections.firstOrNull { it.type == entry.entryType }?.entries.orEmpty().toMutableList()
+    sameType.add(index.coerceIn(0, sameType.size), entry)
+    val others = sections.filter { it.type != entry.entryType }.flatMap { it.entries }
+    return (others + sameType).sortedBy { it.entryType.ordinal }.mapIndexed { i, it -> it.copy(position = i) }
 }
 
 /**

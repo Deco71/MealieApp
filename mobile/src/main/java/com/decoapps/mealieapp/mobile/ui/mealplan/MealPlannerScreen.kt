@@ -4,7 +4,6 @@ import com.decoapps.mealieapp.shared.plan.DayPlan
 import com.decoapps.mealieapp.shared.plan.MealSection
 import com.decoapps.mealieapp.shared.plan.PlanLayout
 import com.decoapps.mealieapp.shared.plan.WeekPlan
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,8 +30,6 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EditOff
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.RiceBowl
@@ -69,10 +66,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -115,9 +114,7 @@ fun MealPlannerScreen(
             override fun changeServings(entry: MealPlanEntry, up: Boolean) = viewModel.changeServings(entry, up)
             override fun cookedToday(entry: MealPlanEntry) = viewModel.markCookedToday(entry)
             override fun replaceWithRandom(entry: MealPlanEntry) = viewModel.replaceWithRandom(entry)
-            override fun move(entry: MealPlanEntry, up: Boolean) = viewModel.move(entry, up)
-            override fun canMove(entry: MealPlanEntry, up: Boolean) = viewModel.canMove(entry, up)
-            override fun moveTo(entry: MealPlanEntry, slot: PlanSlot) = viewModel.moveTo(entry, slot)
+            override fun place(entry: MealPlanEntry, drop: PlanDrop) = viewModel.place(entry, drop)
             override fun add(date: LocalDate, wholeWeek: Boolean) = viewModel.openNew(date, wholeWeek = wholeWeek)
             override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) =
                 viewModel.addRandom(date, endDate, type)
@@ -133,7 +130,6 @@ fun MealPlannerScreen(
         onShiftRange = viewModel::shiftRange,
         onSetRange = viewModel::setRange,
         onShowWeeks = viewModel::setShowWeeks,
-        onToggleEdit = viewModel::toggleEditMode,
         onRefresh = viewModel::refresh,
         onLogout = onLogout,
         onSettings = onSettings,
@@ -172,7 +168,6 @@ fun <A> MealPlannerContent(
     onShiftRange: (forward: Boolean) -> Unit,
     onSetRange: (LocalDate, LocalDate) -> Unit,
     onShowWeeks: (Boolean) -> Unit,
-    onToggleEdit: () -> Unit,
     onRefresh: () -> Unit,
     onLogout: () -> Unit,
     onSettings: (() -> Unit)? = null,
@@ -187,10 +182,6 @@ fun <A> MealPlannerContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.meal_plan_title)) },
                 actions = {
-                    IconButton(onClick = onToggleEdit) {
-                        if (state.editMode) Icon(Icons.Outlined.EditOff, stringResource(R.string.done_editing))
-                        else Icon(Icons.Outlined.Edit, stringResource(R.string.edit_plan))
-                    }
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
@@ -240,7 +231,7 @@ fun <A> MealPlannerContent(
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize().planDrag(drag, rows, actions::moveTo),
+                modifier = Modifier.fillMaxSize().planDrag(drag, rows, actions::place),
             ) {
                 item(key = "range") {
                     RangeBar(state, onShiftRange, onSetRange, onShowWeeks)
@@ -385,13 +376,20 @@ private fun <A> LazyListScope.block(
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
         }
-        items(section.entries, key = { it.key }) { entry ->
+        itemsIndexed(section.entries, key = { _, entry -> entry.key }) { index, entry ->
             val url = entry.recipe?.let(actions::imageUrl)
-            val carried = Modifier.alpha(if (drag.entry?.id == entry.id) 0.3f else 1f)
-            if (state.editMode) MealEditRow(entry, url, actions, carried) else MealCard(entry, url, actions, carried)
+            val moves = moveActions(index, section.entries.size) { actions.place(entry, PlanDrop(entry.slot, it)) }
+            MealCard(entry, url, actions, Modifier.alpha(if (drag.entry?.id == entry.id) 0.3f else 1f).semantics { customActions = moves })
         }
     }
 }
+
+/** Dragging is not possible with a screen reader: these are in its menu instead. */
+@Composable
+private fun moveActions(index: Int, count: Int, onMove: (index: Int) -> Unit) = listOfNotNull(
+    CustomAccessibilityAction(stringResource(R.string.move_up)) { onMove(index - 1); true }.takeIf { index > 0 },
+    CustomAccessibilityAction(stringResource(R.string.move_down)) { onMove(index + 1); true }.takeIf { index < count - 1 },
+)
 
 // Keys of the list's rows, which also tell on which day a dragged meal is.
 private val DayPlan.key get() = "day-$date"
@@ -405,8 +403,8 @@ private fun PlanLayout.rows(): Map<Any, PlanRow> = buildMap {
         put(block, PlanRow(slot))
         put(emptyKey(block), PlanRow(slot))
         sections.forEach { section ->
-            put(section.key(block), PlanRow(slot))
-            section.entries.forEach { put(it.key, PlanRow(slot, it)) }
+            put(section.key(block), PlanRow(slot, section.type))
+            section.entries.forEach { put(it.key, PlanRow(slot, section.type, it)) }
         }
     }
     weeks.forEach { add(it.key, PlanSlot(it.start, it.end), it.sections) }

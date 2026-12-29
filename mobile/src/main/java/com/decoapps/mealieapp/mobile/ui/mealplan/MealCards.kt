@@ -2,8 +2,6 @@ package com.decoapps.mealieapp.mobile.ui.mealplan
 
 import com.decoapps.mealieapp.shared.plan.Servings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,16 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Casino
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.OutdoorGrill
 import androidx.compose.material.icons.outlined.Remove
@@ -32,7 +26,6 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,13 +55,11 @@ interface MealActions {
     fun changeServings(entry: MealPlanEntry, up: Boolean)
     fun cookedToday(entry: MealPlanEntry)
     fun replaceWithRandom(entry: MealPlanEntry)
-    fun move(entry: MealPlanEntry, up: Boolean)
-    fun canMove(entry: MealPlanEntry, up: Boolean): Boolean
-    /** Dropped on another day or week. */
-    fun moveTo(entry: MealPlanEntry, slot: PlanSlot)
+    /** Dropped somewhere else in its meal type, or on another day or week. */
+    fun place(entry: MealPlanEntry, drop: PlanDrop)
 }
 
-/** View mode: photo, name, description, servings and "cooking it today". */
+/** A meal: photo, name, description, servings and "cooking it today". */
 @Composable
 fun MealCard(entry: MealPlanEntry, imageUrl: String?, actions: MealActions, modifier: Modifier = Modifier) {
     val recipe = entry.recipe
@@ -106,52 +96,6 @@ fun MealCard(entry: MealPlanEntry, imageUrl: String?, actions: MealActions, modi
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/** Edit mode: compact row with type, scale, reorder, random replace and delete. */
-@Composable
-fun MealEditRow(entry: MealPlanEntry, imageUrl: String?, actions: MealActions, modifier: Modifier = Modifier) {
-    val recipe = entry.recipe
-    ElevatedCard(modifier = modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .clickable { actions.edit(entry) }
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MealThumb(entry, imageUrl, Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(
-                    recipe?.name ?: entry.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SuggestionChip(onClick = {}, label = { Text(stringResource(entry.entryType.label())) })
-                    if (recipe != null && entry.recipeScale != 1.0) {
-                        SuggestionChip(onClick = {}, label = { Text("${formatNumber(entry.recipeScale)}×") })
-                    }
-                }
-            }
-            Column {
-                IconButton(onClick = { actions.move(entry, up = true) }, enabled = actions.canMove(entry, up = true)) {
-                    Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.move_up))
-                }
-                IconButton(onClick = { actions.move(entry, up = false) }, enabled = actions.canMove(entry, up = false)) {
-                    Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.move_down))
-                }
-            }
-            if (recipe != null) {
-                IconButton(onClick = { actions.replaceWithRandom(entry) }) {
-                    Icon(Icons.Outlined.Casino, stringResource(R.string.replace_random))
-                }
-            }
-            IconButton(onClick = { actions.delete(entry) }) {
-                Icon(Icons.Outlined.Delete, stringResource(R.string.remove_from_plan))
             }
         }
     }

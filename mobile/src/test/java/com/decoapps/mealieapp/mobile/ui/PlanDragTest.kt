@@ -1,7 +1,11 @@
 package com.decoapps.mealieapp.mobile.ui
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +18,7 @@ import com.decoapps.mealieapp.mobile.ui.mealplan.DayActions
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealActions
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerContent
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerState
+import com.decoapps.mealieapp.mobile.ui.mealplan.PlanDrop
 import com.decoapps.mealieapp.mobile.ui.mealplan.PlanSlot
 import com.decoapps.mealieapp.mobile.ui.mealplan.ShoppingTarget
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
@@ -42,13 +47,23 @@ class PlanDragTest {
 
     private val monday = LocalDate(2026, 12, 21)
     private val sunday = LocalDate(2026, 12, 27)
-    private val entries = listOf(
+    private var entries by mutableStateOf(listOf(
         MealPlanEntry(1, monday, title = "Pizza"),
         MealPlanEntry(2, LocalDate(2026, 12, 22), title = "Soup"),
         MealPlanEntry(3, monday, endDate = sunday, title = "Cookies"),
-    )
+    ))
 
-    private val moves = mutableListOf<Pair<Int, PlanSlot>>()
+    /** Monday with a lunch and two dinners. */
+    private fun lunchAndTwoDinners() {
+        entries = listOf(
+            MealPlanEntry(1, monday, entryType = PlanEntryType.LUNCH, title = "Pasta"),
+            MealPlanEntry(2, monday, title = "Pizza"),
+            MealPlanEntry(3, monday, title = "Soup"),
+        )
+        compose.waitForIdle()
+    }
+
+    private val moves = mutableListOf<Pair<Int, PlanDrop>>()
     private val opened = mutableListOf<Int>()
 
     private val actions = object : MealActions, DayActions {
@@ -58,9 +73,7 @@ class PlanDragTest {
         override fun changeServings(entry: MealPlanEntry, up: Boolean) = Unit
         override fun cookedToday(entry: MealPlanEntry) = Unit
         override fun replaceWithRandom(entry: MealPlanEntry) = Unit
-        override fun move(entry: MealPlanEntry, up: Boolean) = Unit
-        override fun canMove(entry: MealPlanEntry, up: Boolean) = false
-        override fun moveTo(entry: MealPlanEntry, slot: PlanSlot) { moves += entry.id to slot }
+        override fun place(entry: MealPlanEntry, drop: PlanDrop) { moves += entry.id to drop }
         override fun add(date: LocalDate, wholeWeek: Boolean) = Unit
         override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = Unit
         override fun toShoppingList(target: ShoppingTarget) = Unit
@@ -73,7 +86,7 @@ class PlanDragTest {
             MealPlannerContent(
                 state = MealPlannerState(monday, sunday, monday, entries = entries, layout = buildPlanLayout(entries, monday, sunday)),
                 actions = actions, snackbar = SnackbarHostState(),
-                onShiftRange = {}, onSetRange = { _, _ -> }, onShowWeeks = {}, onToggleEdit = {}, onRefresh = {}, onLogout = {},
+                onShiftRange = {}, onSetRange = { _, _ -> }, onShowWeeks = {}, onRefresh = {}, onLogout = {},
             )
         }
     }
@@ -100,7 +113,7 @@ class PlanDragTest {
         touch { moveTo(to) }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/planner-drag.png")
         touch { up() }
-        assertEquals(listOf(1 to PlanSlot(LocalDate(2026, 12, 22))), moves)
+        assertEquals(listOf(1 to PlanDrop(PlanSlot(LocalDate(2026, 12, 22)), 0)), moves)
         assertTrue(opened.isEmpty())
     }
 
@@ -112,7 +125,8 @@ class PlanDragTest {
         touch { moveTo(day); up() }
         hold(day)
         touch { moveTo(week); up() }
-        assertEquals(listOf(3 to PlanSlot(monday), 1 to PlanSlot(monday, sunday)), moves)
+        assertEquals(listOf(3, 1), moves.map { it.first })
+        assertEquals(listOf(PlanSlot(monday), PlanSlot(monday, sunday)), moves.map { it.second.slot })
     }
 
     @Test
@@ -123,7 +137,7 @@ class PlanDragTest {
         touch { moveTo(bottom) }
         compose.mainClock.advanceTimeBy(3_000)
         touch { up() }
-        assertEquals(listOf(1 to PlanSlot(sunday)), moves)
+        assertEquals(listOf(1 to PlanDrop(PlanSlot(sunday), 0)), moves)
     }
 
     @Test
@@ -143,5 +157,40 @@ class PlanDragTest {
         touch { down(soup); moveBy(Offset(0f, -400f)); up() }
         assertTrue(moves.isEmpty())
         assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun `within its meal type a meal takes the place where it is dropped`() {
+        lunchAndTwoDinners()
+        val pizza = place("Pizza")
+        val soup = place("Soup")
+        hold(pizza)
+        touch { moveTo(soup) }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/planner-reorder.png")
+        touch { up() }
+        hold(soup)
+        touch { moveTo(pizza); up() }
+        assertEquals(listOf(2 to PlanDrop(PlanSlot(monday), 1), 3 to PlanDrop(PlanSlot(monday), 0)), moves)
+    }
+
+    @Test
+    fun `over another meal type of its day, a meal stays where it was`() {
+        lunchAndTwoDinners()
+        val soup = place("Soup")
+        val pasta = place("Pasta")
+        hold(soup)
+        touch { moveTo(pasta); up() }
+        assertTrue(moves.isEmpty())
+    }
+
+    @Test
+    fun `screen readers move meals from their menu`() {
+        lunchAndTwoDinners()
+        fun menu(meal: String) = compose.onNodeWithText(meal).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertTrue("the only lunch cannot move", menu("Pasta").isEmpty())
+        assertEquals(listOf("Move down"), menu("Pizza").map { it.label })
+        val up = menu("Soup").single()
+        compose.runOnIdle { up.action() }
+        assertEquals(listOf(3 to PlanDrop(PlanSlot(monday), 0)), moves)
     }
 }

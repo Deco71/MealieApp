@@ -54,8 +54,6 @@
     <string name="today">Today</string>
     <string name="whole_week">Whole week</string>
     <string name="no_meals">No meals planned</string>
-    <string name="edit_plan">Edit plan</string>
-    <string name="done_editing">Done editing</string>
     <string name="new_meal">New meal</string>
     <string name="edit_meal">Edit meal</string>
     <string name="remove_from_plan">Remove from plan</string>

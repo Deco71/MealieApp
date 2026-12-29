@@ -13,8 +13,10 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -43,12 +45,17 @@ class MealPlannerViewModelTest {
     @Volatile private var plansRead = 0
     @Volatile private var failMove = false
     @Volatile private var moved: JsonObject? = null
+    @Volatile private var order: String? = null
 
     private val server = MockEngine { request ->
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val path = request.url.encodedPath
         when {
             "shopping" in path -> respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
+            path.endsWith("/mealplans/reorder") -> {
+                order = (request.body as TextContent).text
+                respond("[]", headers = json)
+            }
             path.endsWith("/mealplans/1") -> {
                 if (request.method == HttpMethod.Put && failMove) {
                     respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
@@ -128,21 +135,36 @@ class MealPlannerViewModelTest {
     @Test
     fun `a meal moved to another day shows there at once and is saved with all its fields`() {
         plannedOnMonday()
-        viewModel.moveTo(viewModel.state.value.entries.single(), PlanSlot(tuesday))
+        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(tuesday), 0))
         assertEquals(listOf(tuesday), viewModel.state.value.layout.days.filter { !it.isEmpty }.map { it.date })
 
         waitUntil("the save") { moved != null && !viewModel.state.value.loading }
         assertEquals("2026-12-22", moved!!["date"]!!.jsonPrimitive.content)
         assertEquals(JsonNull, moved!!["endDate"])
+        assertNull("alone on its day, it has no order to save", order)
         assertEquals("u", moved!!["userId"]!!.jsonPrimitive.content)
         assertEquals(tuesday, viewModel.state.value.entries.single().date)
+    }
+
+    @Test
+    fun `a new order within the day shows at once and is sent whole`() {
+        saved += "2026-12-21"
+        plannedOnMonday()
+        viewModel.place(viewModel.state.value.entries.first { it.id == 2 }, PlanDrop(PlanSlot(monday), 0))
+        val shown = viewModel.state.value.layout.days.first().sections.single().entries
+        assertEquals(listOf(2, 1), shown.map { it.id })
+
+        waitUntil("the save") { order != null }
+        val day = Json.parseToJsonElement(order!!).jsonArray.single().jsonObject
+        assertEquals("[2,1]", day.values.single { it is JsonArray }.toString())
+        assertNull("its day did not change", moved)
     }
 
     @Test
     fun `a move the server refuses is undone`() {
         plannedOnMonday()
         failMove = true
-        viewModel.moveTo(viewModel.state.value.entries.single(), PlanSlot(tuesday))
+        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(tuesday), 0))
         waitUntil("the meal to go back") { viewModel.state.value.entries.single().date == monday }
         assertEquals(R.string.error_server, viewModel.state.value.message?.message)
     }

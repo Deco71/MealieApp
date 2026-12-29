@@ -54,7 +54,6 @@ data class MealPlannerState(
     val today: LocalDate,
     /** Mealie's "Weeks" toggle: show the meals planned for a whole week. */
     val showWeeks: Boolean = true,
-    val editMode: Boolean = false,
     val loading: Boolean = false,
     val entries: List<MealPlanEntry> = emptyList(),
     val layout: PlanLayout = PlanLayout(emptyList(), emptyList()),
@@ -119,8 +118,6 @@ class MealPlannerViewModel(
 
     fun setShowWeeks(show: Boolean) = _state.update { it.copy(showWeeks = show) }
 
-    fun toggleEditMode() = _state.update { it.copy(editMode = !it.editMode) }
-
     fun messageShown() = _state.update { it.copy(message = null) }
 
     // --- Actions on entries ---
@@ -151,31 +148,24 @@ class MealPlannerViewModel(
         client.mealPlans.delete(entry.id)
     }
 
-    fun move(entry: MealPlanEntry, up: Boolean) {
-        val bucket = _state.value.entries.filter { it.date == entry.date && it.endDate == entry.endDate }
-        val ordered = reorderedBucket(bucket, entry, up) ?: return
-        mutate {
-            client.mealPlans.reorder(listOf(MealPlanReorderDay(entry.date, entry.endDate, ordered.map { it.id })))
-        }
-    }
-
-    fun canMove(entry: MealPlanEntry, up: Boolean): Boolean {
-        val bucket = _state.value.entries.filter { it.date == entry.date && it.endDate == entry.endDate }
-        return reorderedBucket(bucket, entry, up) != null
-    }
-
-    /** To another day, or week: shown at once, and back where it was if the server refuses. */
-    fun moveTo(entry: MealPlanEntry, slot: PlanSlot) {
-        if (entry.slot == slot) return
+    /** To another place in its meal type, day or week: shown at once, and back where it was if the server refuses. */
+    fun place(entry: MealPlanEntry, drop: PlanDrop) {
+        val (slot, index) = drop
+        val bucket = _state.value.entries.filter { it.slot == slot }
+        val ordered = reorderedBucket(bucket, entry.copy(date = slot.date, endDate = slot.endDate), index)
         // A plan read before the move would put the meal back.
         loadJob?.cancel()
         _state.update { s ->
-            val entries = s.entries.map { if (it.id == entry.id) it.copy(date = slot.date, endDate = slot.endDate) else it }
+            val entries = s.entries.filter { it.slot != slot && it.id != entry.id } + ordered
             s.copy(entries = entries, layout = buildPlanLayout(entries, s.start, s.end))
         }
         launchAction {
             try {
-                client.mealPlans.update(entry.id) { it.with(*slot.fields()) }
+                if (entry.slot != slot) client.mealPlans.update(entry.id) { it.with(*slot.fields()) }
+                // Alone in its meal type, there is no order to save.
+                if (ordered.count { it.entryType == entry.entryType } > 1) {
+                    client.mealPlans.reorder(listOf(MealPlanReorderDay(slot.date, slot.endDate, ordered.map { it.id })))
+                }
             } finally {
                 refresh()
             }

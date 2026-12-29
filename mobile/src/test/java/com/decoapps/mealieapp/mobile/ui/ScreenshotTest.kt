@@ -9,7 +9,7 @@ import com.decoapps.mealieapp.mobile.theme.AppTheme
 import com.decoapps.mealieapp.mobile.ui.mealplan.DayActions
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealActions
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerContent
-import com.decoapps.mealieapp.mobile.ui.mealplan.PlanSlot
+import com.decoapps.mealieapp.mobile.ui.mealplan.PlanDrop
 import com.decoapps.mealieapp.mobile.ui.mealplan.MealPlannerState
 import com.decoapps.mealieapp.mobile.ui.mealplan.ShoppingTarget
 import com.decoapps.mealieapp.mobile.ui.setup.CertificateDialog
@@ -78,17 +78,15 @@ class ScreenshotTest {
         override fun changeServings(entry: MealPlanEntry, up: Boolean) = Unit
         override fun cookedToday(entry: MealPlanEntry) = Unit
         override fun replaceWithRandom(entry: MealPlanEntry) = Unit
-        override fun move(entry: MealPlanEntry, up: Boolean) = Unit
-        override fun canMove(entry: MealPlanEntry, up: Boolean) = false
-        override fun moveTo(entry: MealPlanEntry, slot: PlanSlot) = Unit
+        override fun place(entry: MealPlanEntry, drop: PlanDrop) = Unit
         override fun add(date: LocalDate, wholeWeek: Boolean) = Unit
         override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = Unit
         override fun toShoppingList(target: ShoppingTarget) = Unit
         override fun imageUrl(recipe: RecipeSummary): String? = null
     }
 
-    private fun planner(editMode: Boolean) = MealPlannerState(
-        start = today, end = end, today = today, editMode = editMode,
+    private fun planner() = MealPlannerState(
+        start = today, end = end, today = today,
         entries = entries, layout = buildPlanLayout(entries, today, end),
     )
 
@@ -98,16 +96,14 @@ class ScreenshotTest {
     }
 
     @Composable
-    private fun Planner(editMode: Boolean) = MealPlannerContent(
-        state = planner(editMode), actions = actions, snackbar = SnackbarHostState(),
-        onShiftRange = {}, onSetRange = { _, _ -> }, onShowWeeks = {}, onToggleEdit = {}, onRefresh = {}, onLogout = {},
+    private fun Planner() = MealPlannerContent(
+        state = planner(), actions = actions, snackbar = SnackbarHostState(),
+        onShiftRange = {}, onSetRange = { _, _ -> }, onShowWeeks = {}, onRefresh = {}, onLogout = {},
     )
 
-    @Test fun plannerView() = shot("planner-view") { Planner(editMode = false) }
+    @Test fun plannerView() = shot("planner-view") { Planner() }
 
-    @Test fun plannerViewDark() = shot("planner-view-dark", dark = true) { Planner(editMode = false) }
-
-    @Test fun plannerEdit() = shot("planner-edit") { Planner(editMode = true) }
+    @Test fun plannerViewDark() = shot("planner-view-dark", dark = true) { Planner() }
 
     @Test fun certificate() {
         val certificate = CertificateInfo(

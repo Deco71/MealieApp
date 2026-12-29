@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: logic &amp; drawing · Plan layout</div>
 <h1>Plan layout</h1>
 <p class="tldr">Groups meal plan entries into days, weeks and meal types, and works out reordering and serving steps.</p>
-<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt · 77 lines</p>
+<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt · 76 lines</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -33,7 +33,7 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class WeekPlan(">WeekPlan</a></td><td>A 7-day block and its sections.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class MealSection(">MealSection</a></td><td>One meal type and its entries.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun sectionsOf(">sectionsOf</a></td><td>Sorting inside one block.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun reorderedBucket(">reorderedBucket</a></td><td>The block's new order, or null when the entry cannot move.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun reorderedBucket(">reorderedBucket</a></td><td>The block's new order, with an entry at a given place of its type.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="object Servings">Servings</a></td><td><code>shown</code> and <code>step</code> for the − / + buttons.</td></tr>
 </table>
 
@@ -57,20 +57,21 @@ layout.weeks.firstOrNull()?.sections   // meals planned for the whole week</code
 </div></details>
 <details><summary>Walkthrough: reorderedBucket <span class="lvl">depth 3 · line by line</span></summary><div class="body">
 <div class="walk">
-<pre><b class="n"></b>fun reorderedBucket(bucket: List&lt;MealPlanEntry&gt;, entry: MealPlanEntry, up: Boolean)
-<b class="n"></b>        : List&lt;MealPlanEntry&gt;? {
-<b class="n">1</b>    val ordered = sectionsOf(bucket).flatMap { it.entries }.toMutableList()
-<b class="n"></b>    val index = ordered.indexOfFirst { it.id == entry.id }
-<b class="n"></b>    val target = if (up) index - 1 else index + 1
-<b class="n"></b>    if (index &lt; 0 || target !in ordered.indices
-<b class="n">2</b>        || ordered[target].entryType != entry.entryType) return null
-<b class="n">3</b>    ordered[index] = ordered[target].also { ordered[target] = ordered[index] }
-<b class="n"></b>    return ordered
+<pre><b class="n"></b>fun reorderedBucket(bucket: List&lt;MealPlanEntry&gt;, entry: MealPlanEntry, index: Int)
+<b class="n"></b>        : List&lt;MealPlanEntry&gt; {
+<b class="n">1</b>    val sections = sectionsOf(bucket.filter { it.id != entry.id })
+<b class="n"></b>    val sameType = sections.firstOrNull { it.type == entry.entryType }
+<b class="n"></b>        ?.entries.orEmpty().toMutableList()
+<b class="n">2</b>    sameType.add(index.coerceIn(0, sameType.size), entry)
+<b class="n"></b>    val others = sections.filter { it.type != entry.entryType }.flatMap { it.entries }
+<b class="n">3</b>    return (others + sameType).sortedBy { it.entryType.ordinal }
+<b class="n">4</b>        .mapIndexed { i, it -&gt; it.copy(position = i) }
 <b class="n"></b>}</pre>
 <ol>
-  <li>The order as shown on screen, across all meal types of the day.</li>
-  <li>A dinner cannot climb above lunch: moving works only within one type. Null also disables the arrow.</li>
-  <li>Swap. <code>also</code> runs before the assignment, so both reads see the old values.</li>
+  <li>Without the entry, so it works both within a block and for an entry coming from another one.</li>
+  <li>The index counts only the entries of the same type: a dinner cannot climb above lunch.</li>
+  <li>Back to the order on screen. The sort is stable, so each type keeps its own order.</li>
+  <li>New positions, so <code>sectionsOf</code> shows this order before the server confirms it.</li>
 </ol>
 </div>
 </div></details>
