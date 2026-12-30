@@ -96,6 +96,13 @@ class WatchScreenshotTest {
     fun mealPlanEnd() = capture("watch-meal-plan-end", MealPlanState(today, buildWatchPlan(entries, today)), scrollTo = 10)
 
     @Test
+    fun mealPlanNextWeek() {
+        val friday = LocalDate(2026, 12, 25)
+        val next = MealPlanEntry(7, LocalDate(2026, 12, 28), endDate = LocalDate(2027, 1, 3), entryType = PlanEntryType.SIDE, title = "Lenticchie")
+        capture("watch-meal-plan-next-week", MealPlanState(friday, buildWatchPlan(entries.takeLast(1) + next, friday)), scrollTo = 5)
+    }
+
+    @Test
     fun loading() = capture("watch-loading", MealPlanState(today, loading = true))
 
     @Test
@@ -136,7 +143,7 @@ class WatchScreenshotTest {
         compose.setContent {
             Screen {
                 RecipeContent(
-                    state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onPageShown = {}, onRestart = {},
+                    state, imageUrl = { null }, onRefresh = {}, onToggleIngredient = {}, onPageShown = {},
                     stepImageUrl = if (stepImages) { url -> "https://mealie.relay$url" } else null,
                     ingredientsOpenOn = openOn,
                 )
@@ -194,6 +201,10 @@ class WatchScreenshotTest {
     @Test
     @Config(qualifiers = "it-$LARGE_ROUND")
     fun recipeIngredients() = captureRecipe("watch-recipe-ingredients-it", WatchRecipeState(recipe, progress = progress), scrollTo = 5)
+
+    @Test
+    @Config(qualifiers = "it-$SMALL_ROUND")
+    fun recipeDoneSmall() = captureRecipe("watch-recipe-done-small-it", WatchRecipeState(recipe, progress = progress, page = 3))
 
     @Test
     @Config(qualifiers = "it-$LARGE_ROUND")

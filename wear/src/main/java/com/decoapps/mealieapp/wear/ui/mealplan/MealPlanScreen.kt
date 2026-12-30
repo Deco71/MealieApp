@@ -47,7 +47,9 @@ import coil3.compose.AsyncImage
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import com.decoapps.mealieapp.shared.plan.DayPlan
 import com.decoapps.mealieapp.shared.plan.MealSection
+import com.decoapps.mealieapp.shared.plan.WeekPlan
 import com.decoapps.mealieapp.wear.R
 import com.decoapps.mealieapp.wear.ui.common.RefreshButton
 import kotlinx.datetime.DatePeriod
@@ -98,28 +100,23 @@ fun MealPlanContent(
                 else -> {
                     // Old data stays visible; the error just says why it was not updated.
                     state.error?.let { error -> item { Message(error, Modifier.fillMaxWidth()) } }
-                    plan.weeks.forEach { week ->
-                        subHeader(
-                            if (state.today in week.start..week.end) {
-                                R.string.this_week to null
-                            } else {
-                                R.string.week_of to week.start.watchShortText()
-                            },
-                            spec,
-                        )
-                        meals(week.sections, spec, imageUrl, onOpenEntry)
-                    }
-                    plan.days.forEach { day ->
-                        val label = when (day.date) {
-                            state.today -> R.string.today_on to day.date.watchDayText()
-                            state.today + DatePeriod(days = 1) -> R.string.tomorrow_on to day.date.watchDayText()
-                            else -> R.string.plain to day.date.watchDayText()
+                    plan.blocks.forEach { block ->
+                        val label = when (block) {
+                            is WeekPlan -> when (state.today) {
+                                in block.start..block.end -> R.string.this_week to null
+                                else -> R.string.week_of to block.start.watchShortText()
+                            }
+                            is DayPlan -> when (block.date) {
+                                state.today -> R.string.today_on to block.date.watchDayText()
+                                state.today + DatePeriod(days = 1) -> R.string.tomorrow_on to block.date.watchDayText()
+                                else -> R.string.plain to block.date.watchDayText()
+                            }
                         }
                         subHeader(label, spec)
-                        if (day.isEmpty) {
+                        if (block.sections.isEmpty()) {
                             item { Message(R.string.nothing_planned, Modifier.fillMaxWidth().transformedHeight(this, spec)) }
                         }
-                        meals(day.sections, spec, imageUrl, onOpenEntry)
+                        meals(block.sections, spec, imageUrl, onOpenEntry)
                     }
                     if (!plan.hasMeals) {
                         item { Message(R.string.nothing_this_week, Modifier.fillMaxWidth()) }

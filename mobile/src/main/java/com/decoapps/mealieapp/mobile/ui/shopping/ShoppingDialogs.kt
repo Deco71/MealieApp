@@ -59,19 +59,21 @@ fun ShoppingDialogs(state: ShoppingUiState, viewModel: ShoppingViewModel) {
         )
         is ShoppingDialog.EditItem -> AlertDialog(
             onDismissRequest = close,
-            title = { Text(stringResource(R.string.shopping_edit_item)) },
+            title = { Text(stringResource(if (dialog.draft.item == null) R.string.shopping_new_item else R.string.shopping_edit_item)) },
             text = {
                 ItemForm(dialog.draft, state.labels) { viewModel.setDialog(ShoppingDialog.EditItem(it)) }
             },
             confirmButton = {
                 TextButton(onClick = viewModel::saveItem, enabled = dialog.draft.canSave && !state.working) {
-                    Text(stringResource(R.string.save))
+                    Text(stringResource(if (dialog.draft.item == null) R.string.add else R.string.save))
                 }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = viewModel::deleteItem, enabled = !state.working) {
-                        Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                    if (dialog.draft.item != null) {
+                        TextButton(onClick = viewModel::deleteItem, enabled = !state.working) {
+                            Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                        }
                     }
                     TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
                 }
@@ -111,11 +113,11 @@ private fun ConfirmDelete(title: String, text: String, enabled: Boolean, onDelet
 @Composable
 fun ItemForm(draft: ItemDraft, labels: List<ShoppingListLabel>, onChange: (ItemDraft) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        draft.item.food?.let { Text(it.name, style = MaterialTheme.typography.titleMedium) }
+        draft.item?.food?.let { Text(it.name, style = MaterialTheme.typography.titleMedium) }
         OutlinedTextField(
             value = draft.note,
             onValueChange = { onChange(draft.copy(note = it)) },
-            label = { Text(stringResource(if (draft.item.food == null) R.string.shopping_item_text else R.string.shopping_item_note)) },
+            label = { Text(stringResource(if (draft.item?.food == null) R.string.shopping_item_text else R.string.shopping_item_note)) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -123,21 +125,29 @@ fun ItemForm(draft: ItemDraft, labels: List<ShoppingListLabel>, onChange: (ItemD
             value = draft.quantity,
             onValueChange = { onChange(draft.copy(quantity = it)) },
             label = { Text(stringResource(R.string.shopping_item_quantity)) },
-            suffix = draft.item.unit?.let { unit -> { Text(unit.name) } },
+            suffix = draft.item?.unit?.let { unit -> { Text(unit.name) } },
             isError = draft.amount == null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
         )
-        if (labels.isNotEmpty() || draft.label != null) LabelField(draft.label, labels) { onChange(draft.copy(label = it)) }
+        if (labels.isNotEmpty() || draft.label != null) {
+            // Mealie looks for a label by itself when a new item comes without one.
+            val none = if (draft.item == null) R.string.shopping_label_automatic else R.string.shopping_no_label
+            LabelField(draft.label, labels, stringResource(none)) { onChange(draft.copy(label = it)) }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LabelField(selected: ShoppingListLabel?, labels: List<ShoppingListLabel>, onPick: (ShoppingListLabel?) -> Unit) {
+private fun LabelField(
+    selected: ShoppingListLabel?,
+    labels: List<ShoppingListLabel>,
+    none: String,
+    onPick: (ShoppingListLabel?) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
-    val none = stringResource(R.string.shopping_no_label)
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
         OutlinedTextField(
             value = selected?.name ?: none,

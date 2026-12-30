@@ -57,6 +57,7 @@ data class ShoppingListItemCreate(
     val shoppingListId: String,
     val note: String,
     val quantity: Double = 0.0,
+    val labelId: String? = null,
     val position: Int = 0,
     val checked: Boolean = false,
 )

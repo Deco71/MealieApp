@@ -1,5 +1,10 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import kotlinx.datetime.todayIn
+import kotlin.time.toKotlinInstant
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.TimeZoneContext
+import kotlin.time.Clock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.decoapps.mealieapp.mobile.R
@@ -21,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 data class RecipeDetailState(
     val slug: String,
@@ -38,6 +44,8 @@ data class RecipeDetailState(
     val shoppingLists: List<ShoppingListSummary>? = null,
     val shoppingOpen: Boolean = false,
     val shoppingAdding: Boolean = false,
+    /** The "I cooked it" form, while it is open. */
+    val made: MadeForm? = null,
     val confirmDelete: Boolean = false,
     /** The recipe was deleted: the screen goes back. */
     val deleted: Boolean = false,
@@ -184,9 +192,63 @@ class RecipeDetailViewModel(
         }
     }
 
-    fun markMade() = action {
-        client.recipes.markMade(_state.value.slug)
-        message(UiMessage(R.string.cooked_today_done))
+    // --- I cooked it ---
+
+    fun openMade() = _state.update { it.copy(made = MadeForm(Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()))) }
+
+    fun closeMade() = _state.update { it.copy(made = null) }
+
+    fun editMade(change: (MadeForm) -> MadeForm) = _state.update { it.copy(made = it.made?.let(change)) }
+
+    fun setMadePhoto(read: suspend () -> ByteArray) {
+        editMade { it.copy(readingPhoto = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val photo = read()
+                editMade { it.copy(photo = photo) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                editMade { it.copy(error = UiMessage(R.string.photo_unreadable)) }
+            } finally {
+                editMade { it.copy(readingPhoto = false) }
+            }
+        }
+    }
+
+    /**
+     * Like Mealie's site: a timeline event, the recipe's "last made", then the photo.
+     * [subject] makes the event's title from the user's name. If the sheet is closed
+     * meanwhile, saving goes on and the outcome is shown as a message.
+     */
+    fun saveMade(subject: (user: String) -> String) {
+        val s = _state.value
+        val recipe = s.recipe ?: return
+        val form = s.made?.takeIf { !it.saving && !it.readingPhoto } ?: return
+        // The end of the day, so that it comes after everything else of that day.
+        val at = form.date.toJavaLocalDate().atTime(23, 59, 59).atZone(ZoneId.systemDefault()).toInstant().toKotlinInstant()
+        editMade { it.copy(saving = true, error = null) }
+        viewModelScope.launch {
+            var eventId = form.eventId
+            try {
+                val event = eventId ?: run {
+                    val user = client.users.self()
+                    client.recipes.addToTimeline(recipe.id, subject(user.fullName ?: user.username.orEmpty()), form.comment, at)
+                }
+                eventId = event
+                client.recipes.markMade(s.slug, at)
+                form.photo?.let { client.recipes.setTimelineImage(event, it) }
+                _state.update { it.copy(made = it.made?.takeUnless(MadeForm::saving), message = UiMessage(R.string.made_done)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val error = e.toUiMessage()
+                _state.update { now ->
+                    if (now.made?.saving == true) now.copy(made = now.made.copy(saving = false, error = error, eventId = eventId))
+                    else now.copy(message = error)
+                }
+            }
+        }
     }
 
     // --- Shopping list ---

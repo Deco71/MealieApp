@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import com.decoapps.mealieapp.shared.api.OrganizerKind
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.decoapps.mealieapp.mobile.ui.common.UiMessage
@@ -36,6 +37,7 @@ data class RecipeEditorState(
     val saving: Boolean = false,
     val saveError: UiMessage? = null,
     val picker: RefPicker? = null,
+    val organizerPicker: OrganizerPicker? = null,
     val confirmDiscard: Boolean = false,
     /** Saved: the slug the recipe has now (it follows the name). */
     val savedSlug: String? = null,
@@ -101,6 +103,45 @@ class RecipeEditorViewModel(private val client: MealieClient, slug: String) : Vi
     }
 
     fun askDiscard(ask: Boolean) = _state.update { it.copy(confirmDiscard = ask) }
+
+    // --- Categories, tags and tools ---
+
+    fun openOrganizers(kind: OrganizerKind) {
+        val picker = OrganizerPicker(kind)
+        _state.update { it.copy(organizerPicker = picker) }
+        viewModelScope.launch {
+            val loaded = client.loadOptions(picker)
+            editOrganizers(kind) { it.copy(options = loaded.options, error = loaded.error) }
+        }
+    }
+
+    fun setOrganizerQuery(query: String) = _state.update { it.copy(organizerPicker = it.organizerPicker?.copy(query = query)) }
+
+    fun closeOrganizers() = _state.update { it.copy(organizerPicker = null) }
+
+    /** Adds the typed name to Mealie, and to the recipe. */
+    fun createOrganizer() {
+        val picker = _state.value.organizerPicker ?: return
+        val name = picker.query.trim()
+        if (name.isEmpty() || picker.creating) return
+        editOrganizers(picker.kind) { it.copy(creating = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val created = client.organizers.create(picker.kind, name)
+                edit { it.toggled(picker.kind, created) }
+                editOrganizers(picker.kind) { it.copy(options = listOf(created) + it.options.orEmpty(), query = "", creating = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                editOrganizers(picker.kind) { it.copy(creating = false, error = e.toUiMessage()) }
+            }
+        }
+    }
+
+    /** Unless it was closed, or another kind opened, meanwhile. */
+    private fun editOrganizers(kind: OrganizerKind, change: (OrganizerPicker) -> OrganizerPicker) = _state.update { s ->
+        if (s.organizerPicker?.kind == kind) s.copy(organizerPicker = change(s.organizerPicker)) else s
+    }
 
     // --- Unit and food pickers ---
 

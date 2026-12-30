@@ -4,7 +4,6 @@ window.BOOK_GLOSSARY.push(
   { term: 'Coil', def: 'The image loading library. On the phone it uses ServerImageCalls, which knows the approved certificate; on the watch the relay engine.', href: 'phone/common.html', see: 'Common UI' },
   { term: 'DataStore', def: 'Android\'s small key-value storage. Holds the session and the settings.', href: 'formats/data-layer.html#storage', see: 'What is stored where' },
   { term: 'Debounce', def: 'Wait for a pause in typing (300 ms) before searching, so not every letter sends a request.', href: 'phone/recipe-list.html', see: 'Recipe list' },
-  { term: 'Edit mode (planner)', def: 'Compact rows with arrows, dice and delete, instead of photo cards.', href: 'phone/planner.html', see: 'Meal planner' },
   { term: 'ImageShrinker', def: 'Makes an image small enough for one relay answer: smaller picture, lower quality, until it fits.', href: 'phone/relay-service.html', see: 'Relay service' },
   { term: 'Keystore', def: 'Android\'s safe for keys. The key that encrypts the token is made there and never comes out.', href: 'phone/setup.html', see: 'Setup & session' },
   { term: 'Local network permission', def: 'Android 17\'s <code>ACCESS_LOCAL_NETWORK</code>. Without it, connections to a home server or VPN silently time out.', href: 'phone/app.html#manifest', see: 'Manifest' },

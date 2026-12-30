@@ -3,7 +3,6 @@ package com.decoapps.mealieapp.mobile.ui.mealplan
 import android.os.Looper
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.shared.api.MealieClient
-import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -11,14 +10,23 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,14 +47,37 @@ class MealPlannerViewModelTest {
 
     @Volatile private var failOn: String? = null
     @Volatile private var plansRead = 0
+    @Volatile private var failMove = false
+    @Volatile private var moved: JsonObject? = null
+    @Volatile private var order: String? = null
+    @Volatile private var created: JsonObject? = null
+    /** The server answers a new order only once this is complete. */
+    private val orderAccepted = CompletableDeferred<Unit>()
 
     private val server = MockEngine { request ->
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val path = request.url.encodedPath
         when {
             "shopping" in path -> respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
+            path.endsWith("/mealplans/reorder") -> {
+                orderAccepted.await()
+                order = (request.body as TextContent).text
+                respond("[]", headers = json)
+            }
+            path.endsWith("/mealplans/1") -> {
+                if (request.method == HttpMethod.Put && failMove) {
+                    respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
+                } else {
+                    if (request.method == HttpMethod.Put) {
+                        moved = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+                        saved[0] = moved!!["date"]!!.jsonPrimitive.content
+                    }
+                    respond(entry(1, saved[0]), headers = json)
+                }
+            }
             request.method == HttpMethod.Post -> {
-                val day = Json.parseToJsonElement((request.body as TextContent).text).jsonObject["date"]!!.jsonPrimitive.content
+                created = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+                val day = created!!["date"]!!.jsonPrimitive.content
                 if (day == failOn) {
                     respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
                 } else {
@@ -54,6 +85,7 @@ class MealPlannerViewModelTest {
                     respond(entry(saved.size, day), HttpStatusCode.Created, json)
                 }
             }
+            request.method == HttpMethod.Delete -> respond("null", headers = json)
             else -> {
                 plansRead++
                 val items = saved.toList().mapIndexed { i, day -> entry(i + 1, day) }
@@ -65,11 +97,12 @@ class MealPlannerViewModelTest {
     private fun entry(id: Int, day: String) =
         """{"id":$id,"date":"$day","entryType":"dinner","title":"Pizza","text":"","groupId":"g","userId":"u","householdId":"h"}"""
 
-    private val viewModel = MealPlannerViewModel(MealieClient("https://mealie.test", { "token" }, server), monday)
+    private val client = MealieClient("https://mealie.test", { "token" }, server)
+    private val viewModel = MealPlannerViewModel(client, monday)
 
     private fun fillForm(vararg days: LocalDate) {
-        viewModel.openNew(monday, PlanEntryType.DINNER)
-        viewModel.editEditor { it.copy(mode = EditorMode.NOTE, title = "Pizza", dates = days.toList()) }
+        viewModel.openNewAnyTime()
+        viewModel.editEditor { it.copy(mode = EditorMode.NOTE, title = "Pizza", wholeWeek = false, dates = days.toList()) }
     }
 
     private fun saveAndWait() {
@@ -95,6 +128,27 @@ class MealPlannerViewModelTest {
     }
 
     @Test
+    fun `the main button proposes the whole week, saved once whatever the days`() {
+        viewModel.openNewAnyTime()
+        val editor = viewModel.state.value.editor!!
+        assertTrue(editor.anyTime && editor.wholeWeek)
+        assertTrue("the week of today", monday in editor.week..editor.week + DatePeriod(days = 6))
+
+        viewModel.editEditor { it.copy(mode = EditorMode.NOTE, title = "Pizza", dates = listOf(monday, tuesday), week = monday) }
+        saveAndWait()
+        assertEquals(listOf("2026-12-21"), saved.toList())
+        assertEquals("2026-12-27", created!!["endDate"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `the button of a day asks for no week and no other days`() {
+        viewModel.openNew(tuesday)
+        val editor = viewModel.state.value.editor!!
+        assertFalse(editor.anyTime || editor.wholeWeek)
+        assertEquals(listOf(tuesday), editor.startDates)
+    }
+
+    @Test
     fun `when nothing was saved the form stays as it was`() {
         fillForm(monday)
         failOn = "2026-12-21"
@@ -102,6 +156,58 @@ class MealPlannerViewModelTest {
         assertEquals(listOf(monday), viewModel.state.value.editor?.dates)
         assertFalse(viewModel.state.value.editor!!.saving)
         assertNotNull(viewModel.state.value.message)
+    }
+
+    private fun plannedOnMonday() {
+        saved += "2026-12-21"
+        viewModel.refresh()
+        waitUntil("the plan") { viewModel.state.value.entries.size == saved.size }
+    }
+
+    @Test
+    fun `a meal moved to another day shows there at once and is saved with all its fields`() {
+        plannedOnMonday()
+        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(tuesday), 0))
+        assertEquals(listOf(tuesday), viewModel.state.value.layout.days.filter { !it.isEmpty }.map { it.date })
+
+        waitUntil("the save") { moved != null && !viewModel.state.value.loading }
+        assertEquals("2026-12-22", moved!!["date"]!!.jsonPrimitive.content)
+        assertEquals(JsonNull, moved!!["endDate"])
+        assertNull("alone on its day, it has no order to save", order)
+        assertEquals("u", moved!!["userId"]!!.jsonPrimitive.content)
+        assertEquals(tuesday, viewModel.state.value.entries.single().date)
+    }
+
+    @Test
+    fun `a new order within the day shows at once and is sent whole`() {
+        saved += "2026-12-21"
+        plannedOnMonday()
+        viewModel.place(viewModel.state.value.entries.first { it.id == 2 }, PlanDrop(PlanSlot(monday), 0))
+        val shown = viewModel.state.value.layout.days.first().sections.single().entries
+        assertEquals(listOf(2, 1), shown.map { it.id })
+
+        orderAccepted.complete(Unit)
+        waitUntil("the save") { order != null }
+        val day = Json.parseToJsonElement(order!!).jsonArray.single().jsonObject
+        assertEquals("[2,1]", day.values.single { it is JsonArray }.toString())
+        assertNull("its day did not change", moved)
+    }
+
+    @Test
+    fun `a move the server refuses is undone`() {
+        plannedOnMonday()
+        failMove = true
+        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(tuesday), 0))
+        waitUntil("the meal to go back") { viewModel.state.value.entries.single().date == monday }
+        assertEquals(R.string.error_server, viewModel.state.value.message?.message)
+    }
+
+    @Test
+    fun `the plan is read again when a recipe is deleted`() {
+        waitUntil("the first load") { plansRead > 0 && !viewModel.state.value.loading }
+        val before = plansRead
+        runBlocking { client.recipes.delete("ragu") }
+        waitUntil("another load") { plansRead > before && !viewModel.state.value.loading }
     }
 
     @Test

@@ -46,7 +46,7 @@ class IngredientDrawerTest {
     private fun show(page: Int) {
         val state = WatchRecipeState(recipe, progress = CookingProgress.start(recipe), page = page)
         compose.setContent {
-            AppTheme { AppScaffold(timeText = {}) { RecipeContent(state, { null }, {}, {}, {}, {}) } }
+            AppTheme { AppScaffold(timeText = {}) { RecipeContent(state, { null }, {}, {}, {}) } }
         }
     }
 

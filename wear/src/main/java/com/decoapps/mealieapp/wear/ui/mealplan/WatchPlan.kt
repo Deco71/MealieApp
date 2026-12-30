@@ -2,7 +2,7 @@ package com.decoapps.mealieapp.wear.ui.mealplan
 
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.plan.DayPlan
-import com.decoapps.mealieapp.shared.plan.WeekPlan
+import com.decoapps.mealieapp.shared.plan.PlanBlock
 import com.decoapps.mealieapp.shared.plan.buildPlanLayout
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -13,9 +13,9 @@ import kotlinx.datetime.plus
 /** Days shown on the watch: today and the next six. */
 const val WATCH_DAYS = 7
 
-/** The watch's view of the plan: whole-week meals, then today and the upcoming days that have meals. */
-data class WatchPlan(val weeks: List<WeekPlan>, val days: List<DayPlan>) {
-    val hasMeals get() = weeks.isNotEmpty() || days.any { !it.isEmpty }
+/** The watch's view of the plan: today and the upcoming days that have meals, with whole-week meals where their week begins. */
+data class WatchPlan(val blocks: List<PlanBlock>) {
+    val hasMeals get() = blocks.any { it.sections.isNotEmpty() }
 }
 
 fun lastWatchDay(today: LocalDate): LocalDate = today + DatePeriod(days = WATCH_DAYS - 1)
@@ -23,8 +23,5 @@ fun lastWatchDay(today: LocalDate): LocalDate = today + DatePeriod(days = WATCH_
 /** Today is always listed (also when empty, to say so); other empty days are skipped. */
 fun buildWatchPlan(entries: List<MealPlanEntry>, today: LocalDate): WatchPlan {
     val layout = buildPlanLayout(entries, today, lastWatchDay(today))
-    return WatchPlan(
-        weeks = layout.weeks,
-        days = layout.days.filter { it.date == today || !it.isEmpty },
-    )
+    return WatchPlan(layout.blocks.filter { it.sections.isNotEmpty() || (it is DayPlan && it.date == today) })
 }

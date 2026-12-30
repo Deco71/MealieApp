@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ fun ShoppingListPickerDialog(
                 else -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     lists.forEach { list ->
                         ListItem(
+                            colors = panelRowColors(),
                             headlineContent = { Text(list.name ?: stringResource(R.string.untitled_list)) },
                             leadingContent = { Icon(Icons.AutoMirrored.Outlined.ListAlt, null) },
                             modifier = Modifier.clickable { onPick(list) },

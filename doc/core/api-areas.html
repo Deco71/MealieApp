@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: talking to Mealie · API areas &amp; endpoints</div>
 <h1>API areas &amp; endpoints</h1>
 <p class="tldr">Every Mealie endpoint the apps call, grouped as in the code: recipes, meal plans, shopping lists, units and foods.</p>
-<p class="files">RecipesApi.kt · 123 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 102 · IngredientsApi.kt · 45</p>
+<p class="files">RecipesApi.kt · 186 · MealPlansApi.kt · 74 · ShoppingListsApi.kt · 102 · IngredientsApi.kt · 45 · OrganizersApi.kt · 43</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -27,7 +27,7 @@
 <h2 id="recipes">Recipes</h2>
 <table>
   <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun list(">list</a></td><td><code>GET api/recipes</code></td><td>One <a href="../glossary.html#page">page</a>. Search, sort, and filters by category, tag, tool (ids or slugs).</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun list(">list</a></td><td><code>GET api/recipes</code></td><td>One <a href="../glossary.html#page">page</a>. Search, sort, and filters by category, tag, tool (ids or slugs). Any of the given ones is enough; <code>requireAll</code> adds <code>requireAllTags=true</code> and the like.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun get(slug">get</a></td><td><code>GET api/recipes/{slug}</code></td><td>Typed <code>Recipe</code>.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun getJson(">getJson</a></td><td><code>GET api/recipes/{slug}</code></td><td>Same answer as raw JSON, for the editor.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun put(">put</a></td><td><code>PUT api/recipes/{slug}</code></td><td>Sends the raw JSON back, changed.</td></tr>
@@ -35,10 +35,13 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun patch(">patch</a></td><td><code>PATCH api/recipes/{slug}</code></td><td>Only the given fields. Not used by a screen today.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun create(">create</a></td><td><code>POST api/recipes</code></td><td>Empty recipe with a name; returns the slug.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun importFromUrl(">importFromUrl</a></td><td><code>POST api/recipes/create/url</code></td><td>Mealie downloads and parses the page; returns the slug. 90 s timeout.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun markMade(">markMade</a></td><td><code>PATCH api/recipes/{slug}/last-made</code></td><td>"Cooking it today".</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun markMade(">markMade</a></td><td><code>GET api/households/self/recipes/{slug}</code>, <code>PATCH api/recipes/{slug}/last-made</code></td><td>Changes nothing if the recipe was made again after that moment.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun addToTimeline(">addToTimeline</a></td><td><code>POST api/recipes/timeline/events</code></td><td>A comment in the recipe's timeline; returns its id.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun setTimelineImage(">setTimelineImage</a></td><td><code>PUT api/recipes/timeline/events/{id}/image</code></td><td>Multipart: <code>image</code> and <code>extension</code>. One picture per event. 90 s timeout.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="suspend fun delete(slug">delete</a></td><td><code>DELETE api/recipes/{slug}</code></td><td></td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="fun imageUrl(">imageUrl</a></td><td>builds <code>…/api/media/recipes/{id}/images/{file}</code></td><td>No request; no token needed. By <b>id</b>, not slug.</td></tr>
 </table>
+<p><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="val changes: SharedFlow">changes</a> tells the open screens what <code>delete</code>, <code>put</code>, <code>patch</code>, <code>update</code> and <code>markMade</code> did, as a <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="sealed interface RecipeChange">RecipeChange</a>: the <a href="../phone/recipe-list.html">recipe list</a> and the <a href="../phone/planner.html">planner</a> follow it. Only changes made through this client.</p>
 <p>Image sizes (<a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/RecipesApi.kt" data-sym="enum class ImageSize(">ImageSize</a>):</p>
 <table>
   <tr><th>Size</th><th>File</th><th>Used for</th></tr>
@@ -85,6 +88,14 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="suspend fun createUnit(">createUnit</a></td><td><code>POST api/units</code></td><td>From the editor's picker.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="suspend fun createFood(">createFood</a></td><td><code>POST api/foods</code></td><td>From the editor's picker.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/IngredientsApi.kt" data-sym="val JsonObject.refName">refName</a></td><td>none</td><td>Name of a raw unit or food.</td></tr>
+</table>
+
+<h2 id="organizers">Categories, tags and tools</h2>
+<table>
+  <tr><th>Method</th><th>Request</th><th>Notes</th></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt" data-sym="suspend fun all(">all</a></td><td><code>GET api/organizers/{categories|tags|tools}?perPage=-1</code></td><td>All of one <a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt" data-sym="enum class OrganizerKind(">OrganizerKind</a>, by name, as raw JSON.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt" data-sym="suspend fun create(">create</a></td><td><code>POST api/organizers/{…}</code></td><td>From the editor's picker.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/OrganizersApi.kt" data-sym="fun List&lt;JsonObject&gt;.toggled(">toggled</a></td><td>none</td><td>Adds one to a list, or takes it away. Compares by <code>refId</code>.</td></tr>
 </table>
 
 <h2 id="example">Example</h2>

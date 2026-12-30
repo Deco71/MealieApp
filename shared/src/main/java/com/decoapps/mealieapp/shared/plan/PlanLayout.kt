@@ -3,8 +3,11 @@ package com.decoapps.mealieapp.shared.plan
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.math.round
 
@@ -13,17 +16,30 @@ import kotlin.math.round
 /** Entries of one meal type, in Mealie's order. */
 data class MealSection(val type: PlanEntryType, val entries: List<MealPlanEntry>)
 
+/** What the planner lists: a day, or the meals of a whole week. */
+sealed interface PlanBlock {
+    val sections: List<MealSection>
+}
+
 /** A single day of the range, possibly empty. */
-data class DayPlan(val date: LocalDate, val sections: List<MealSection>) {
+data class DayPlan(val date: LocalDate, override val sections: List<MealSection>) : PlanBlock {
     val isEmpty get() = sections.isEmpty()
 }
 
 /** Entries planned for a whole week ([start] to [end], 7 days). */
-data class WeekPlan(val start: LocalDate, val end: LocalDate, val sections: List<MealSection>)
+data class WeekPlan(val start: LocalDate, val end: LocalDate, override val sections: List<MealSection>) : PlanBlock
 
 data class PlanLayout(val weeks: List<WeekPlan>, val days: List<DayPlan>) {
-    val weekEntryCount get() = weeks.sumOf { week -> week.sections.sumOf { it.entries.size } }
+    /** Each week right before the first of its days: on top if it had already begun before the range. */
+    val blocks: List<PlanBlock>
+        get() = days.flatMapIndexed { i, day ->
+            weeks.filter { it.start == day.date || (i == 0 && it.start < day.date) } + day
+        }
 }
+
+/** First day of the week [date] is in, for weeks that begin on [firstDay]. */
+fun weekStart(date: LocalDate, firstDay: DayOfWeek): LocalDate =
+    date - DatePeriod(days = (date.dayOfWeek.isoDayNumber - firstDay.isoDayNumber + 7) % 7)
 
 /** Groups [entries] into every day from [start] to [end] (empty days included) and week blocks. */
 fun buildPlanLayout(entries: List<MealPlanEntry>, start: LocalDate, end: LocalDate): PlanLayout {
@@ -47,16 +63,15 @@ fun sectionsOf(entries: List<MealPlanEntry>): List<MealSection> =
         .map { (type, list) -> MealSection(type, list.sortedWith(compareBy({ it.position }, { it.id }))) }
 
 /**
- * The bucket's entries (same day, or same week) in a new order where [entry] moved one place
- * up or down among the entries of its own type. Null when it cannot move.
+ * The [bucket] (same day, or same week) as it is once [entry] is at [index] among the entries of
+ * its own type. The entry may come from another bucket. Positions are numbered like Mealie does.
  */
-fun reorderedBucket(bucket: List<MealPlanEntry>, entry: MealPlanEntry, up: Boolean): List<MealPlanEntry>? {
-    val ordered = sectionsOf(bucket).flatMap { it.entries }.toMutableList()
-    val index = ordered.indexOfFirst { it.id == entry.id }
-    val target = if (up) index - 1 else index + 1
-    if (index < 0 || target !in ordered.indices || ordered[target].entryType != entry.entryType) return null
-    ordered[index] = ordered[target].also { ordered[target] = ordered[index] }
-    return ordered
+fun reorderedBucket(bucket: List<MealPlanEntry>, entry: MealPlanEntry, index: Int): List<MealPlanEntry> {
+    val sections = sectionsOf(bucket.filter { it.id != entry.id })
+    val sameType = sections.firstOrNull { it.type == entry.entryType }?.entries.orEmpty().toMutableList()
+    sameType.add(index.coerceIn(0, sameType.size), entry)
+    val others = sections.filter { it.type != entry.entryType }.flatMap { it.entries }
+    return (others + sameType).sortedBy { it.entryType.ordinal }.mapIndexed { i, it -> it.copy(position = i) }
 }
 
 /**

@@ -1,5 +1,15 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import com.decoapps.mealieapp.shared.api.OrganizerKind
+import com.decoapps.mealieapp.shared.api.refId
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,6 +47,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,7 +65,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -70,6 +81,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,6 +124,8 @@ fun RecipeListScreen(
         imageUrl = viewModel::imageUrl,
         onQuery = viewModel::setQuery,
         onSort = viewModel::setSort,
+        onFilter = viewModel::setFilter,
+        onOrganizers = viewModel::openOrganizers,
         onRefresh = viewModel::refresh,
         onLoadMore = viewModel::loadMore,
         onOpen = { onOpenRecipe(it.slug, false) },
@@ -122,6 +136,16 @@ fun RecipeListScreen(
         bottomBar = bottomBar,
     )
 
+    state.organizerPicker?.let { picker ->
+        OrganizerDialog(
+            picker = picker,
+            chosen = state.filter.of(picker.kind),
+            onQuery = viewModel::setOrganizerQuery,
+            onToggle = { viewModel.setFilter(state.filter.toggled(picker.kind, it)) },
+            onCreate = null,
+            onDismiss = viewModel::closeOrganizers,
+        )
+    }
     when (val dialog = state.dialog) {
         is AddRecipeDialog.Import -> ImportDialog(dialog, viewModel::editDialog, viewModel::import, viewModel::closeDialog)
         is AddRecipeDialog.Create -> CreateDialog(dialog, viewModel::editDialog, viewModel::create, viewModel::closeDialog)
@@ -144,8 +168,11 @@ fun RecipeListContent(
     onCreate: () -> Unit,
     onLogout: () -> Unit,
     onSettings: (() -> Unit)? = null,
+    onFilter: (RecipeFilter) -> Unit = {},
+    onOrganizers: (OrganizerKind) -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
+    var filtersOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
@@ -223,21 +250,37 @@ fun RecipeListContent(
     ) { padding ->
         // Above the keyboard while searching: the last results must be reachable.
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = onQuery,
-                placeholder = { Text(stringResource(R.string.search_recipe)) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = {
-                    if (state.query.isNotEmpty()) {
-                        IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Clear, stringResource(R.string.clear)) }
+            Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = onQuery,
+                    placeholder = { Text(stringResource(R.string.search_recipe)) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    trailingIcon = {
+                        if (state.query.isNotEmpty()) {
+                            IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Clear, stringResource(R.string.clear)) }
+                        }
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { filtersOpen = true }) {
+                    BadgedBox(badge = { if (state.filter.count > 0) Badge { Text(state.filter.count.toString()) } }) {
+                        Icon(Icons.Outlined.FilterList, stringResource(R.string.filters))
                     }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+                }
+            }
+            if (state.filter.count > 0) {
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    state.filter.chosen.forEach { (kind, chosen) ->
+                        items(chosen, key = { "$kind-${it.refId}" }) { item ->
+                            OrganizerChip(item) { onFilter(state.filter.toggled(kind, item)) }
+                        }
+                    }
+                }
+            }
             PullToRefreshBox(isRefreshing = state.loading, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
@@ -249,7 +292,7 @@ fun RecipeListContent(
                     if (!state.loading && state.loadError == null && state.recipes.isEmpty()) {
                         item(key = "empty") {
                             Text(
-                                stringResource(if (state.query.isBlank()) R.string.no_recipes else R.string.no_recipes_found),
+                                stringResource(if (state.query.isBlank() && state.filter.count == 0) R.string.no_recipes else R.string.no_recipes_found),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(8.dp),
                             )
@@ -266,6 +309,11 @@ fun RecipeListContent(
         }
     }
 
+    if (filtersOpen) {
+        ModalBottomSheet(onDismissRequest = { filtersOpen = false }) {
+            FilterForm(state.filter, onFilter, onOrganizers, onClose = { filtersOpen = false })
+        }
+    }
     if (addOpen) {
         ModalBottomSheet(onDismissRequest = { addOpen = false }) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -277,9 +325,39 @@ fun RecipeListContent(
     }
 }
 
+/** The filters sheet. Every change searches at once, so there is nothing to confirm. */
+@Composable
+internal fun FilterForm(filter: RecipeFilter, onFilter: (RecipeFilter) -> Unit, onOrganizers: (OrganizerKind) -> Unit, onClose: () -> Unit) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.filters), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { onFilter(RecipeFilter()) }, enabled = filter.count > 0) { Text(stringResource(R.string.clear_filters)) }
+        }
+        OrganizerKind.entries.forEach { kind ->
+            val chosen = filter.of(kind)
+            Column {
+                OrganizerField(kind, chosen, onRemove = { onFilter(filter.toggled(kind, it)) }, onChoose = { onOrganizers(kind) })
+                // With one chosen, any and all are the same.
+                if (chosen.size > 1) {
+                    val all = kind in filter.requireAll
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(!all, onClick = { onFilter(filter.requiring(kind, all = false)) }, label = { Text(stringResource(R.string.match_any)) })
+                        FilterChip(all, onClick = { onFilter(filter.requiring(kind, all = true)) }, label = { Text(stringResource(R.string.match_all)) })
+                    }
+                }
+            }
+        }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.show_recipes)) }
+    }
+}
+
 @Composable
 private fun SheetAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, hint: Int, onClick: () -> Unit) {
     ListItem(
+        colors = panelRowColors(),
         headlineContent = { Text(stringResource(title)) },
         supportingContent = { Text(stringResource(hint)) },
         leadingContent = { Icon(icon, null) },
@@ -349,37 +427,7 @@ fun ImportDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Link, null) },
         title = { Text(stringResource(R.string.import_from_link)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.import_intro), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = state.url,
-                    onValueChange = { url -> onChange { (it as AddRecipeDialog.Import).copy(url = url, error = null) } },
-                    label = { Text(stringResource(R.string.recipe_url)) },
-                    placeholder = { Text("https://") },
-                    singleLine = true,
-                    enabled = !state.working,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { onImport() }),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.import_tags), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Switch(
-                        checked = state.includeTags,
-                        enabled = !state.working,
-                        onCheckedChange = { on -> onChange { (it as AddRecipeDialog.Import).copy(includeTags = on) } },
-                    )
-                }
-                if (state.working) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text(stringResource(R.string.importing), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                state.error?.let { ErrorMessage(it) }
-            }
-        },
+        text = { ImportForm(state, onChange, onImport) },
         confirmButton = {
             TextButton(onClick = onImport, enabled = !state.working && state.url.isNotBlank()) {
                 Text(stringResource(R.string.import_action))
@@ -389,6 +437,57 @@ fun ImportDialog(
             TextButton(onClick = onDismiss, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+/** The dialog's content, apart so that tests can show it without a dialog. */
+@Composable
+internal fun ImportForm(
+    state: AddRecipeDialog.Import,
+    onChange: ((AddRecipeDialog) -> AddRecipeDialog) -> Unit,
+    onImport: () -> Unit,
+) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.import_intro), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = state.url,
+            onValueChange = { url -> onChange { (it as AddRecipeDialog.Import).copy(url = url, error = null) } },
+            label = { Text(stringResource(R.string.recipe_url)) },
+            placeholder = { Text("https://") },
+            singleLine = true,
+            enabled = !state.working,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { onImport() }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Column {
+            ImportOption(R.string.import_tags, state.includeTags, !state.working) { on ->
+                onChange { (it as AddRecipeDialog.Import).copy(includeTags = on) }
+            }
+            ImportOption(R.string.import_then_edit, state.thenEdit, !state.working) { on ->
+                onChange { (it as AddRecipeDialog.Import).copy(thenEdit = on) }
+            }
+        }
+        if (state.working) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.importing), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        state.error?.let { ErrorMessage(it) }
+    }
+}
+
+@Composable
+private fun ImportOption(@StringRes label: Int, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        // The whole row is the checkbox, for the finger and for screen readers.
+        Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Checkbox(checked, onCheckedChange = null, enabled = enabled)
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 @Composable

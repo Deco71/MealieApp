@@ -95,7 +95,7 @@ class RecipeScreenshotTest {
         override fun resetScale() = Unit
         override fun toggleIngredient(index: Int) = Unit
         override fun toggleStep(index: Int) = Unit
-        override fun markMade() = Unit
+        override fun made() = Unit
         override fun shoppingList() = Unit
         override fun delete() = Unit
         override fun sendToWatch() = Unit

@@ -14,7 +14,7 @@
 <div class="crumbs">Watch app · Recipe pages</div>
 <h1>Recipe pages</h1>
 <p class="tldr">A recipe as pages you swipe through while cooking: ingredients, one page per step, done.</p>
-<p class="files">RecipeViewModel.kt · 144 · RecipeScreen.kt · 464 · WatchMarkdown.kt · 74</p>
+<p class="files">RecipeViewModel.kt · 138 · RecipeScreen.kt · 471 · WatchMarkdown.kt · 74</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -32,7 +32,6 @@
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun refresh()">refresh</a></td><td>Loads the recipe and starts following the phone.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun onPageShown(">onPageShown</a></td><td>The pager came to rest: was it the user, or us?</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="internal fun applyRemote(">applyRemote</a></td><td>Takes over newer progress from the phone.</td></tr>
-  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun restart()">restart</a></td><td>Clears every tick, back to the ingredients.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeViewModel.kt" data-sym="fun markdownImageUrl(">markdownImageUrl</a></td><td>Address of a step image, or null if it is not Mealie's.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeScreen.kt" data-sym="fun RecipeContent(">RecipeContent</a></td><td>The stateless screen.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/recipe/RecipeScreen.kt" data-sym="private fun RecipePages(">RecipePages</a></td><td>The pager and its pages.</td></tr>
@@ -47,7 +46,7 @@
   <tr><th>Page</th><th>Content</th><th>Leaving it forward sets</th></tr>
   <tr><td>0</td><td>Name, photo, times, ingredients, notes</td><td><code>ingredientsDone</code></td></tr>
   <tr><td>1 … n</td><td>Step n</td><td>step n−1 in <code>doneSteps</code></td></tr>
-  <tr><td>n + 1</td><td>All done, "Start again"</td><td>nothing: it is the last</td></tr>
+  <tr><td>n + 1</td><td>All done, and a button back to the home</td><td>nothing: it is the last</td></tr>
 </table>
 
 <h2 id="example">Example</h2>

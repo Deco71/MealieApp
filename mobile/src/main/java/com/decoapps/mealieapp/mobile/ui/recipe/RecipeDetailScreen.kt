@@ -126,7 +126,7 @@ fun RecipeDetailScreen(
             override fun resetScale() = viewModel.resetScale()
             override fun toggleIngredient(index: Int) = viewModel.toggleIngredient(index)
             override fun toggleStep(index: Int) = viewModel.toggleStep(index)
-            override fun markMade() = viewModel.markMade()
+            override fun made() = viewModel.openMade()
             override fun shoppingList() = viewModel.openShoppingPicker()
             override fun delete() = viewModel.askDelete(true)
             override fun sendToWatch() = viewModel.sendToWatch()
@@ -142,6 +142,15 @@ fun RecipeDetailScreen(
             adding = state.shoppingAdding,
             onPick = viewModel::addToShoppingList,
             onDismiss = viewModel::closeShoppingPicker,
+        )
+    }
+    state.made?.let { form ->
+        MadeSheet(
+            form = form,
+            onChange = viewModel::editMade,
+            onPhoto = viewModel::setMadePhoto,
+            onSave = { viewModel.saveMade { user -> resources.getString(R.string.user_made_this, user) } },
+            onDismiss = viewModel::closeMade,
         )
     }
     if (state.confirmDelete) {
@@ -164,7 +173,7 @@ interface RecipeDetailActions {
     fun resetScale()
     fun toggleIngredient(index: Int)
     fun toggleStep(index: Int)
-    fun markMade()
+    fun made()
     fun shoppingList()
     fun delete()
     fun sendToWatch()
@@ -206,7 +215,7 @@ fun RecipeDetailContent(state: RecipeDetailState, actions: RecipeDetailActions, 
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.cooked_today)) },
                                     leadingIcon = { Icon(Icons.Outlined.OutdoorGrill, null) },
-                                    onClick = { menuOpen = false; actions.markMade() },
+                                    onClick = { menuOpen = false; actions.made() },
                                 )
                                 if (state.progress?.isEmpty == false) {
                                     DropdownMenuItem(

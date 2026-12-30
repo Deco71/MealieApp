@@ -1,11 +1,16 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import com.decoapps.mealieapp.shared.api.OrganizerKind
+import com.decoapps.mealieapp.shared.api.refId
+import com.decoapps.mealieapp.shared.api.toggled
+import kotlinx.serialization.json.JsonObject
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.ui.common.UiMessage
 import com.decoapps.mealieapp.mobile.ui.common.toUiMessage
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.api.RecipeChange
 import com.decoapps.mealieapp.shared.api.RecipesApi
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import kotlinx.coroutines.CancellationException
@@ -30,6 +35,8 @@ sealed interface AddRecipeDialog {
     data class Import(
         val url: String = "",
         val includeTags: Boolean = false,
+        /** Open the editor once imported, to check the recipe. */
+        val thenEdit: Boolean = false,
         val working: Boolean = false,
         val error: UiMessage? = null,
     ) : AddRecipeDialog
@@ -41,14 +48,33 @@ sealed interface AddRecipeDialog {
     ) : AddRecipeDialog
 }
 
+/** Which categories, tags and tools the recipes must have. */
+data class RecipeFilter(
+    val chosen: Map<OrganizerKind, List<JsonObject>> = emptyMap(),
+    /** Kinds of which a recipe must have every chosen one; any is enough for the others. */
+    val requireAll: Set<OrganizerKind> = emptySet(),
+) {
+    val count get() = chosen.values.sumOf { it.size }
+
+    fun of(kind: OrganizerKind) = chosen[kind].orEmpty()
+
+    fun ids(kind: OrganizerKind) = of(kind).map { it.refId }
+
+    fun toggled(kind: OrganizerKind, item: JsonObject) = copy(chosen = chosen + (kind to of(kind).toggled(item)))
+
+    fun requiring(kind: OrganizerKind, all: Boolean) = copy(requireAll = if (all) requireAll + kind else requireAll - kind)
+}
+
 data class RecipeListState(
     val query: String = "",
     val sort: RecipeSort = RecipeSort.NAME,
+    val filter: RecipeFilter = RecipeFilter(),
+    val organizerPicker: OrganizerPicker? = null,
     val recipes: List<RecipeSummary> = emptyList(),
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
     val hasMore: Boolean = false,
-    /** The search and order [recipes] answer to; behind [query] and [sort] while a new list loads. */
+    /** The search, order and filter [recipes] answer to; behind the ones above while a new list loads. */
     val shownFor: String = "",
     val loadError: UiMessage? = null,
     val dialog: AddRecipeDialog? = null,
@@ -68,6 +94,7 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
 
     init {
         refresh()
+        viewModelScope.launch { client.recipes.changes.collect(::onChanged) }
     }
 
     fun refresh() = load(reset = true)
@@ -81,6 +108,28 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
         _state.update { it.copy(sort = sort) }
         load(reset = true)
     }
+
+    /** Waits a little: several may be ticked in a row. */
+    fun setFilter(filter: RecipeFilter) {
+        _state.update { it.copy(filter = filter) }
+        load(reset = true, debounce = true)
+    }
+
+    fun openOrganizers(kind: OrganizerKind) {
+        val picker = OrganizerPicker(kind)
+        _state.update { it.copy(organizerPicker = picker) }
+        viewModelScope.launch {
+            val loaded = client.loadOptions(picker)
+            _state.update { s ->
+                val open = s.organizerPicker?.takeIf { it.kind == kind } ?: return@update s
+                s.copy(organizerPicker = open.copy(options = loaded.options, error = loaded.error))
+            }
+        }
+    }
+
+    fun setOrganizerQuery(query: String) = _state.update { it.copy(organizerPicker = it.organizerPicker?.copy(query = query)) }
+
+    fun closeOrganizers() = _state.update { it.copy(organizerPicker = null) }
 
     /** Called when the list nears its end. */
     fun loadMore() {
@@ -96,19 +145,13 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
             try {
                 if (debounce) delay(300)
                 val next = if (reset) 1 else page + 1
-                val result = client.recipes.list(
-                    page = next,
-                    perPage = PAGE_SIZE,
-                    search = s.query.takeIf { it.isNotBlank() },
-                    orderBy = s.sort.orderBy,
-                    ascending = s.sort.ascending,
-                )
+                val result = read(s, page = next, perPage = PAGE_SIZE)
                 page = next
                 _state.update {
                     it.copy(
                         recipes = if (reset) result.items else (it.recipes + result.items).distinctBy { r -> r.id },
                         hasMore = result.hasNext,
-                        shownFor = "${s.sort.name}/${s.query.trim()}",
+                        shownFor = s.request(),
                         // Together with the recipes: the screen asks for more as soon as it sees them.
                         loading = false,
                         loadingMore = false,
@@ -125,6 +168,58 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
             // Not in a finally: a load cancelled by a newer one must leave its flags alone.
         }
     }
+
+    /** The list stays open below the recipe: without this it would offer a deleted one, or an old address. */
+    private fun onChanged(change: RecipeChange) {
+        _state.update { s ->
+            s.copy(
+                recipes = when (change) {
+                    is RecipeChange.Deleted -> s.recipes.filter { it.slug != change.slug }
+                    is RecipeChange.Saved -> s.recipes.map {
+                        if (it.slug == change.slug) it.copy(slug = change.recipe.slug, name = change.recipe.name) else it
+                    }
+                },
+            )
+        }
+        if (_state.value.loading || page == 0) load(reset = true) else reloadShown()
+    }
+
+    /**
+     * Asks again for all the pages on screen, as one, so the list keeps its place. Needed after
+     * a deletion too: the server's pages move up by one, and the next one would skip a recipe.
+     */
+    private fun reloadShown() {
+        loadJob?.cancel()
+        val s = _state.value
+        // Also keeps loadMore away until the pages are right again.
+        _state.update { it.copy(loadingMore = true) }
+        loadJob = viewModelScope.launch {
+            try {
+                val result = read(s, page = 1, perPage = page * PAGE_SIZE)
+                _state.update { it.copy(recipes = result.items, hasMore = result.hasNext, loadingMore = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(loadingMore = false, message = e.toUiMessage()) }
+            }
+        }
+    }
+
+    private suspend fun read(s: RecipeListState, page: Int, perPage: Int) = client.recipes.list(
+        page = page,
+        perPage = perPage,
+        search = s.query.takeIf { it.isNotBlank() },
+        categories = s.filter.ids(OrganizerKind.CATEGORY),
+        tags = s.filter.ids(OrganizerKind.TAG),
+        tools = s.filter.ids(OrganizerKind.TOOL),
+        requireAll = s.filter.requireAll,
+        orderBy = s.sort.orderBy,
+        ascending = s.sort.ascending,
+    )
+
+    /** What the list asks for, as text: two different requests never read the same. */
+    private fun RecipeListState.request() =
+        "${sort.name}/${OrganizerKind.entries.map(filter::ids)}/${filter.requireAll}/${query.trim()}"
 
     fun imageUrl(recipe: RecipeSummary): String? =
         recipe.image?.let { client.recipes.imageUrl(recipe.id, RecipesApi.ImageSize.MEDIUM) + "?v=$it" }
@@ -151,7 +246,7 @@ class RecipeListViewModel(private val client: MealieClient) : ViewModel() {
         viewModelScope.launch {
             try {
                 val slug = client.recipes.importFromUrl(dialog.url, includeTags = dialog.includeTags, includeCategories = dialog.includeTags)
-                _state.update { it.copy(dialog = null, opened = slug, openEditor = false, message = UiMessage(R.string.import_done)) }
+                _state.update { it.copy(dialog = null, opened = slug, openEditor = dialog.thenEdit, message = UiMessage(R.string.import_done)) }
                 refresh()
             } catch (e: CancellationException) {
                 throw e

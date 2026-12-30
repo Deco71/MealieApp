@@ -6,6 +6,7 @@
     <string name="cancel">Cancel</string>
     <string name="create">Create</string>
     <string name="save">Save</string>
+    <string name="add">Add</string>
     <string name="more_options">More options</string>
     <string name="logout">Disconnect</string>
 
@@ -45,31 +46,36 @@
     <string name="meal_plan_title">Meal plan</string>
     <string name="previous_period">Previous period</string>
     <string name="next_period">Next period</string>
-    <string name="weeks">Weeks</string>
-    <string name="days">Days</string>
-    <plurals name="week_meals_hidden">
-        <item quantity="one">%d meal planned for the whole week is hidden</item>
-        <item quantity="other">%d meals planned for the whole week are hidden</item>
-    </plurals>
     <string name="today">Today</string>
     <string name="whole_week">Whole week</string>
     <string name="no_meals">No meals planned</string>
-    <string name="edit_plan">Edit plan</string>
-    <string name="done_editing">Done editing</string>
     <string name="new_meal">New meal</string>
     <string name="edit_meal">Edit meal</string>
     <string name="remove_from_plan">Remove from plan</string>
     <string name="replace_random">Replace with a random recipe</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="random_breakfast">Random breakfast</string>
+    <string name="random_lunch">Random lunch</string>
     <string name="random_dinner">Random dinner</string>
     <string name="random_side">Random side</string>
-    <string name="random_meal">Random meal</string>
+    <string name="random_snack">Random snack</string>
+    <string name="random_drink">Random drink</string>
+    <string name="random_dessert">Random dessert</string>
     <string name="add_day_to_list">Add day to shopping list</string>
     <string name="add_week_to_list">Add week to shopping list</string>
     <string name="add_all_to_list">Add all to shopping list</string>
-    <string name="cooked_today">Cooking it today</string>
-    <string name="cooked_today_done">Marked as cooked today</string>
+    <string name="cooked_today">I cooked it today</string>
+    <string name="made_title">I cooked it</string>
+    <string name="made_done">Saved as cooked</string>
+    <string name="made_comment">Comment</string>
+    <string name="made_comment_hint">How did it turn out?</string>
+    <string name="made_photo">Photo of the dish</string>
+    <string name="take_photo">Take a photo</string>
+    <string name="choose_photo">Choose a photo</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="photo_unreadable">This photo could not be read.</string>
+    <string name="user_made_this">%1$s made this</string>
     <plurals name="servings">
         <item quantity="one">%s serving</item>
         <item quantity="other">%s servings</item>
@@ -80,7 +86,11 @@
     <!-- Meal editor -->
     <string name="recipe">Recipe</string>
     <string name="note">Note</string>
+    <string name="week">Week</string>
+    <string name="previous_week">Previous week</string>
+    <string name="next_week">Next week</string>
     <string name="day">Day</string>
+    <string name="days">Days</string>
     <string name="add_day">Add day</string>
     <string name="remove_day">Remove day</string>
     <string name="meal_type">Meal</string>
@@ -127,6 +137,7 @@
     <string name="import_intro">Paste the address of a recipe page. Mealie downloads the page and reads the recipe itself; you can check and edit it afterwards.</string>
     <string name="recipe_url">Recipe address</string>
     <string name="import_tags">Also import tags and categories</string>
+    <string name="import_then_edit">Open for editing after importing</string>
     <string name="importing">Mealie is reading the page…</string>
     <string name="import_action">Import</string>
     <string name="import_invalid_url">Enter a web address starting with https://</string>
@@ -203,7 +214,11 @@
     <string name="shopping_list_name">Name of the list</string>
     <string name="shopping_no_lists">There are no shopping lists yet.</string>
     <string name="shopping_add_item">Add an item</string>
+    <string name="shopping_add_details">Add with details</string>
+    <string name="shopping_new_item">New item</string>
     <string name="shopping_edit_item">Edit item</string>
+    <string name="shopping_delete_item">Delete item</string>
+    <string name="shopping_label_automatic">Automatic</string>
     <string name="shopping_item_text">Item</string>
     <string name="shopping_item_note">Note</string>
     <string name="shopping_item_quantity">Quantity</string>
@@ -224,4 +239,18 @@
         <item quantity="one">Delete %1$d ticked item? This cannot be undone.</item>
         <item quantity="other">Delete %1$d ticked items? This cannot be undone.</item>
     </plurals>
+
+    <!-- Categories, tags and tools -->
+    <string name="categories">Categories</string>
+    <string name="tags">Tags</string>
+    <string name="tools">Tools</string>
+    <string name="choose">Choose</string>
+    <string name="remove">Remove</string>
+    <string name="done">Done</string>
+    <string name="nothing_to_choose">Nothing found</string>
+    <string name="filters">Filters</string>
+    <string name="clear_filters">Clear all</string>
+    <string name="match_any">Any of them</string>
+    <string name="match_all">All of them</string>
+    <string name="show_recipes">Show recipes</string>
 </resources>

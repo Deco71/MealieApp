@@ -13,14 +13,14 @@
 <main>
 <div class="crumbs">Phone app · Recipe editor</div>
 <h1>Recipe editor</h1>
-<p class="tldr">Edits a recipe's text, times, ingredients, steps and notes, and leaves everything else as it was.</p>
-<p class="files">RecipeEditorViewModel.kt · 197 · RecipeEditorScreen.kt · 561</p>
+<p class="tldr">Edits a recipe's text, times, categories, tags, tools, ingredients, steps and notes, and leaves everything else as it was.</p>
+<p class="files">RecipeEditorViewModel.kt · 238 · RecipeEditorScreen.kt · 586 · Organizers.kt · 168</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Loads the recipe as raw JSON and edits a <a href="../core/recipe-draft.html">RecipeDraft</a> made from it.</li>
   <li>Rows for ingredients, steps and notes can be added, moved and deleted. Sections are rows too.</li>
-  <li>Picks units and foods from the server, or creates new ones there.</li>
+  <li>Picks units and foods from the server, or creates new ones there. The same for categories, tags and tools.</li>
   <li>Asks before discarding changes. Saving hands the recipe's slug back to the detail screen.</li>
 </ul>
 
@@ -36,6 +36,12 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorScreen.kt" data-sym="fun RecipeEditorScreen(">RecipeEditorScreen</a></td><td>Back handling, picker and discard dialogs.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorScreen.kt" data-sym="fun RecipeEditorContent(">RecipeEditorContent</a></td><td>The stateless form.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorScreen.kt" data-sym="fun RefPickerDialog(">RefPickerDialog</a></td><td>Search, pick, create, or "none".</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="fun openOrganizers(">openOrganizers</a></td><td>Opens the choice of categories, tags or tools.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeEditorViewModel.kt" data-sym="fun createOrganizer()">createOrganizer</a></td><td>New one on the server, then on the recipe.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/Organizers.kt" data-sym="data class OrganizerPicker(">OrganizerPicker</a></td><td>Kind, typed text, all the options.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/Organizers.kt" data-sym="suspend fun MealieClient.loadOptions(">loadOptions</a></td><td>The options, or the error to show in the dialog.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/Organizers.kt" data-sym="fun OrganizerField(">OrganizerField</a></td><td>The chosen ones as chips, and "Choose".</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/Organizers.kt" data-sym="fun OrganizerDialog(">OrganizerDialog</a></td><td>Search and tick. Without <code>onCreate</code> nothing new can be made.</td></tr>
 </table>
 
 <h2 id="example">Example</h2>
@@ -54,6 +60,9 @@ viewModel.state.value.savedSlug   // the slug Mealie answered with, e.g. &quot;p
   <tr><td>Create</td><td>shown when no name matches exactly</td><td>same</td></tr>
 </table>
 <p>Both are kept as raw JSON, so the recipe gets back exactly the object the server sent.</p>
+</div></details>
+<details><summary>Categories, tags and tools <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>Organizers.kt</code> serves this form and the filters of the <a href="../phone/recipe-list.html">recipe list</a>. All of a kind are loaded each time the dialog opens, and searched by the app. Ticking changes the draft at once; Mealie learns about it with "Save". A new name is created on the server right away.</p>
 </div></details>
 <details><summary>Row keys <span class="lvl">depth 2</span></summary><div class="body">
 <p>Each row has a <code>key</code> that never leaves the app. It lets the list animate and keep focus while rows move, and it tells the picker which ingredient asked, even if rows were moved meanwhile.</p>

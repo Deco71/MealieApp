@@ -69,7 +69,7 @@ class RecipeSwipeBackNavigationTest {
                         composable(PLAN) { Box(Modifier.fillMaxSize()) }
                         composable(RECIPE) {
                             RecipeContent(
-                                WatchRecipeState(recipe, progress = CookingProgress.start(recipe)), { null }, {}, {}, {}, {},
+                                WatchRecipeState(recipe, progress = CookingProgress.start(recipe)), { null }, {}, {}, {},
                                 onBack = { nav.popBackStack(RECIPE, inclusive = true) },
                             )
                         }

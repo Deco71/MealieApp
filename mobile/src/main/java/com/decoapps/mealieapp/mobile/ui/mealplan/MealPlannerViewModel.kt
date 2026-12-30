@@ -19,6 +19,7 @@ import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RandomMealPlanEntryCreate
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import com.decoapps.mealieapp.shared.api.model.ShoppingListSummary
+import com.decoapps.mealieapp.shared.plan.weekStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,9 +53,6 @@ data class MealPlannerState(
     val start: LocalDate,
     val end: LocalDate,
     val today: LocalDate,
-    /** Mealie's "Weeks" toggle: show the meals planned for a whole week. */
-    val showWeeks: Boolean = true,
-    val editMode: Boolean = false,
     val loading: Boolean = false,
     val entries: List<MealPlanEntry> = emptyList(),
     val layout: PlanLayout = PlanLayout(emptyList(), emptyList()),
@@ -80,6 +78,8 @@ class MealPlannerViewModel(
 
     init {
         refresh()
+        // A planned recipe may be the one deleted or renamed.
+        viewModelScope.launch { client.recipes.changes.collect { refresh() } }
     }
 
     // --- Range and display ---
@@ -117,10 +117,6 @@ class MealPlannerViewModel(
         refresh()
     }
 
-    fun setShowWeeks(show: Boolean) = _state.update { it.copy(showWeeks = show) }
-
-    fun toggleEditMode() = _state.update { it.copy(editMode = !it.editMode) }
-
     fun messageShown() = _state.update { it.copy(message = null) }
 
     // --- Actions on entries ---
@@ -130,14 +126,6 @@ class MealPlannerViewModel(
     fun changeServings(entry: MealPlanEntry, up: Boolean) {
         val newScale = Servings.step(entry.recipe?.recipeServings ?: 0.0, entry.recipeScale, up) ?: return
         mutate { client.mealPlans.update(entry.id) { it.with("recipeScale" to JsonPrimitive(newScale)) } }
-    }
-
-    fun markCookedToday(entry: MealPlanEntry) {
-        val recipe = entry.recipe ?: return
-        launchAction {
-            client.recipes.markMade(recipe.slug)
-            message(UiMessage(R.string.cooked_today_done, recipe.name))
-        }
     }
 
     /** Mealie's random meal for a day (or a week, with [endDate]). */
@@ -151,23 +139,46 @@ class MealPlannerViewModel(
         client.mealPlans.delete(entry.id)
     }
 
-    fun move(entry: MealPlanEntry, up: Boolean) {
-        val bucket = _state.value.entries.filter { it.date == entry.date && it.endDate == entry.endDate }
-        val ordered = reorderedBucket(bucket, entry, up) ?: return
-        mutate {
-            client.mealPlans.reorder(listOf(MealPlanReorderDay(entry.date, entry.endDate, ordered.map { it.id })))
+    /** To another place in its meal type, day or week: shown at once, and back where it was if the server refuses. */
+    fun place(entry: MealPlanEntry, drop: PlanDrop) {
+        val (slot, index) = drop
+        val bucket = _state.value.entries.filter { it.slot == slot }
+        val ordered = reorderedBucket(bucket, entry.copy(date = slot.date, endDate = slot.endDate), index)
+        // A plan read before the move would put the meal back.
+        loadJob?.cancel()
+        _state.update { s ->
+            val entries = s.entries.filter { it.slot != slot && it.id != entry.id } + ordered
+            s.copy(entries = entries, layout = buildPlanLayout(entries, s.start, s.end))
         }
-    }
-
-    fun canMove(entry: MealPlanEntry, up: Boolean): Boolean {
-        val bucket = _state.value.entries.filter { it.date == entry.date && it.endDate == entry.endDate }
-        return reorderedBucket(bucket, entry, up) != null
+        launchAction {
+            try {
+                if (entry.slot != slot) client.mealPlans.update(entry.id) { it.with(*slot.fields()) }
+                // Alone in its meal type, there is no order to save.
+                if (ordered.count { it.entryType == entry.entryType } > 1) {
+                    client.mealPlans.reorder(listOf(MealPlanReorderDay(slot.date, slot.endDate, ordered.map { it.id })))
+                }
+            } finally {
+                refresh()
+            }
+        }
     }
 
     // --- Editor ---
 
-    fun openNew(date: LocalDate, type: PlanEntryType = PlanEntryType.DINNER, wholeWeek: Boolean = false) {
-        _state.update { it.copy(editor = EditorState.forNew(date, type, wholeWeek)) }
+    /** For the day, or the week, the user pointed at. */
+    fun openNew(date: LocalDate, wholeWeek: Boolean = false) {
+        _state.update { it.copy(editor = EditorState.forNew(date, wholeWeek)) }
+        search("")
+    }
+
+    /** For a week or for days still to choose, starting from what is on screen. */
+    fun openNewAnyTime() {
+        _state.update { s ->
+            val date = s.today.coerceIn(s.start, s.end)
+            // Mealie lets a week begin on any day: join the one already planned.
+            val week = s.layout.weeks.firstOrNull { date in it.start..it.end }?.start ?: weekStart(date, firstDayOfWeek())
+            s.copy(editor = EditorState.forAnyTime(date, week))
+        }
         search("")
     }
 
@@ -210,7 +221,7 @@ class MealPlannerViewModel(
             val saved = mutableListOf<LocalDate>()
             try {
                 if (editor.isNew) {
-                    editor.dates.forEach {
+                    editor.startDates.forEach {
                         client.mealPlans.create(editor.toCreate(it))
                         saved += it
                     }
@@ -275,7 +286,7 @@ class MealPlannerViewModel(
         return when (target) {
             is ShoppingTarget.Day -> s.entries.filter { it.endDate == null && it.date == target.date }
             is ShoppingTarget.Week -> s.entries.filter { it.endDate != null && it.date == target.start }
-            ShoppingTarget.All -> s.entries.filter { it.endDate == null || s.showWeeks }
+            ShoppingTarget.All -> s.entries
         }
     }
 
@@ -318,11 +329,10 @@ private fun EditorState.toCreate(date: LocalDate) = when (mode) {
 
 /** Applies the form to Mealie's raw entry JSON, keeping the fields the form does not touch. */
 private fun JsonObject.withEditor(editor: EditorState): JsonObject {
-    val date = editor.dates.first()
+    val date = editor.startDates.first()
     val recipeMode = editor.mode == EditorMode.RECIPE
     return with(
-        "date" to JsonPrimitive(date.toString()),
-        "endDate" to (editor.endDateFor(date)?.let { JsonPrimitive(it.toString()) } ?: JsonNull),
+        *PlanSlot(date, editor.endDateFor(date)).fields(),
         "entryType" to JsonPrimitive(editor.type.name.lowercase()),
         "recipeId" to (if (recipeMode) JsonPrimitive(editor.recipe!!.id) else JsonNull),
         "recipeScale" to JsonPrimitive(if (recipeMode) editor.scale else 1.0),
@@ -330,6 +340,11 @@ private fun JsonObject.withEditor(editor: EditorState): JsonObject {
         "text" to JsonPrimitive(if (recipeMode) "" else editor.text.trim()),
     )
 }
+
+private fun PlanSlot.fields() = arrayOf(
+    "date" to JsonPrimitive(date.toString()),
+    "endDate" to (endDate?.let { JsonPrimitive(it.toString()) } ?: JsonNull),
+)
 
 private fun JsonObject.with(vararg fields: Pair<String, kotlinx.serialization.json.JsonElement>) =
     JsonObject(this + fields)

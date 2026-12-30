@@ -1,5 +1,13 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.semantics.Role
+import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +48,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -66,12 +73,14 @@ import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.ui.common.RecipeImage
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import com.decoapps.mealieapp.shared.plan.weekStart
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 
-/** Bottom sheet to create or edit a meal: recipe or note, days, type, servings. */
+/** Bottom sheet to create or edit a meal: recipe or note, when, type, servings. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryEditorSheet(
@@ -133,22 +142,8 @@ fun EntryEditorContent(
                 }
             }
 
-            DatesField(state, onChange)
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.whole_week), style = MaterialTheme.typography.bodyLarge)
-                    if (state.wholeWeek) {
-                        val first = state.dates.first()
-                        Text(
-                            rangeText(first, first + DatePeriod(days = 6)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Switch(checked = state.wholeWeek, onCheckedChange = { checked -> onChange { it.copy(wholeWeek = checked) } })
-            }
+            if (state.anyTime) WholeWeekOption(state.wholeWeek) { checked -> onChange { it.copy(wholeWeek = checked) } }
+            if (state.wholeWeek) WeekField(state.week) { week -> onChange { it.copy(week = week) } } else DatesField(state, onChange)
 
             TypeField(state.type) { type -> onChange { it.copy(type = type) } }
 
@@ -182,24 +177,61 @@ fun EntryEditorContent(
     }
 }
 
-/** On creation: several days as chips (Mealie's multi-date picker). On edit: one day. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun WholeWeekOption(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        // The whole row is the checkbox, for the finger and for screen readers.
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Checkbox(checked, onCheckedChange = null)
+        Text(stringResource(R.string.whole_week), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** One week: the arrows go to the one before or after, the button to the one with a given day. */
+@Composable
+private fun WeekField(week: LocalDate, onChange: (LocalDate) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    Column {
+        FieldLabel(R.string.week)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onChange(week - DatePeriod(days = 7)) }) {
+                Icon(Icons.Outlined.ChevronLeft, stringResource(R.string.previous_week))
+            }
+            FilledTonalButton(onClick = { picking = true }, modifier = Modifier.weight(1f)) {
+                Text(rangeText(week, week + DatePeriod(days = 6)))
+            }
+            IconButton(onClick = { onChange(week + DatePeriod(days = 7)) }) {
+                Icon(Icons.Outlined.ChevronRight, stringResource(R.string.next_week))
+            }
+        }
+    }
+    if (picking) DayPicker(week, onPick = { onChange(weekStart(it, week.dayOfWeek)) }, onDismiss = { picking = false })
+}
+
+@Composable
+private fun FieldLabel(@StringRes text: Int) = Text(
+    stringResource(text),
+    style = MaterialTheme.typography.labelLarge,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** The day as a chip that changes it; with [EditorState.anyTime] several, to add and remove (Mealie's multi-date picker). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DatesField(state: EditorState, onChange: ((EditorState) -> EditorState) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     Column {
-        Text(
-            stringResource(if (state.isNew) R.string.days else R.string.day),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        FieldLabel(if (state.anyTime) R.string.days else R.string.day)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.dates.forEach { date ->
                 InputChip(
                     selected = false,
-                    onClick = { if (!state.isNew) picking = true },
+                    onClick = { if (!state.anyTime) picking = true },
                     label = { Text(date.dayTitle()) },
-                    trailingIcon = if (state.isNew && state.dates.size > 1) {
+                    trailingIcon = if (state.anyTime && state.dates.size > 1) {
                         {
                             Icon(
                                 Icons.Outlined.Close,
@@ -212,7 +244,7 @@ private fun DatesField(state: EditorState, onChange: ((EditorState) -> EditorSta
                     } else null,
                 )
             }
-            if (state.isNew) {
+            if (state.anyTime) {
                 InputChip(
                     selected = false,
                     onClick = { picking = true },
@@ -223,24 +255,28 @@ private fun DatesField(state: EditorState, onChange: ((EditorState) -> EditorSta
         }
     }
     if (picking) {
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = state.dates.last().toEpochMillis())
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    picking = false
-                    pickerState.selectedDateMillis?.let { millis ->
-                        val date = millis.toLocalDate()
-                        onChange {
-                            if (it.isNew) it.copy(dates = (it.dates + date).distinct().sorted())
-                            else it.copy(dates = listOf(date))
-                        }
-                    }
-                }) { Text(stringResource(R.string.ok)) }
-            },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } },
-        ) { DatePicker(pickerState) }
+        DayPicker(
+            state.dates.last(),
+            onPick = { date -> onChange { it.copy(dates = if (it.anyTime) (it.dates + date).distinct().sorted() else listOf(date)) } },
+            onDismiss = { picking = false },
+        )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayPicker(selected: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val pickerState = rememberDatePickerState(initialSelectedDateMillis = selected.toEpochMillis())
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                pickerState.selectedDateMillis?.let { onPick(it.toLocalDate()) }
+            }) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    ) { DatePicker(pickerState) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -316,6 +352,7 @@ private fun RecipeFields(
             key(recipe.id) {
                 val selected = recipe.id == state.recipe?.id
                 ListItem(
+                    colors = panelRowColors(),
                     headlineContent = { Text(recipe.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = recipe.description?.takeIf { it.isNotBlank() }?.let {
                         { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }

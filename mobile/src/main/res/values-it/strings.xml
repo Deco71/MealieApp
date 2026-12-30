@@ -4,6 +4,7 @@
     <string name="cancel">Annulla</string>
     <string name="create">Crea</string>
     <string name="save">Salva</string>
+    <string name="add">Aggiungi</string>
     <string name="more_options">Altre opzioni</string>
     <string name="logout">Disconnetti</string>
 
@@ -43,32 +44,36 @@
     <string name="meal_plan_title">Piano pasti</string>
     <string name="previous_period">Periodo precedente</string>
     <string name="next_period">Periodo successivo</string>
-    <string name="weeks">Settimane</string>
-    <string name="days">Giorni</string>
-    <plurals name="week_meals_hidden">
-        <item quantity="one">%d pasto pianificato per tutta la settimana è nascosto</item>
-        <item quantity="many">%d pasti pianificati per tutta la settimana sono nascosti</item>
-        <item quantity="other">%d pasti pianificati per tutta la settimana sono nascosti</item>
-    </plurals>
     <string name="today">Oggi</string>
     <string name="whole_week">Tutta la settimana</string>
     <string name="no_meals">Nessun pasto pianificato</string>
-    <string name="edit_plan">Modifica il piano</string>
-    <string name="done_editing">Fine modifica</string>
     <string name="new_meal">Nuovo pasto</string>
     <string name="edit_meal">Modifica pasto</string>
     <string name="remove_from_plan">Rimuovi dal piano</string>
     <string name="replace_random">Sostituisci con una ricetta casuale</string>
     <string name="move_up">Sposta su</string>
     <string name="move_down">Sposta giù</string>
+    <string name="random_breakfast">Colazione casuale</string>
+    <string name="random_lunch">Pranzo casuale</string>
     <string name="random_dinner">Cena casuale</string>
     <string name="random_side">Contorno casuale</string>
-    <string name="random_meal">Pasto casuale</string>
+    <string name="random_snack">Spuntino casuale</string>
+    <string name="random_drink">Bevanda casuale</string>
+    <string name="random_dessert">Dolce casuale</string>
     <string name="add_day_to_list">Aggiungi il giorno alla lista della spesa</string>
     <string name="add_week_to_list">Aggiungi la settimana alla lista della spesa</string>
     <string name="add_all_to_list">Aggiungi tutto alla lista della spesa</string>
-    <string name="cooked_today">Lo cucino oggi</string>
-    <string name="cooked_today_done">Segnata come cucinata oggi</string>
+    <string name="cooked_today">L\'ho cucinato oggi</string>
+    <string name="made_title">L\'ho cucinato</string>
+    <string name="made_done">Segnata come cucinata</string>
+    <string name="made_comment">Commento</string>
+    <string name="made_comment_hint">Come è venuto?</string>
+    <string name="made_photo">Foto del piatto</string>
+    <string name="take_photo">Scatta una foto</string>
+    <string name="choose_photo">Scegli una foto</string>
+    <string name="remove_photo">Rimuovi foto</string>
+    <string name="photo_unreadable">Non è stato possibile leggere questa foto.</string>
+    <string name="user_made_this">%1$s l\'ha preparato</string>
     <plurals name="servings">
         <item quantity="one">%s porzione</item>
         <item quantity="many">%s porzioni</item>
@@ -80,7 +85,11 @@
     <!-- Meal editor -->
     <string name="recipe">Ricetta</string>
     <string name="note">Nota</string>
+    <string name="week">Settimana</string>
+    <string name="previous_week">Settimana precedente</string>
+    <string name="next_week">Settimana successiva</string>
     <string name="day">Giorno</string>
+    <string name="days">Giorni</string>
     <string name="add_day">Aggiungi giorno</string>
     <string name="remove_day">Rimuovi giorno</string>
     <string name="meal_type">Pasto</string>
@@ -127,6 +136,7 @@
     <string name="import_intro">Incolla l\'indirizzo della pagina di una ricetta. Mealie scarica la pagina e legge la ricetta da solo; dopo potrai controllarla e modificarla.</string>
     <string name="recipe_url">Indirizzo della ricetta</string>
     <string name="import_tags">Importa anche tag e categorie</string>
+    <string name="import_then_edit">Apri in modifica dopo l\'importazione</string>
     <string name="importing">Mealie sta leggendo la pagina…</string>
     <string name="import_action">Importa</string>
     <string name="import_invalid_url">Inserisci un indirizzo web che inizi con https://</string>
@@ -203,7 +213,11 @@
     <string name="shopping_list_name">Nome della lista</string>
     <string name="shopping_no_lists">Non ci sono ancora liste della spesa.</string>
     <string name="shopping_add_item">Aggiungi una voce</string>
+    <string name="shopping_add_details">Aggiungi con dettagli</string>
+    <string name="shopping_new_item">Nuova voce</string>
     <string name="shopping_edit_item">Modifica voce</string>
+    <string name="shopping_delete_item">Elimina voce</string>
+    <string name="shopping_label_automatic">Automatica</string>
     <string name="shopping_item_text">Voce</string>
     <string name="shopping_item_note">Nota</string>
     <string name="shopping_item_quantity">Quantità</string>
@@ -226,4 +240,17 @@
         <item quantity="many">Eliminare %1$d voci spuntate? Non si può annullare.</item>
         <item quantity="other">Eliminare %1$d voci spuntate? Non si può annullare.</item>
     </plurals>
+
+    <string name="categories">Categorie</string>
+    <string name="tags">Tag</string>
+    <string name="tools">Utensili</string>
+    <string name="choose">Scegli</string>
+    <string name="remove">Rimuovi</string>
+    <string name="done">Fatto</string>
+    <string name="nothing_to_choose">Nessun risultato</string>
+    <string name="filters">Filtri</string>
+    <string name="clear_filters">Azzera</string>
+    <string name="match_any">Basta una scelta</string>
+    <string name="match_all">Tutte le scelte</string>
+    <string name="show_recipes">Mostra le ricette</string>
 </resources>

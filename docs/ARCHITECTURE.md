@@ -47,8 +47,8 @@ interfaces.
 `shared/.../api/MealieClient.kt` wraps the Mealie v3 REST API with Ktor:
 
 - `app`: server info and the v3 check (`checkServer()`), `users`: the token's user,
-  `recipes`, `mealPlans`, `shoppingLists`. More areas (cookbooks, organizers,
-  foods, units) follow the same pattern.
+  `recipes`, `mealPlans`, `shoppingLists`, `ingredients` (units, foods),
+  `organizers` (categories, tags, tools). Cookbooks follow the same pattern.
 - The token comes from a `tokenProvider`, so storage stays outside the client.
 - The HTTP engine is injectable: OkHttp in the apps, a mock engine in tests,
   and later the watch's own transport.

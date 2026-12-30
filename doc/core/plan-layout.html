@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: logic &amp; drawing · Plan layout</div>
 <h1>Plan layout</h1>
 <p class="tldr">Groups meal plan entries into days, weeks and meal types, and works out reordering and serving steps.</p>
-<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt · 77 lines</p>
+<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt · 92 lines</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -28,12 +28,15 @@
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun buildPlanLayout(">buildPlanLayout</a></td><td>Entries + range → <code>PlanLayout</code>.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class PlanLayout(">PlanLayout</a></td><td><code>weeks</code> and <code>days</code>; <code>weekEntryCount</code> for the "hidden meals" note.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class PlanLayout(">PlanLayout</a></td><td><code>weeks</code> and <code>days</code>, and both together in <code>blocks</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="val blocks">blocks</a></td><td>The order on phone and watch: each week before the first of its days.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="sealed interface PlanBlock">PlanBlock</a></td><td>A <code>DayPlan</code> or a <code>WeekPlan</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun weekStart(">weekStart</a></td><td>First day of the week of a date.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class DayPlan(">DayPlan</a></td><td>One date and its sections.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class WeekPlan(">WeekPlan</a></td><td>A 7-day block and its sections.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class MealSection(">MealSection</a></td><td>One meal type and its entries.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun sectionsOf(">sectionsOf</a></td><td>Sorting inside one block.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun reorderedBucket(">reorderedBucket</a></td><td>The block's new order, or null when the entry cannot move.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun reorderedBucket(">reorderedBucket</a></td><td>The block's new order, with an entry at a given place of its type.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="object Servings">Servings</a></td><td><code>shown</code> and <code>step</code> for the − / + buttons.</td></tr>
 </table>
 
@@ -41,7 +44,10 @@
 <pre><code>val layout = buildPlanLayout(entries, start = monday, end = sunday)
 layout.days.size                       // always 7
 layout.days[0].sections.map { it.type }  // [BREAKFAST, DINNER], in meal order
-layout.weeks.firstOrNull()?.sections   // meals planned for the whole week</code></pre>
+layout.weeks.firstOrNull()?.sections   // meals planned for the whole week
+
+// Range 9–16 December, meals planned for the weeks 7–13 and 14–20:
+layout.blocks   // week 7–13, 9, 10, 11, 12, 13, week 14–20, 14, 15, 16</code></pre>
 
 <h2 id="how">How it works</h2>
 <details><summary>Meal order comes from the enum <span class="lvl">depth 2</span></summary><div class="body">
@@ -57,20 +63,21 @@ layout.weeks.firstOrNull()?.sections   // meals planned for the whole week</code
 </div></details>
 <details><summary>Walkthrough: reorderedBucket <span class="lvl">depth 3 · line by line</span></summary><div class="body">
 <div class="walk">
-<pre><b class="n"></b>fun reorderedBucket(bucket: List&lt;MealPlanEntry&gt;, entry: MealPlanEntry, up: Boolean)
-<b class="n"></b>        : List&lt;MealPlanEntry&gt;? {
-<b class="n">1</b>    val ordered = sectionsOf(bucket).flatMap { it.entries }.toMutableList()
-<b class="n"></b>    val index = ordered.indexOfFirst { it.id == entry.id }
-<b class="n"></b>    val target = if (up) index - 1 else index + 1
-<b class="n"></b>    if (index &lt; 0 || target !in ordered.indices
-<b class="n">2</b>        || ordered[target].entryType != entry.entryType) return null
-<b class="n">3</b>    ordered[index] = ordered[target].also { ordered[target] = ordered[index] }
-<b class="n"></b>    return ordered
+<pre><b class="n"></b>fun reorderedBucket(bucket: List&lt;MealPlanEntry&gt;, entry: MealPlanEntry, index: Int)
+<b class="n"></b>        : List&lt;MealPlanEntry&gt; {
+<b class="n">1</b>    val sections = sectionsOf(bucket.filter { it.id != entry.id })
+<b class="n"></b>    val sameType = sections.firstOrNull { it.type == entry.entryType }
+<b class="n"></b>        ?.entries.orEmpty().toMutableList()
+<b class="n">2</b>    sameType.add(index.coerceIn(0, sameType.size), entry)
+<b class="n"></b>    val others = sections.filter { it.type != entry.entryType }.flatMap { it.entries }
+<b class="n">3</b>    return (others + sameType).sortedBy { it.entryType.ordinal }
+<b class="n">4</b>        .mapIndexed { i, it -&gt; it.copy(position = i) }
 <b class="n"></b>}</pre>
 <ol>
-  <li>The order as shown on screen, across all meal types of the day.</li>
-  <li>A dinner cannot climb above lunch: moving works only within one type. Null also disables the arrow.</li>
-  <li>Swap. <code>also</code> runs before the assignment, so both reads see the old values.</li>
+  <li>Without the entry, so it works both within a block and for an entry coming from another one.</li>
+  <li>The index counts only the entries of the same type: a dinner cannot climb above lunch.</li>
+  <li>Back to the order on screen. The sort is stable, so each type keeps its own order.</li>
+  <li>New positions, so <code>sectionsOf</code> shows this order before the server confirms it.</li>
 </ol>
 </div>
 </div></details>
@@ -93,7 +100,7 @@ layout.weeks.firstOrNull()?.sections   // meals planned for the whole week</code
 </ol>
 </div>
 </div></details>
-<div class="gotcha">Week entries never show inside a day, even if the week covers it. The phone hides them in "Days" mode and says how many are hidden.</div>
+<div class="gotcha">Week entries never show inside a day, even if the week covers it.</div>
 
 <h2 id="related">Related</h2>
 <p><a href="../phone/planner.html">Meal planner</a> · <a href="../watch/meal-plan.html">Watch meal plan</a> · <a href="../glossary.html#bucket">Bucket</a> · <a href="../glossary.html#whole-week-entry">Whole-week entry</a></p>

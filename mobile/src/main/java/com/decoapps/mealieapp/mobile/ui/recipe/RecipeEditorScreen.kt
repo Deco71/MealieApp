@@ -1,5 +1,7 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
+import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
+import com.decoapps.mealieapp.shared.api.OrganizerKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +90,7 @@ fun RecipeEditorScreen(
         state = state,
         onEdit = viewModel::edit,
         onPick = viewModel::openPicker,
+        onOrganizers = viewModel::openOrganizers,
         onSave = viewModel::save,
         onClose = close,
         onRetry = viewModel::load,
@@ -100,6 +103,16 @@ fun RecipeEditorScreen(
             onPick = viewModel::pick,
             onCreate = viewModel::createAndPick,
             onDismiss = viewModel::closePicker,
+        )
+    }
+    state.organizerPicker?.let { picker ->
+        OrganizerDialog(
+            picker = picker,
+            chosen = state.draft?.organizersOf(picker.kind).orEmpty(),
+            onQuery = viewModel::setOrganizerQuery,
+            onToggle = { item -> viewModel.edit { it.toggled(picker.kind, item) } },
+            onCreate = viewModel::createOrganizer,
+            onDismiss = viewModel::closeOrganizers,
         )
     }
     if (state.confirmDiscard) {
@@ -126,6 +139,7 @@ fun RecipeEditorContent(
     onSave: () -> Unit,
     onClose: () -> Unit,
     onRetry: () -> Unit,
+    onOrganizers: (OrganizerKind) -> Unit = {},
 ) {
     val draft = state.draft
     Scaffold(
@@ -160,7 +174,7 @@ fun RecipeEditorContent(
                 }
             }
             state.saveError?.let { error -> item(key = "save-error") { ErrorMessage(error) } }
-            if (draft != null) editor(draft, onEdit, onPick)
+            if (draft != null) editor(draft, onEdit, onPick, onOrganizers)
         }
     }
 }
@@ -169,6 +183,7 @@ private fun LazyListScope.editor(
     draft: RecipeDraft,
     onEdit: ((RecipeDraft) -> RecipeDraft) -> Unit,
     onPick: (Long, RefPicker.Kind) -> Unit,
+    onOrganizers: (OrganizerKind) -> Unit,
 ) {
     item(key = "basics") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -201,6 +216,13 @@ private fun LazyListScope.editor(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+    item(key = "organizers") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OrganizerKind.entries.forEach { kind ->
+                OrganizerField(kind, draft.organizersOf(kind), onRemove = { item -> onEdit { it.toggled(kind, item) } }, onChoose = { onOrganizers(kind) })
+            }
         }
     }
     item(key = "times") {
@@ -504,6 +526,7 @@ fun RefPickerDialog(
                     if (query.isNotEmpty() && !exact && options != null) {
                         item(key = "create") {
                             ListItem(
+                                colors = panelRowColors(),
                                 headlineContent = { Text(stringResource(R.string.create_named, query)) },
                                 leadingContent = {
                                     if (picker.creating) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -515,6 +538,7 @@ fun RefPickerDialog(
                     }
                     item(key = "none") {
                         ListItem(
+                            colors = panelRowColors(),
                             headlineContent = {
                                 Text(stringResource(if (isUnit) R.string.no_unit else R.string.no_food), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             },
@@ -527,6 +551,7 @@ fun RefPickerDialog(
                     } else {
                         items(options, key = { it["id"]?.toString() ?: it.refName }) { option ->
                             ListItem(
+                                colors = panelRowColors(),
                                 headlineContent = { Text(option.refName) },
                                 supportingContent = option.abbreviation().takeIf { isUnit && it.isNotEmpty() }?.let { { Text(it) } },
                                 modifier = Modifier.clickable { onPick(option) },

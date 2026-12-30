@@ -14,14 +14,16 @@
 <div class="crumbs">Phone app · Recipe list</div>
 <h1>Recipe list</h1>
 <p class="tldr">All recipes with search, five sort orders and endless scrolling, plus import and create.</p>
-<p class="files">RecipeListViewModel.kt · 209 · RecipeListScreen.kt · 426</p>
+<p class="files">RecipeListViewModel.kt · 304 · RecipeListScreen.kt · 525</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Loads 30 recipes at a time, and the next page as soon as one of the last five rows is on screen.</li>
   <li>Searches on the server, 300 ms after the last key.</li>
   <li>Starts from the top for a new search or order, but keeps its place when you return from a recipe.</li>
-  <li>Imports a recipe from a link, or creates an empty one and opens its editor.</li>
+  <li>Filters by category, tag and tool: any of the chosen ones, or all. The button is beside the search field; active filters stay above the list as chips.</li>
+  <li>Follows recipes deleted or edited on their page, without losing its place.</li>
+  <li>Imports a recipe from a link, and opens it or, if asked in the dialog, its editor; or creates an empty one and opens its editor.</li>
 </ul>
 
 <h2 id="map">Map</h2>
@@ -30,13 +32,19 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="data class RecipeListState(">RecipeListState</a></td><td>Query, order, recipes, flags, open dialog, the recipe to open.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private fun load(">load</a></td><td>Every load: first page, search, order, next page.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun loadMore()">loadMore</a></td><td>Next page, unless something is loading or there is none.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun import()">import</a></td><td>Sends the address to Mealie, then opens the recipe.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private fun onChanged(">onChanged</a></td><td>A recipe was deleted or saved: fixes its row, then calls <code>reloadShown</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private fun reloadShown()">reloadShown</a></td><td>All the pages on screen again, in one request.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun import()">import</a></td><td>Sends the address to Mealie, then opens the recipe, or its editor with <code>thenEdit</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun create()">create</a></td><td>Creates by name, then opens the editor.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun isWebAddress(">isWebAddress</a></td><td>Cheap check before importing.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeListScreen(">RecipeListScreen</a></td><td>Wires state, snackbar and dialogs.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeListContent(">RecipeListContent</a></td><td>The stateless screen.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeCard(">RecipeCard</a></td><td>One recipe: photo, name, time, rating.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun ImportDialog(">ImportDialog</a></td><td>Also <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun CreateDialog(">CreateDialog</a>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="data class RecipeFilter(">RecipeFilter</a></td><td>What is chosen for each kind, and the kinds that require all.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun setFilter(">setFilter</a></td><td>Searches again, 300 ms after the last change.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private suspend fun read(">read</a></td><td>One request with search, order and filter.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="internal fun FilterForm(">FilterForm</a></td><td>The filters sheet.</td></tr>
 </table>
 
 <h2 id="sort">Sort orders</h2>
@@ -53,6 +61,15 @@
 <pre><code>GET api/recipes?page=2&amp;perPage=30&amp;orderBy=rating&amp;orderDirection=desc&amp;search=pasta</code></pre>
 
 <h2 id="how">How it works</h2>
+<details><summary>Filters <span class="lvl">depth 2</span></summary><div class="body">
+<p>Between kinds every condition must hold: a category <b>and</b> a tag. Within a kind any chosen one is enough, unless "All of them" is on. The sheet offers that choice only from the second one. Mealie does the filtering; the app sends ids.</p>
+<p>The filter is part of <code>shownFor</code>, so a change starts the list from the top. It lasts until it is cleared or the app is closed. The dialog to choose is the <a href="../phone/recipe-editor.html">editor's</a>, without "create".</p>
+</div></details>
+<details><summary>After a recipe is deleted or edited <span class="lvl">depth 2</span></summary><div class="body">
+<p>The list stays open below the recipe page. <code>client.recipes.changes</code> tells it what was deleted or saved, and the row changes at once. An edit can change the <a href="../glossary.html#slug">slug</a>, so an old row would open "Not found".</p>
+<p>Then the pages on screen are read again as one big page. After a deletion every later recipe moves up by one on the server: asking for the next page of 30 would skip one.</p>
+<p>Changes made elsewhere, like on Mealie's site, appear after pulling to refresh.</p>
+</div></details>
 <details><summary>Import errors <span class="lvl">depth 2</span></summary><div class="body">
 <p>Mealie answers 400 when it finds no recipe on the page. Any 4xx except 401 and 403 becomes "Mealie could not read a recipe from this page", with Mealie's detail. The dialog stays open with the address still in it, and cannot be closed while the import runs.</p>
 </div></details>
@@ -66,7 +83,7 @@
 <b class="n"></b>        try {
 <b class="n">2</b>            if (debounce) delay(300)
 <b class="n"></b>            val next = if (reset) 1 else page + 1
-<b class="n"></b>            val result = client.recipes.list(page = next, /* … */)
+<b class="n"></b>            val result = read(s, page = next, perPage = PAGE_SIZE)
 <b class="n">3</b>            page = next
 <b class="n"></b>            _state.update {
 <b class="n"></b>                it.copy(
@@ -74,7 +91,7 @@
 <b class="n"></b>                        else (it.recipes + result.items)
 <b class="n">4</b>                            .distinctBy { r -&gt; r.id },
 <b class="n"></b>                    hasMore = result.hasNext,
-<b class="n">5</b>                    shownFor = &quot;${s.sort.name}/${s.query.trim()}&quot;,
+<b class="n">5</b>                    shownFor = s.request(),
 <b class="n"></b>                    loading = false,
 <b class="n"></b>                    loadingMore = false,
 <b class="n"></b>                )
@@ -109,7 +126,7 @@
 <b class="n"></b>}</pre>
 <ol>
   <li><code>rememberSaveable</code> survives going to a recipe and back.</li>
-  <li>Only when the results belong to another search or order. Coming back changes nothing.</li>
+  <li>Only when the results belong to another search, order or filter. Coming back changes nothing.</li>
   <li>Otherwise the list would follow the recipe it was showing, wherever it is now.</li>
   <li>Keyed on the size too: if a page does not fill the screen, the next is asked at once.</li>
 </ol>

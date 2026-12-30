@@ -103,6 +103,31 @@ class MealieClientTest {
     }
 
     @Test
+    fun `recipes can be asked with all the chosen tags, or any of the categories`() = runTest {
+        client { json("""{"page":1,"items":[]}""") }.recipes
+            .list(categories = listOf("c1", "c2"), tags = listOf("t1", "t2"), requireAll = setOf(OrganizerKind.TAG))
+
+        val parameters = requests.single().url.parameters
+        assertEquals("true", parameters["requireAllTags"])
+        assertNull(parameters["requireAllCategories"])
+        assertEquals(listOf("c1", "c2"), parameters.getAll("categories"))
+    }
+
+    @Test
+    fun `organizers are read all at once and created by name`() = runTest {
+        val api = client { request ->
+            json(if (request.method == HttpMethod.Post) """{"id":"n","name":"Veloce"}""" else """{"page":1,"items":[{"id":"t","name":"Estate"}]}""")
+        }.organizers
+        assertEquals(listOf("Estate"), api.all(OrganizerKind.TAG).map { it.refName })
+        assertEquals("n", api.create(OrganizerKind.CATEGORY, " Veloce ").refId)
+
+        assertEquals("/api/organizers/tags", requests[0].url.encodedPath)
+        assertEquals("-1", requests[0].url.parameters["perPage"])
+        assertEquals("/api/organizers/categories", requests[1].url.encodedPath)
+        assertEquals("Veloce", requests[1].jsonBody()["name"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun `recipe detail parses ingredients and steps`() = runTest {
         val recipe = client {
             json(

@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -82,7 +83,6 @@ fun RecipeScreen(viewModel: RecipeViewModel, settings: Flow<WatchSettings>, onBa
         onRefresh = viewModel::refresh,
         onToggleIngredient = viewModel::toggleIngredient,
         onPageShown = viewModel::onPageShown,
-        onRestart = viewModel::restart,
         onBack = onBack,
         stepImageUrl = if (watchSettings.stepImages) viewModel::markdownImageUrl else null,
     )
@@ -96,8 +96,7 @@ fun RecipeContent(
     onRefresh: () -> Unit,
     onToggleIngredient: (Int) -> Unit,
     onPageShown: (Int) -> Unit,
-    onRestart: () -> Unit,
-    /** Swipe right on the first page: back to the screen the recipe was opened from. */
+    /** Swipe right on the first page, or the button on the last one: back to the home. */
     onBack: () -> Unit = {},
     /** Where images in recipe texts load from; null hides them (the user's setting). */
     stepImageUrl: ((String) -> String?)? = null,
@@ -109,7 +108,7 @@ fun RecipeContent(
         Loading(state, onRefresh)
     } else {
         CompositionLocalProvider(LocalStepImageUrl provides stepImageUrl) {
-            RecipePages(recipe, state, imageUrl(recipe), onToggleIngredient, onPageShown, onRestart, onBack, ingredientsOpenOn)
+            RecipePages(recipe, state, imageUrl(recipe), onToggleIngredient, onPageShown, onBack, ingredientsOpenOn)
         }
     }
 }
@@ -125,7 +124,6 @@ private fun RecipePages(
     imageUrl: String?,
     onToggleIngredient: (Int) -> Unit,
     onPageShown: (Int) -> Unit,
-    onRestart: () -> Unit,
     onBack: () -> Unit,
     ingredientsOpenOn: Int?,
 ) {
@@ -162,7 +160,7 @@ private fun RecipePages(
                 AnimatedPage(page, pagerState) {
                     when (page) {
                         0 -> IngredientsPage(recipe, ingredients, checked, imageUrl, onToggleIngredient)
-                        pageCount - 1 -> DonePage(recipe, onRestart)
+                        pageCount - 1 -> DonePage(recipe, onHome = onBack)
                         else -> {
                             val (numbered, section, number) = steps[page - 1]
                             StepPage(
@@ -329,21 +327,21 @@ private fun LevelHint(label: String, down: Boolean, pull: () -> Float) {
 }
 
 @Composable
-private fun DonePage(recipe: Recipe, onRestart: () -> Unit) {
+private fun DonePage(recipe: Recipe, onHome: () -> Unit) {
     val listState = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(
         scrollState = listState,
         edgeButton = {
-            EdgeButton(onClick = onRestart, buttonSize = EdgeButtonSize.Small) {
-                Icon(Icons.Outlined.RestartAlt, stringResource(R.string.restart))
+            EdgeButton(onClick = onHome, buttonSize = EdgeButtonSize.Small) {
+                Icon(Icons.Outlined.Home, stringResource(R.string.go_home))
             }
         },
     ) { contentPadding ->
         TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
             item(key = "icon") {
-                Box(Modifier.fillMaxWidth().padding(top = 16.dp).transformedHeight(this, spec), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.TaskAlt, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                Box(Modifier.fillMaxWidth().transformedHeight(this, spec), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.TaskAlt, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
             item(key = "done") {
@@ -352,7 +350,16 @@ private fun DonePage(recipe: Recipe, onRestart: () -> Unit) {
                 }
             }
             item(key = "name") {
-                Hint(recipe.name, Modifier.fillMaxWidth().transformedHeight(this, spec))
+                // One line: the button below shrinks when the text needs more room.
+                Text(
+                    recipe.name,
+                    Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

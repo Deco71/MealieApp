@@ -14,12 +14,12 @@
 <div class="crumbs">Phone app · Meal editor &amp; list picker</div>
 <h1>Meal editor &amp; list picker</h1>
 <p class="tldr">The bottom sheet that creates or edits a planned meal, and the dialog that picks a shopping list.</p>
-<p class="files">EntryEditor.kt · 51 · EntryEditorSheet.kt · 341 · ShoppingListPicker.kt · 57</p>
+<p class="files">EntryEditor.kt · 63 · EntryEditorSheet.kt · 378 · ShoppingListPicker.kt · 59</p>
 
 <h2 id="what">What it does</h2>
 <ul>
-  <li>One form for a new meal and for an existing one: recipe or note, days, whole week, type, scale.</li>
-  <li>When creating, the same meal can go on several days at once. When editing, there is one day.</li>
+  <li>One form for a new meal and for an existing one: recipe or note, when, type, scale.</li>
+  <li>Asks about the time only what is still open: see <a href="#when">When</a>.</li>
   <li>Searches recipes on the server while typing, 300 ms after the last key.</li>
   <li>Keeps the search field and its results visible above the keyboard.</li>
   <li><code>ShoppingListPickerDialog</code> is shared by the planner and the recipe page. The lists themselves are on the <a href="../phone/shopping.html">Shopping tab</a>.</li>
@@ -30,7 +30,9 @@
   <tr><th>Item</th><th>What it is</th></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="data class EditorState(">EditorState</a></td><td>The form's state. Pure Kotlin.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="val canSave">canSave</a></td><td>Needs a day, and a recipe or a title, and no save in progress.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="fun forNew(">forNew</a></td><td>Empty form for a date.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="fun forNew(">forNew</a></td><td>Empty form for a day, or for a given week.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="fun forAnyTime(">forAnyTime</a></td><td>Empty form that also asks for a week or for days.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="val startDates">startDates</a></td><td>The entries to create: the week, or each day.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="fun forEdit(">forEdit</a></td><td>Form filled from an entry.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="fun EntryEditorSheet(">EntryEditorSheet</a></td><td>The modal sheet.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="fun EntryEditorContent(">EntryEditorContent</a></td><td>Its content, without the sheet, for tests.</td></tr>
@@ -45,12 +47,22 @@ form.canSave                                    // false: no recipe yet
 form.copy(recipe = lasagne).canSave             // true
 form.copy(mode = EditorMode.NOTE, title = &quot;Leftovers&quot;).canSave   // true</code></pre>
 
+<h2 id="when">When</h2>
+<table>
+  <tr><th>Opened from</th><th>What it asks</th></tr>
+  <tr><td>+ of a day, or editing a day's meal</td><td>One day, already chosen</td></tr>
+  <tr><td>+ of a week, or editing a week's meal</td><td>One week, already chosen</td></tr>
+  <tr><td>The button at the bottom</td><td>"Whole week", ticked: one week. Unticked: one or more days</td></tr>
+</table>
+<p>The form cannot turn a day's meal into a week's one, or back: that is done by <a href="../phone/planner.html">dragging it</a>.</p>
+
 <h2 id="how">How it works</h2>
 <details><summary>Changes are functions <span class="lvl">depth 2</span></summary><div class="body">
 <p>The sheet does not send new states but edits: <code>onChange { it.copy(type = type) }</code>. The view model applies them to the current state, so a search result that arrives in the meantime is not overwritten.</p>
 </div></details>
 <details><summary>Whole week <span class="lvl">depth 2</span></summary><div class="body">
-<p>The switch adds <code>endDate = date + 6 days</code> on save. With several days chosen, each one starts its own week, but the caption shows only the first.</p>
+<p>Saved with <code>endDate = date + 6 days</code>. The days chosen before ticking are kept, but not used.</p>
+<p>The proposed week begins on the first day of the week for the phone's country. Mealie accepts any day, so if a week with meals already covers that date, the form joins it instead of making a second one that overlaps. From there <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="private fun WeekField(">WeekField</a> always moves by whole weeks.</p>
 </div></details>
 <details><summary>Several days, one request each <span class="lvl">depth 2</span></summary><div class="body">
 <p><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun saveEditor()">saveEditor</a> creates one entry per day. If a request fails, the days already saved leave the form and show in the plan behind it; the others stay, so "Create" again asks only for those. They leave together, after the error, and not one by one: the form reads its first day while drawing.</p>
@@ -98,7 +110,7 @@ form.copy(mode = EditorMode.NOTE, title = &quot;Leftovers&quot;).canSave   // tr
 </div></details>
 
 <h2 id="related">Related</h2>
-<p><a href="../phone/planner.html">Meal planner</a> · <a href="../core/models.html#mealplan">Meal plan models</a> · <a href="../work/tests.html">EntryEditorKeyboardTest</a></p>
+<p><a href="../phone/planner.html">Meal planner</a> · <a href="../core/models.html#mealplan">Meal plan models</a> · <a href="../work/tests.html">EntryEditorKeyboardTest, EntryEditorDatesTest</a></p>
 </main>
 </body>
 </html>

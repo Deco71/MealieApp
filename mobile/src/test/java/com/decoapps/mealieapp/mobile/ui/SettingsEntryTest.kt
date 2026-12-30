@@ -79,8 +79,10 @@ class SettingsEntryTest {
         override fun select(listId: String) = Unit
         override fun check(item: ShoppingListItem, checked: Boolean) = Unit
         override fun edit(item: ShoppingListItem) = Unit
+        override fun delete(item: ShoppingListItem) = Unit
         override fun typeNewItem(text: String) = Unit
         override fun addItem() = Unit
+        override fun addWithDetails() = Unit
         override fun refresh() = Unit
         override fun openDialog(dialog: ShoppingDialog) = Unit
         override fun logout() = Unit
