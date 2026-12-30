@@ -43,13 +43,6 @@
     <string name="meal_plan_title">Piano pasti</string>
     <string name="previous_period">Periodo precedente</string>
     <string name="next_period">Periodo successivo</string>
-    <string name="weeks">Settimane</string>
-    <string name="days">Giorni</string>
-    <plurals name="week_meals_hidden">
-        <item quantity="one">%d pasto pianificato per tutta la settimana è nascosto</item>
-        <item quantity="many">%d pasti pianificati per tutta la settimana sono nascosti</item>
-        <item quantity="other">%d pasti pianificati per tutta la settimana sono nascosti</item>
-    </plurals>
     <string name="today">Oggi</string>
     <string name="whole_week">Tutta la settimana</string>
     <string name="no_meals">Nessun pasto pianificato</string>
@@ -59,9 +52,13 @@
     <string name="replace_random">Sostituisci con una ricetta casuale</string>
     <string name="move_up">Sposta su</string>
     <string name="move_down">Sposta giù</string>
+    <string name="random_breakfast">Colazione casuale</string>
+    <string name="random_lunch">Pranzo casuale</string>
     <string name="random_dinner">Cena casuale</string>
     <string name="random_side">Contorno casuale</string>
-    <string name="random_meal">Pasto casuale</string>
+    <string name="random_snack">Spuntino casuale</string>
+    <string name="random_drink">Bevanda casuale</string>
+    <string name="random_dessert">Dolce casuale</string>
     <string name="add_day_to_list">Aggiungi il giorno alla lista della spesa</string>
     <string name="add_week_to_list">Aggiungi la settimana alla lista della spesa</string>
     <string name="add_all_to_list">Aggiungi tutto alla lista della spesa</string>
@@ -87,7 +84,11 @@
     <!-- Meal editor -->
     <string name="recipe">Ricetta</string>
     <string name="note">Nota</string>
+    <string name="week">Settimana</string>
+    <string name="previous_week">Settimana precedente</string>
+    <string name="next_week">Settimana successiva</string>
     <string name="day">Giorno</string>
+    <string name="days">Giorni</string>
     <string name="add_day">Aggiungi giorno</string>
     <string name="remove_day">Rimuovi giorno</string>
     <string name="meal_type">Pasto</string>

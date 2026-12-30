@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: logic &amp; drawing · Plan layout</div>
 <h1>Plan layout</h1>
 <p class="tldr">Groups meal plan entries into days, weeks and meal types, and works out reordering and serving steps.</p>
-<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt · 76 lines</p>
+<p class="files">shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt · 92 lines</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -28,7 +28,10 @@
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun buildPlanLayout(">buildPlanLayout</a></td><td>Entries + range → <code>PlanLayout</code>.</td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class PlanLayout(">PlanLayout</a></td><td><code>weeks</code> and <code>days</code>; <code>weekEntryCount</code> for the "hidden meals" note.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class PlanLayout(">PlanLayout</a></td><td><code>weeks</code> and <code>days</code>, and both together in <code>blocks</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="val blocks">blocks</a></td><td>The order on the phone: each week before the first of its days.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="sealed interface PlanBlock">PlanBlock</a></td><td>A <code>DayPlan</code> or a <code>WeekPlan</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="fun weekStart(">weekStart</a></td><td>First day of the week of a date.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class DayPlan(">DayPlan</a></td><td>One date and its sections.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class WeekPlan(">WeekPlan</a></td><td>A 7-day block and its sections.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/plan/PlanLayout.kt" data-sym="data class MealSection(">MealSection</a></td><td>One meal type and its entries.</td></tr>
@@ -41,7 +44,10 @@
 <pre><code>val layout = buildPlanLayout(entries, start = monday, end = sunday)
 layout.days.size                       // always 7
 layout.days[0].sections.map { it.type }  // [BREAKFAST, DINNER], in meal order
-layout.weeks.firstOrNull()?.sections   // meals planned for the whole week</code></pre>
+layout.weeks.firstOrNull()?.sections   // meals planned for the whole week
+
+// Range 9–16 December, meals planned for the weeks 7–13 and 14–20:
+layout.blocks   // week 7–13, 9, 10, 11, 12, 13, week 14–20, 14, 15, 16</code></pre>
 
 <h2 id="how">How it works</h2>
 <details><summary>Meal order comes from the enum <span class="lvl">depth 2</span></summary><div class="body">
@@ -94,7 +100,7 @@ layout.weeks.firstOrNull()?.sections   // meals planned for the whole week</code
 </ol>
 </div>
 </div></details>
-<div class="gotcha">Week entries never show inside a day, even if the week covers it. The phone hides them in "Days" mode and says how many are hidden.</div>
+<div class="gotcha">Week entries never show inside a day, even if the week covers it.</div>
 
 <h2 id="related">Related</h2>
 <p><a href="../phone/planner.html">Meal planner</a> · <a href="../watch/meal-plan.html">Watch meal plan</a> · <a href="../glossary.html#bucket">Bucket</a> · <a href="../glossary.html#whole-week-entry">Whole-week entry</a></p>

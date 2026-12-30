@@ -1,5 +1,11 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import androidx.compose.material.icons.outlined.Cake
+import androidx.compose.material.icons.outlined.Cookie
+import androidx.compose.material.icons.outlined.FreeBreakfast
+import androidx.compose.material.icons.outlined.LocalDrink
+import androidx.compose.material.icons.outlined.LunchDining
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.decoapps.mealieapp.shared.plan.DayPlan
 import com.decoapps.mealieapp.shared.plan.MealSection
 import com.decoapps.mealieapp.shared.plan.PlanLayout
@@ -22,12 +28,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.MoreVert
@@ -46,9 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -67,7 +68,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -114,7 +114,8 @@ fun MealPlannerScreen(
             override fun changeServings(entry: MealPlanEntry, up: Boolean) = viewModel.changeServings(entry, up)
             override fun replaceWithRandom(entry: MealPlanEntry) = viewModel.replaceWithRandom(entry)
             override fun place(entry: MealPlanEntry, drop: PlanDrop) = viewModel.place(entry, drop)
-            override fun add(date: LocalDate, wholeWeek: Boolean) = viewModel.openNew(date, wholeWeek = wholeWeek)
+            override fun add(date: LocalDate, wholeWeek: Boolean) = viewModel.openNew(date, wholeWeek)
+            override fun addAnyTime() = viewModel.openNewAnyTime()
             override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) =
                 viewModel.addRandom(date, endDate, type)
             override fun toShoppingList(target: ShoppingTarget) = viewModel.openShoppingPicker(target)
@@ -128,7 +129,6 @@ fun MealPlannerScreen(
         snackbar = snackbar,
         onShiftRange = viewModel::shiftRange,
         onSetRange = viewModel::setRange,
-        onShowWeeks = viewModel::setShowWeeks,
         onRefresh = viewModel::refresh,
         onLogout = onLogout,
         onSettings = onSettings,
@@ -150,9 +150,10 @@ fun MealPlannerScreen(
     }
 }
 
-/** Callbacks for a day or week block. */
+/** Callbacks for a day or week block, and for the button that belongs to none. */
 interface DayActions {
     fun add(date: LocalDate, wholeWeek: Boolean)
+    fun addAnyTime()
     fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType)
     fun toShoppingList(target: ShoppingTarget)
     fun imageUrl(recipe: RecipeSummary): String?
@@ -166,7 +167,6 @@ fun <A> MealPlannerContent(
     snackbar: SnackbarHostState,
     onShiftRange: (forward: Boolean) -> Unit,
     onSetRange: (LocalDate, LocalDate) -> Unit,
-    onShowWeeks: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     onLogout: () -> Unit,
     onSettings: (() -> Unit)? = null,
@@ -211,7 +211,7 @@ fun <A> MealPlannerContent(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { actions.add(maxOf(state.today, state.start).coerceAtMost(state.end), wholeWeek = false) },
+                onClick = actions::addAnyTime,
                 icon = { Icon(Icons.Outlined.Add, null) },
                 text = { Text(stringResource(R.string.new_meal)) },
             )
@@ -233,38 +233,36 @@ fun <A> MealPlannerContent(
                 modifier = Modifier.fillMaxSize().planDrag(drag, rows, actions::place),
             ) {
                 item(key = "range") {
-                    RangeBar(state, onShiftRange, onSetRange, onShowWeeks)
+                    RangeBar(state, onShiftRange, onSetRange)
                 }
                 state.loadError?.let { error -> item(key = "error") { ErrorMessage(error) } }
-                if (state.showWeeks) {
-                    state.layout.weeks.forEach { week ->
-                        block(
-                            key = week.key,
-                            title = rangeText(week.start, week.end),
+                state.layout.blocks.forEach { block ->
+                    when (block) {
+                        is WeekPlan -> block(
+                            key = block.key,
+                            title = rangeText(block.start, block.end),
                             highlighted = true,
                             weekBlock = true,
-                            date = week.start,
-                            endDate = week.end,
-                            sections = week.sections,
+                            date = block.start,
+                            endDate = block.end,
+                            sections = block.sections,
+                            state = state,
+                            drag = drag,
+                            actions = actions,
+                        )
+                        is DayPlan -> block(
+                            key = block.key,
+                            title = block.date.dayTitle(),
+                            highlighted = block.date == state.today,
+                            weekBlock = false,
+                            date = block.date,
+                            endDate = null,
+                            sections = block.sections,
                             state = state,
                             drag = drag,
                             actions = actions,
                         )
                     }
-                }
-                state.layout.days.forEach { day ->
-                    block(
-                        key = day.key,
-                        title = day.date.dayTitle(),
-                        highlighted = day.date == state.today,
-                        weekBlock = false,
-                        date = day.date,
-                        endDate = null,
-                        sections = day.sections,
-                        state = state,
-                        drag = drag,
-                        actions = actions,
-                    )
                 }
             }
             CarriedMeal(drag, actions::imageUrl, Modifier.padding(horizontal = 16.dp))
@@ -272,49 +270,26 @@ fun <A> MealPlannerContent(
     }
 }
 
-/** Range navigation (previous, picker, next) and the Weeks / Days toggle. */
+/** Range navigation: previous, picker, next. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RangeBar(
     state: MealPlannerState,
     onShiftRange: (Boolean) -> Unit,
     onSetRange: (LocalDate, LocalDate) -> Unit,
-    onShowWeeks: (Boolean) -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
-    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onShiftRange(false) }) {
-                Icon(Icons.Outlined.ChevronLeft, stringResource(R.string.previous_period))
-            }
-            FilledTonalButton(onClick = { picking = true }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(rangeText(state.start, state.end))
-            }
-            IconButton(onClick = { onShiftRange(true) }) {
-                Icon(Icons.Outlined.ChevronRight, stringResource(R.string.next_period))
-            }
+    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onShiftRange(false) }) {
+            Icon(Icons.Outlined.ChevronLeft, stringResource(R.string.previous_period))
         }
-        val hidden = state.layout.weekEntryCount
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SegmentedButton(
-                selected = state.showWeeks,
-                onClick = { onShowWeeks(true) },
-                shape = SegmentedButtonDefaults.itemShape(0, 2),
-            ) { Text(stringResource(R.string.weeks)) }
-            SegmentedButton(
-                selected = !state.showWeeks,
-                onClick = { onShowWeeks(false) },
-                shape = SegmentedButtonDefaults.itemShape(1, 2),
-            ) { Text(stringResource(R.string.days)) }
+        FilledTonalButton(onClick = { picking = true }, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(rangeText(state.start, state.end))
         }
-        if (!state.showWeeks && hidden > 0) {
-            Text(
-                pluralStringResource(R.plurals.week_meals_hidden, hidden, hidden),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        IconButton(onClick = { onShiftRange(true) }) {
+            Icon(Icons.Outlined.ChevronRight, stringResource(R.string.next_period))
         }
     }
     if (picking) {
@@ -421,7 +396,6 @@ private fun BlockHeader(
     actions: DayActions,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    var randomOpen by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Surface(
         color = if (highlighted) colors.primaryContainer else colors.surfaceContainerHigh,
@@ -454,45 +428,37 @@ private fun BlockHeader(
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false; randomOpen = false }) {
-                    if (!randomOpen) {
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    PlanEntryType.entries.forEach { type ->
+                        val (label, icon) = type.random()
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.random_dinner)) },
-                            leadingIcon = { Icon(Icons.Outlined.SoupKitchen, null) },
-                            onClick = { menuOpen = false; actions.random(date, endDate, PlanEntryType.DINNER) },
+                            text = { Text(stringResource(label)) },
+                            leadingIcon = { Icon(icon, null) },
+                            onClick = { menuOpen = false; actions.random(date, endDate, type) },
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.random_side)) },
-                            leadingIcon = { Icon(Icons.Outlined.RiceBowl, null) },
-                            onClick = { menuOpen = false; actions.random(date, endDate, PlanEntryType.SIDE) },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.random_meal)) },
-                            leadingIcon = { Icon(Icons.Outlined.Casino, null) },
-                            trailingIcon = { Icon(Icons.AutoMirrored.Outlined.ArrowRight, null) },
-                            onClick = { randomOpen = true },
-                        )
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = { Text(stringResource(if (weekBlock) R.string.add_week_to_list else R.string.add_day_to_list)) },
-                            leadingIcon = { Icon(Icons.Outlined.AddShoppingCart, null) },
-                            onClick = {
-                                menuOpen = false
-                                actions.toShoppingList(if (weekBlock) ShoppingTarget.Week(date) else ShoppingTarget.Day(date))
-                            },
-                        )
-                    } else {
-                        // Mealie's "random meal" submenu: one entry per meal type.
-                        PlanEntryType.entries.forEach { type ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(type.label())) },
-                                leadingIcon = { Icon(Icons.Outlined.Casino, null) },
-                                onClick = { menuOpen = false; randomOpen = false; actions.random(date, endDate, type) },
-                            )
-                        }
                     }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (weekBlock) R.string.add_week_to_list else R.string.add_day_to_list)) },
+                        leadingIcon = { Icon(Icons.Outlined.AddShoppingCart, null) },
+                        onClick = {
+                            menuOpen = false
+                            actions.toShoppingList(if (weekBlock) ShoppingTarget.Week(date) else ShoppingTarget.Day(date))
+                        },
+                    )
                 }
             }
         }
     }
+}
+
+/** Label and icon of "a random meal of this type". */
+private fun PlanEntryType.random(): Pair<Int, ImageVector> = when (this) {
+    PlanEntryType.BREAKFAST -> R.string.random_breakfast to Icons.Outlined.FreeBreakfast
+    PlanEntryType.LUNCH -> R.string.random_lunch to Icons.Outlined.LunchDining
+    PlanEntryType.DINNER -> R.string.random_dinner to Icons.Outlined.SoupKitchen
+    PlanEntryType.SIDE -> R.string.random_side to Icons.Outlined.RiceBowl
+    PlanEntryType.SNACK -> R.string.random_snack to Icons.Outlined.Cookie
+    PlanEntryType.DRINK -> R.string.random_drink to Icons.Outlined.LocalDrink
+    PlanEntryType.DESSERT -> R.string.random_dessert to Icons.Outlined.Cake
 }

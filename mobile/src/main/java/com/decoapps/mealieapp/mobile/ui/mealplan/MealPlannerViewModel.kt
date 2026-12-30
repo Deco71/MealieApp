@@ -19,6 +19,7 @@ import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RandomMealPlanEntryCreate
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import com.decoapps.mealieapp.shared.api.model.ShoppingListSummary
+import com.decoapps.mealieapp.shared.plan.weekStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,8 +53,6 @@ data class MealPlannerState(
     val start: LocalDate,
     val end: LocalDate,
     val today: LocalDate,
-    /** Mealie's "Weeks" toggle: show the meals planned for a whole week. */
-    val showWeeks: Boolean = true,
     val loading: Boolean = false,
     val entries: List<MealPlanEntry> = emptyList(),
     val layout: PlanLayout = PlanLayout(emptyList(), emptyList()),
@@ -118,8 +117,6 @@ class MealPlannerViewModel(
         refresh()
     }
 
-    fun setShowWeeks(show: Boolean) = _state.update { it.copy(showWeeks = show) }
-
     fun messageShown() = _state.update { it.copy(message = null) }
 
     // --- Actions on entries ---
@@ -168,8 +165,20 @@ class MealPlannerViewModel(
 
     // --- Editor ---
 
-    fun openNew(date: LocalDate, type: PlanEntryType = PlanEntryType.DINNER, wholeWeek: Boolean = false) {
-        _state.update { it.copy(editor = EditorState.forNew(date, type, wholeWeek)) }
+    /** For the day, or the week, the user pointed at. */
+    fun openNew(date: LocalDate, wholeWeek: Boolean = false) {
+        _state.update { it.copy(editor = EditorState.forNew(date, wholeWeek)) }
+        search("")
+    }
+
+    /** For a week or for days still to choose, starting from what is on screen. */
+    fun openNewAnyTime() {
+        _state.update { s ->
+            val date = s.today.coerceIn(s.start, s.end)
+            // Mealie lets a week begin on any day: join the one already planned.
+            val week = s.layout.weeks.firstOrNull { date in it.start..it.end }?.start ?: weekStart(date, firstDayOfWeek())
+            s.copy(editor = EditorState.forAnyTime(date, week))
+        }
         search("")
     }
 
@@ -212,7 +221,7 @@ class MealPlannerViewModel(
             val saved = mutableListOf<LocalDate>()
             try {
                 if (editor.isNew) {
-                    editor.dates.forEach {
+                    editor.startDates.forEach {
                         client.mealPlans.create(editor.toCreate(it))
                         saved += it
                     }
@@ -277,7 +286,7 @@ class MealPlannerViewModel(
         return when (target) {
             is ShoppingTarget.Day -> s.entries.filter { it.endDate == null && it.date == target.date }
             is ShoppingTarget.Week -> s.entries.filter { it.endDate != null && it.date == target.start }
-            ShoppingTarget.All -> s.entries.filter { it.endDate == null || s.showWeeks }
+            ShoppingTarget.All -> s.entries
         }
     }
 
@@ -320,7 +329,7 @@ private fun EditorState.toCreate(date: LocalDate) = when (mode) {
 
 /** Applies the form to Mealie's raw entry JSON, keeping the fields the form does not touch. */
 private fun JsonObject.withEditor(editor: EditorState): JsonObject {
-    val date = editor.dates.first()
+    val date = editor.startDates.first()
     val recipeMode = editor.mode == EditorMode.RECIPE
     return with(
         *PlanSlot(date, editor.endDateFor(date)).fields(),

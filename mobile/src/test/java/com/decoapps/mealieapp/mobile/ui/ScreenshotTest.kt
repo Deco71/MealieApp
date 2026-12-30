@@ -4,6 +4,11 @@ import com.decoapps.mealieapp.shared.plan.buildPlanLayout
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import com.decoapps.mealieapp.mobile.theme.AppTheme
 import com.decoapps.mealieapp.mobile.ui.mealplan.DayActions
@@ -79,6 +84,7 @@ class ScreenshotTest {
         override fun replaceWithRandom(entry: MealPlanEntry) = Unit
         override fun place(entry: MealPlanEntry, drop: PlanDrop) = Unit
         override fun add(date: LocalDate, wholeWeek: Boolean) = Unit
+        override fun addAnyTime() = Unit
         override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = Unit
         override fun toShoppingList(target: ShoppingTarget) = Unit
         override fun imageUrl(recipe: RecipeSummary): String? = null
@@ -97,10 +103,34 @@ class ScreenshotTest {
     @Composable
     private fun Planner() = MealPlannerContent(
         state = planner(), actions = actions, snackbar = SnackbarHostState(),
-        onShiftRange = {}, onSetRange = { _, _ -> }, onShowWeeks = {}, onRefresh = {}, onLogout = {},
+        onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {}, onLogout = {},
     )
 
     @Test fun plannerView() = shot("planner-view") { Planner() }
+
+    /** A range that begins in the middle of a week, as in "the next seven days". */
+    @Test fun plannerWeeks() = shot("planner-weeks") {
+        val start = LocalDate(2026, 12, 25)
+        val last = LocalDate(2026, 12, 31)
+        val meals = listOf(
+            MealPlanEntry(1, today, endDate = end, entryType = PlanEntryType.SNACK, title = "Pandoro"),
+            MealPlanEntry(2, LocalDate(2026, 12, 28), endDate = LocalDate(2027, 1, 3), entryType = PlanEntryType.SIDE, title = "Lenticchie"),
+        )
+        MealPlannerContent(
+            state = MealPlannerState(start, last, start, entries = meals, layout = buildPlanLayout(meals, start, last)),
+            actions = actions, snackbar = SnackbarHostState(),
+            onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {}, onLogout = {},
+        )
+    }
+
+    @Test fun plannerDayMenu() {
+        compose.setContent { AppTheme { Planner() } }
+        // The highest one below the title bar: the menu of the first block.
+        compose.onAllNodesWithContentDescription("More options")[0].performClick()
+        listOf("breakfast", "lunch", "dinner", "side", "snack", "drink", "dessert")
+            .forEach { compose.onNodeWithText("Random $it").assertIsDisplayed() }
+        compose.onNode(isPopup()).captureRoboImage("build/outputs/roborazzi/planner-menu.png")
+    }
 
     @Test fun plannerViewDark() = shot("planner-view-dark", dark = true) { Planner() }
 

@@ -3,7 +3,6 @@ package com.decoapps.mealieapp.mobile.ui.mealplan
 import android.os.Looper
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.shared.api.MealieClient
-import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -13,7 +12,9 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -25,6 +26,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +50,7 @@ class MealPlannerViewModelTest {
     @Volatile private var failMove = false
     @Volatile private var moved: JsonObject? = null
     @Volatile private var order: String? = null
+    @Volatile private var created: JsonObject? = null
     /** The server answers a new order only once this is complete. */
     private val orderAccepted = CompletableDeferred<Unit>()
 
@@ -73,7 +76,8 @@ class MealPlannerViewModelTest {
                 }
             }
             request.method == HttpMethod.Post -> {
-                val day = Json.parseToJsonElement((request.body as TextContent).text).jsonObject["date"]!!.jsonPrimitive.content
+                created = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+                val day = created!!["date"]!!.jsonPrimitive.content
                 if (day == failOn) {
                     respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
                 } else {
@@ -97,8 +101,8 @@ class MealPlannerViewModelTest {
     private val viewModel = MealPlannerViewModel(client, monday)
 
     private fun fillForm(vararg days: LocalDate) {
-        viewModel.openNew(monday, PlanEntryType.DINNER)
-        viewModel.editEditor { it.copy(mode = EditorMode.NOTE, title = "Pizza", dates = days.toList()) }
+        viewModel.openNewAnyTime()
+        viewModel.editEditor { it.copy(mode = EditorMode.NOTE, title = "Pizza", wholeWeek = false, dates = days.toList()) }
     }
 
     private fun saveAndWait() {
@@ -121,6 +125,27 @@ class MealPlannerViewModelTest {
         saveAndWait()
         assertEquals(listOf("2026-12-21", "2026-12-22"), saved.toList())
         assertNull(viewModel.state.value.editor)
+    }
+
+    @Test
+    fun `the main button proposes the whole week, saved once whatever the days`() {
+        viewModel.openNewAnyTime()
+        val editor = viewModel.state.value.editor!!
+        assertTrue(editor.anyTime && editor.wholeWeek)
+        assertTrue("the week of today", monday in editor.week..editor.week + DatePeriod(days = 6))
+
+        viewModel.editEditor { it.copy(mode = EditorMode.NOTE, title = "Pizza", dates = listOf(monday, tuesday), week = monday) }
+        saveAndWait()
+        assertEquals(listOf("2026-12-21"), saved.toList())
+        assertEquals("2026-12-27", created!!["endDate"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `the button of a day asks for no week and no other days`() {
+        viewModel.openNew(tuesday)
+        val editor = viewModel.state.value.editor!!
+        assertFalse(editor.anyTime || editor.wholeWeek)
+        assertEquals(listOf(tuesday), editor.startDates)
     }
 
     @Test

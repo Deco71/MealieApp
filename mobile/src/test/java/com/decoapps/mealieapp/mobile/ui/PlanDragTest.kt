@@ -74,6 +74,7 @@ class PlanDragTest {
         override fun replaceWithRandom(entry: MealPlanEntry) = Unit
         override fun place(entry: MealPlanEntry, drop: PlanDrop) { moves += entry.id to drop }
         override fun add(date: LocalDate, wholeWeek: Boolean) = Unit
+        override fun addAnyTime() = Unit
         override fun random(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = Unit
         override fun toShoppingList(target: ShoppingTarget) = Unit
         override fun imageUrl(recipe: RecipeSummary): String? = null
@@ -85,7 +86,7 @@ class PlanDragTest {
             MealPlannerContent(
                 state = MealPlannerState(monday, sunday, monday, entries = entries, layout = buildPlanLayout(entries, monday, sunday)),
                 actions = actions, snackbar = SnackbarHostState(),
-                onShiftRange = {}, onSetRange = { _, _ -> }, onShowWeeks = {}, onRefresh = {}, onLogout = {},
+                onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {}, onLogout = {},
             )
         }
     }

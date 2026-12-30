@@ -2,6 +2,7 @@ package com.decoapps.mealieapp.shared.plan
 
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -51,7 +52,30 @@ class PlanLayoutTest {
         assertEquals(1, layout.weeks.single().sections.single().entries.single().id)
         assertEquals(sun, layout.weeks.single().end)
         assertEquals(2, layout.days.first().sections.single().entries.single().id)
-        assertEquals(1, layout.weekEntryCount)
+    }
+
+    @Test
+    fun `each week comes before the first of its days, the one in progress on top`() {
+        fun day(number: Int) = LocalDate(2026, 12, number)
+        val layout = buildPlanLayout(
+            listOf(
+                entry(1, day(14), PlanEntryType.SNACK, endDate = day(20)),
+                entry(2, day(7), PlanEntryType.SNACK, endDate = day(13)),
+                entry(3, day(7), PlanEntryType.LUNCH, endDate = day(13)),
+            ),
+            day(9), day(16),
+        )
+
+        val shown = layout.blocks.map { if (it is WeekPlan) "week ${it.start.day}" else "${(it as DayPlan).date.day}" }
+        assertEquals(listOf("week 7", "9", "10", "11", "12", "13", "week 14", "14", "15", "16"), shown)
+    }
+
+    @Test
+    fun `a week begins on the day the country says`() {
+        assertEquals(mon, weekStart(sun, DayOfWeek.MONDAY))
+        assertEquals(mon, weekStart(mon, DayOfWeek.MONDAY))
+        assertEquals(sun, weekStart(sun, DayOfWeek.SUNDAY))
+        assertEquals(LocalDate(2026, 12, 20), weekStart(mon, DayOfWeek.SUNDAY))
     }
 
     @Test

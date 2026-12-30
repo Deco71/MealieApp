@@ -7,13 +7,18 @@ import kotlinx.datetime.LocalDate
 
 enum class EditorMode { RECIPE, NOTE }
 
-/** The "new / edit meal" form. On creation it can add the same meal to several days at once. */
+/** The "new / edit meal" form, for a whole week or for days. */
 data class EditorState(
     /** Null when creating. */
     val entryId: Int? = null,
     val mode: EditorMode = EditorMode.RECIPE,
+    /** Without [wholeWeek]. One, unless [anyTime]. */
     val dates: List<LocalDate>,
     val wholeWeek: Boolean = false,
+    /** First day of the week, with [wholeWeek]. */
+    val week: LocalDate = dates.first(),
+    /** Opened without saying when: the form also asks whether for a week or for one or more days. */
+    val anyTime: Boolean = false,
     val type: PlanEntryType = PlanEntryType.DINNER,
     val scale: Double = 1.0,
     val recipe: RecipeSummary? = null,
@@ -26,15 +31,22 @@ data class EditorState(
 ) {
     val isNew get() = entryId == null
 
+    /** One entry each. */
+    val startDates get() = if (wholeWeek) listOf(week) else dates
+
     val canSave
-        get() = !saving && dates.isNotEmpty() && when (mode) {
+        get() = !saving && startDates.isNotEmpty() && when (mode) {
             EditorMode.RECIPE -> recipe != null
             EditorMode.NOTE -> title.isNotBlank()
         }
 
     companion object {
-        fun forNew(date: LocalDate, type: PlanEntryType = PlanEntryType.DINNER, wholeWeek: Boolean = false) =
-            EditorState(dates = listOf(date), type = type, wholeWeek = wholeWeek)
+        /** A meal for this day, or for the week that begins on it. */
+        fun forNew(date: LocalDate, wholeWeek: Boolean = false) = EditorState(dates = listOf(date), wholeWeek = wholeWeek)
+
+        /** A meal for any time, first of all a whole week; [date] is proposed for days instead. */
+        fun forAnyTime(date: LocalDate, week: LocalDate) =
+            EditorState(dates = listOf(date), week = week, wholeWeek = true, anyTime = true)
 
         fun forEdit(entry: MealPlanEntry) = EditorState(
             entryId = entry.id,

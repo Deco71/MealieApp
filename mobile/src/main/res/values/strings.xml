@@ -45,12 +45,6 @@
     <string name="meal_plan_title">Meal plan</string>
     <string name="previous_period">Previous period</string>
     <string name="next_period">Next period</string>
-    <string name="weeks">Weeks</string>
-    <string name="days">Days</string>
-    <plurals name="week_meals_hidden">
-        <item quantity="one">%d meal planned for the whole week is hidden</item>
-        <item quantity="other">%d meals planned for the whole week are hidden</item>
-    </plurals>
     <string name="today">Today</string>
     <string name="whole_week">Whole week</string>
     <string name="no_meals">No meals planned</string>
@@ -60,9 +54,13 @@
     <string name="replace_random">Replace with a random recipe</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="random_breakfast">Random breakfast</string>
+    <string name="random_lunch">Random lunch</string>
     <string name="random_dinner">Random dinner</string>
     <string name="random_side">Random side</string>
-    <string name="random_meal">Random meal</string>
+    <string name="random_snack">Random snack</string>
+    <string name="random_drink">Random drink</string>
+    <string name="random_dessert">Random dessert</string>
     <string name="add_day_to_list">Add day to shopping list</string>
     <string name="add_week_to_list">Add week to shopping list</string>
     <string name="add_all_to_list">Add all to shopping list</string>
@@ -87,7 +85,11 @@
     <!-- Meal editor -->
     <string name="recipe">Recipe</string>
     <string name="note">Note</string>
+    <string name="week">Week</string>
+    <string name="previous_week">Previous week</string>
+    <string name="next_week">Next week</string>
     <string name="day">Day</string>
+    <string name="days">Days</string>
     <string name="add_day">Add day</string>
     <string name="remove_day">Remove day</string>
     <string name="meal_type">Meal</string>
