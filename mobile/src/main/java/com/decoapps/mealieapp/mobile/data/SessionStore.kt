@@ -5,6 +5,8 @@ import android.util.Base64
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.decoapps.mealieapp.shared.security.Sealed
+import com.decoapps.mealieapp.shared.security.TokenCipher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -25,7 +27,7 @@ class SessionStore(private val context: Context) {
         val iv = prefs[TOKEN_IV] ?: return@map null
         val data = prefs[TOKEN_DATA] ?: return@map null
         runCatching {
-            Session(url, TokenCipher.decrypt(TokenCipher.Sealed(iv.decode(), data.decode())), prefs[CERTIFICATE])
+            Session(url, TokenCipher.decrypt(Sealed(iv.decode(), data.decode())), prefs[CERTIFICATE])
         }.getOrNull()
     }
 

@@ -187,16 +187,21 @@ same whichever route is used.
   - Failures have a reason the watch can show: no phone, phone app missing,
     not signed in, local network permission (Android 17), server unreachable,
     timeout, answer too large, version mismatch.
-- **Direct** (not built yet, for hybrid mode): the watch calls Mealie itself
-  with an OkHttp engine, on whatever network it has (Wi-Fi, LTE, or Bluetooth
-  through the phone).
+- **Direct** (`DirectRoute`, hybrid mode only): the watch calls Mealie itself
+  with a second `MealieClient` on an OkHttp engine, on whatever network it has (Wi-Fi, LTE, or Bluetooth
+  through the phone). `HybridRoute` chooses between the two, below the
+  `RelayEngine`, so nothing above it knows which route was used.
 
 ### Policy
 
 - **Default: relay only.** The API token never leaves the phone.
 - **Hybrid mode is opt-in.** Only then does the phone send the token (and the
-  approved server certificate, see *Security*) to the watch. Turning it off
-  deletes them from the watch.
+  approved server certificate, see *Security*) to the watch. Turning it off,
+  or signing out, deletes them from the watch.
+- The token is never put in a data item, which would stay on both devices. The
+  phone publishes a random id with the watch's settings; the watch asks for the
+  token with a message showing that id, and the phone answers only if it is the
+  current one.
 
 With hybrid mode on:
 
@@ -211,7 +216,11 @@ With hybrid mode on:
    - at the next request after the watch's network changes (for example it
      joins or leaves a Wi-Fi network), so it switches back as soon as you get
      home.
-4. **Timeouts**: short for direct (about 3 s to connect), because an
+4. **Only a success counts** as an answer of the direct route: a login page or
+   a refusal may come from something in between. The same error on both routes
+   (a deleted recipe) does not count against it.
+5. **Without the phone**, a read tries the direct route at any time.
+6. **Timeouts**: short for direct (about 3 s to connect), because an
    unreachable VPN server shows up as a timeout; longer for the relay.
 
 ### Writes
@@ -264,7 +273,8 @@ Bluetooth round trip, the call to Mealie). To keep the watch responsive:
   other certificate is refused: the app shows that the certificate changed,
   and the user disconnects and connects again to review the new one. The app
   never accepts *any* certificate. The watch uses the phone's connection, so
-  it inherits the approved certificate.
+  it inherits the approved certificate; in hybrid mode it gets its fingerprint
+  and accepts exactly that one.
 - **User-installed CAs** (for example a home CA) are trusted through the
   network security config, which also allows plain HTTP.
 - **Data Layer**: encrypted between paired devices and limited to apps signed

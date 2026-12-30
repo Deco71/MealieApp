@@ -77,7 +77,7 @@
   <tr><td>Phone</td><td>Mealie</td><td>HTTP(S), with the token</td></tr>
   <tr><td>Watch</td><td>Phone</td><td>Request messages, answered by the relay service: reads, and ticks on the shopping list</td></tr>
   <tr><td>Phone ↔ watch</td><td>each other</td><td>Data items: ticks, watch settings. "Send to watch": a link. Shopping list ticks: messages</td></tr>
-  <tr><td>Watch</td><td>Mealie</td><td><b>Never directly</b></td></tr>
+  <tr><td>Watch</td><td>Mealie</td><td><b>Not directly</b>, unless the user turned on <a href="algorithms/watch-request.html#hybrid">hybrid mode</a></td></tr>
   <tr><td><code>shared</code></td><td>the apps</td><td>Never. The apps depend on it, not the other way round</td></tr>
 </table>
 
@@ -133,7 +133,7 @@
 <h2 id="principles">Design principles</h2>
 <table>
   <tr><th>Principle</th><th>What it means in the code</th></tr>
-  <tr><td>The token stays on the phone</td><td>The watch sends paths; the phone adds address and token.</td></tr>
+  <tr><td>The token stays on the phone</td><td>The watch sends paths; the phone adds address and token. Only <a href="algorithms/watch-request.html#hybrid">hybrid mode</a>, which the user must turn on, gives the watch an encrypted copy.</td></tr>
   <tr><td>Never lose the user's data</td><td>Existing objects are changed as raw JSON. <a href="algorithms/safe-updates.html">Why and how</a></td></tr>
   <tr><td>Never trust "any" certificate</td><td>One exact fingerprint, approved by the user.</td></tr>
   <tr><td>Screens are functions of state</td><td>A view model with one state object, a stateless content function.</td></tr>

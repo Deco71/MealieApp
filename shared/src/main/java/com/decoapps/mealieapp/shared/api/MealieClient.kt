@@ -21,6 +21,8 @@ import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Client for the Mealie v3 REST API.
@@ -34,6 +36,8 @@ class MealieClient(
     baseUrl: String,
     private val tokenProvider: suspend () -> String?,
     engine: HttpClientEngine = OkHttp.create(),
+    connectTimeout: Duration = 10.seconds,
+    requestTimeout: Duration = 30.seconds,
 ) : AutoCloseable {
 
     /** Base URL without trailing slash, e.g. https://example.lan/mealie. */
@@ -50,8 +54,8 @@ class MealieClient(
     internal val http = HttpClient(engine) {
         install(ContentNegotiation) { json(json) }
         install(HttpTimeout) {
-            connectTimeoutMillis = 10_000
-            requestTimeoutMillis = 30_000
+            connectTimeoutMillis = connectTimeout.inWholeMilliseconds
+            requestTimeoutMillis = requestTimeout.inWholeMilliseconds
         }
         defaultRequest { url("${this@MealieClient.baseUrl}/") }
         expectSuccess = false
@@ -104,13 +108,13 @@ class MealieClient(
 
     /**
      * GET [path] (relative to the server, with query) and return the answer as is,
-     * errors included. Used by the phone to relay the watch's requests.
+     * errors included. Used for what the watch asks. Images are served without a token, so none is sent.
      */
     suspend fun getRaw(path: String): RawResponse {
         val response = http.request {
             method = HttpMethod.Get
             url(path.removePrefix("/"))
-            tokenProvider()?.let { bearerAuth(it) }
+            if (!path.startsWith("/api/media/")) tokenProvider()?.let { bearerAuth(it) }
         }
         return RawResponse(response.status.value, response.contentType()?.toString(), response.readRawBytes())
     }

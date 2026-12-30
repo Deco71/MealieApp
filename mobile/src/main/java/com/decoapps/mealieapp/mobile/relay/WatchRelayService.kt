@@ -9,6 +9,7 @@ import com.decoapps.mealieapp.mobile.MealieApplication
 import com.decoapps.mealieapp.shared.api.MealieApiException
 import com.decoapps.mealieapp.shared.api.MealieClient
 import com.decoapps.mealieapp.shared.api.tls.pinMismatch
+import com.decoapps.mealieapp.shared.relay.DirectAccess
 import com.decoapps.mealieapp.shared.relay.RelayError
 import com.decoapps.mealieapp.shared.relay.RelayProtocol
 import com.decoapps.mealieapp.shared.relay.RelayRequest
@@ -28,7 +29,8 @@ import kotlinx.coroutines.withTimeout
  * Mealie is called with the phone's own server address, encrypted token and
  * network (VPN included). It is never an open proxy: only GET requests to
  * Mealie's API on the configured server are relayed, and the only change it
- * makes for the watch is ticking a shopping list item.
+ * makes for the watch is ticking a shopping list item. The token leaves the phone
+ * only in hybrid mode, for the watch the user turned it on for.
  */
 class WatchRelayService : WearableListenerService() {
 
@@ -38,6 +40,7 @@ class WatchRelayService : WearableListenerService() {
         val response = when (path) {
             RelayProtocol.PATH -> runBlocking { read(request) }
             RelayProtocol.CHECK_PATH -> runBlocking { checkItem(request) }
+            RelayProtocol.ACCESS_PATH -> runBlocking { directAccess(request) }
             else -> return null
         }
         val encoded = RelayProtocol.encodeResponse(response)
@@ -79,6 +82,16 @@ class WatchRelayService : WearableListenerService() {
                 RelayResponse(e.status, null, ByteArray(0), message = e.message)
             }
         }
+    }
+
+    /** Hybrid mode: what the watch needs to call the server itself, if the user said so and still does. */
+    private suspend fun directAccess(consent: ByteArray): RelayResponse {
+        val container = (application as MealieApplication).container
+        val allowed = container.settingsStore.watch.first().directAccess
+        if (allowed == null || allowed != consent.decodeToString()) return RelayResponse.failure(RelayError.NOT_ALLOWED)
+        val session = container.sessionStore.session.first() ?: return RelayResponse.failure(RelayError.NOT_SIGNED_IN)
+        val access = DirectAccess(session.serverUrl, session.token, session.certificateSha256)
+        return RelayResponse(200, "application/json", RelayProtocol.encodeAccess(access))
     }
 
     /** Runs [ask] with the user's server, or says why it cannot. */

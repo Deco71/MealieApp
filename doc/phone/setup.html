@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Setup &amp; session</div>
 <h1>Setup &amp; session</h1>
 <p class="tldr">Connecting to a server, with the two security questions, and keeping the token encrypted.</p>
-<p class="files">SessionStore.kt · 56 · TokenCipher.kt · 52 · SetupViewModel.kt · 115 · SetupScreen.kt · 156 · CertificateDialog.kt · 90</p>
+<p class="files">SessionStore.kt · 58 · TokenCipher.kt · 58 · SetupViewModel.kt · 115 · SetupScreen.kt · 156 · CertificateDialog.kt · 90</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -38,7 +38,7 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/setup/CertificateDialog.kt" data-sym="fun CertificateDialog(">CertificateDialog</a></td><td>Subject, issuer, validity, fingerprint in four lines.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/SessionStore.kt" data-sym="data class Session(">Session</a></td><td><code>serverUrl</code>, <code>token</code>, <code>certificateSha256</code> or null.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/SessionStore.kt" data-sym="class SessionStore(">SessionStore</a></td><td><code>session</code> as a flow; <code>save</code>, <code>clear</code>.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/TokenCipher.kt" data-sym="object TokenCipher">TokenCipher</a></td><td>AES-256-GCM with a Keystore key.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/security/TokenCipher.kt" data-sym="object TokenCipher">TokenCipher</a></td><td>AES-256-GCM with a Keystore key. In <code>shared</code>: the watch uses it too, in <a href="../algorithms/watch-request.html#hybrid">hybrid mode</a>.</td></tr>
 </table>
 
 <h2 id="flow">Flow</h2>
@@ -109,7 +109,7 @@ certificate_sha256 = 3F:A2:…          (only for an approved certificate; not a
 </div></details>
 <details><summary>Walkthrough: TokenCipher <span class="lvl">depth 3 · line by line</span></summary><div class="body">
 <div class="walk">
-<pre><b class="n"></b>fun encrypt(plain: String): Sealed {
+<pre><b class="n"></b>override fun encrypt(plain: String): Sealed {
 <b class="n"></b>    val cipher = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;)
 <b class="n"></b>        .apply { init(Cipher.ENCRYPT_MODE, key()) }
 <b class="n">1</b>    return Sealed(cipher.iv, cipher.doFinal(plain.encodeToByteArray()))
