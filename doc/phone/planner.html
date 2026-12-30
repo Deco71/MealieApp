@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Meal planner</div>
 <h1>Meal planner</h1>
 <p class="tldr">The meal plan for a range of days: view, change servings, move by dragging, random meals, send to a shopping list.</p>
-<p class="files">MealPlannerViewModel.kt · 391 · MealPlannerScreen.kt · 514 · MealCards.kt · 180 · DateText.kt · 31 · PlanDrag.kt · 345</p>
+<p class="files">MealPlannerViewModel.kt · 389 · MealPlannerScreen.kt · 482 · MealCards.kt · 180 · DateText.kt · 31 · PlanDrag.kt · 345</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -22,7 +22,7 @@
   <li>Photo cards with servings buttons. Editing, the dice and removing are in each card's menu.</li>
   <li>Adds a meal from the + of a day or week, or from the button at the bottom, which also <a href="../phone/meal-editor.html#when">asks when</a>.</li>
   <li>Adds Mealie's random meals, for a day or a week: one menu entry for each meal type.</li>
-  <li>Sends the ingredients of a day, a week or the whole range to a shopping list.</li>
+  <li>Sends the ingredients of a day or a week to a shopping list.</li>
   <li>Long press on a meal and drag it: to another place among the meals of its type, to another meal type (from lunch to dinner), to another day, or to a whole week and back.</li>
   <li>Reads the plan again when a recipe is deleted or edited on its page.</li>
   <li>After every change on the server it reloads the range. Only a dragged meal is shown in its new place before the server answers.</li>
@@ -44,7 +44,7 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun openNewAnyTime()">openNewAnyTime</a></td><td>The button at the bottom: proposes the week of today, or the first one on screen.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun saveEditor()">saveEditor</a></td><td>Saves the <a href="../phone/meal-editor.html">meal editor</a>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun addToShoppingList(">addToShoppingList</a></td><td>Sends recipes with their scale.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="sealed interface ShoppingTarget">ShoppingTarget</a></td><td><code>Day</code>, <code>Week</code> or <code>All</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="sealed interface ShoppingTarget">ShoppingTarget</a></td><td><code>Day</code> or <code>Week</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerScreen.kt" data-sym="fun MealPlannerScreen(">MealPlannerScreen</a></td><td>Wires the view model, editor sheet and list picker.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerScreen.kt" data-sym="fun &lt;A&gt; MealPlannerContent(">MealPlannerContent</a></td><td>The stateless screen.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerScreen.kt" data-sym="interface DayActions">DayActions</a></td><td>Callbacks of a day or week block.</td></tr>
@@ -88,7 +88,6 @@ vm.changeServings(entry, up = true)             // serves 4, scale 1.0 → PUT r
   <tr><th>Target</th><th>Entries</th></tr>
   <tr><td>Day</td><td>That day's own entries. Whole-week meals are not included.</td></tr>
   <tr><td>Week</td><td>The week block's entries.</td></tr>
-  <tr><td>All</td><td>Everything on screen, whole-week meals included.</td></tr>
 </table>
 <p>Notes have no recipe and are skipped. If nothing is left, a message says so.</p>
 </div></details>

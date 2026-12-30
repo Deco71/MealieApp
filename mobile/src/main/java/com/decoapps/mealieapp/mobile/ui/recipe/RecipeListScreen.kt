@@ -30,17 +30,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -50,7 +47,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -93,8 +89,7 @@ import com.decoapps.mealieapp.shared.recipe.times
 fun RecipeListScreen(
     viewModel: RecipeListViewModel,
     onOpenRecipe: (slug: String, edit: Boolean) -> Unit,
-    onLogout: () -> Unit,
-    onSettings: (() -> Unit)? = null,
+    accountMenu: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -127,8 +122,7 @@ fun RecipeListScreen(
         onOpen = { onOpenRecipe(it.slug, false) },
         onImport = viewModel::openImport,
         onCreate = viewModel::openCreate,
-        onLogout = onLogout,
-        onSettings = onSettings,
+        accountMenu = accountMenu,
         bottomBar = bottomBar,
     )
 
@@ -162,13 +156,11 @@ fun RecipeListContent(
     onOpen: (RecipeSummary) -> Unit,
     onImport: () -> Unit,
     onCreate: () -> Unit,
-    onLogout: () -> Unit,
-    onSettings: (() -> Unit)? = null,
+    accountMenu: @Composable () -> Unit = {},
     onFilter: (RecipeFilter) -> Unit = {},
     onOrganizers: (OrganizerKind) -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -210,26 +202,7 @@ fun RecipeListContent(
                             }
                         }
                     }
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            if (onSettings != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.settings)) },
-                                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                                    onClick = { menuOpen = false; onSettings() },
-                                )
-                                HorizontalDivider()
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.logout)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Logout, null) },
-                                onClick = { menuOpen = false; onLogout() },
-                            )
-                        }
-                    }
+                    accountMenu()
                 },
             )
         },

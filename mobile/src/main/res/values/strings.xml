@@ -64,7 +64,6 @@
     <string name="random_dessert">Random dessert</string>
     <string name="add_day_to_list">Add day to shopping list</string>
     <string name="add_week_to_list">Add week to shopping list</string>
-    <string name="add_all_to_list">Add all to shopping list</string>
     <string name="cooked_today">I cooked it today</string>
     <string name="made_title">I cooked it</string>
     <string name="made_done">Saved as cooked</string>
@@ -252,4 +251,19 @@
     <string name="match_any">Any of them</string>
     <string name="match_all">All of them</string>
     <string name="show_recipes">Show recipes</string>
+
+    <!-- Account menu, profile and about -->
+    <string name="account_menu">Account and app</string>
+    <string name="profile">Profile</string>
+    <string name="about">About the app</string>
+    <string name="profile_change_photo">Change photo</string>
+    <string name="profile_full_name">Full name</string>
+    <string name="profile_username">Username</string>
+    <string name="profile_email">Email</string>
+    <string name="profile_saved">Profile saved</string>
+    <string name="profile_photo_saved">Photo changed</string>
+    <string name="profile_refused">Mealie refused the change: another user may already have this username or email.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_mealie_version">Mealie %1$s</string>
+    <string name="about_credits">An unofficial client for Mealie, under the MIT License. The icon is “silverware-variant” by Pictogrammers, under the Apache License 2.0.</string>
 </resources>

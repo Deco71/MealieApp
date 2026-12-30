@@ -18,7 +18,7 @@
 
 <h2 id="what">What it does</h2>
 <ul>
-  <li>Is in the menus only for those who have a watch with the app: there is nothing else to set.</li>
+  <li>Is in the <a href="../phone/profile.html">account menu</a> only for those who have a watch with the app: there is nothing else to set.</li>
   <li>Keeps the settings on the phone, in DataStore.</li>
   <li>Sends the watch's settings to it as a <a href="../glossary.html#data-item">data item</a>, which the Data Layer keeps until the watch is back.</li>
   <li>Asks before turning on the direct access (<a href="../algorithms/watch-request.html#hybrid">hybrid mode</a>), because it copies the token to the watch. With an <code>http://</code> server it adds a warning.</li>
@@ -80,7 +80,7 @@ data class WatchSettings(
 </div>
 </div></details>
 <details><summary>Who sees the settings <span class="lvl">depth 2</span></summary><div class="body">
-<p>The three tabs take <code>onSettings</code>, and leave the entry out when it is null. <code>MainNavigation</code> passes it only if <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/watch/WatchLauncher.kt" data-sym="val hasWatch: Flow">hasWatch</a> is true: some watch of the user has the app, connected or not, so the entry does not come and go with the Bluetooth. It is asked again each time the app returns to the screen.</p>
+<p><code>AccountMenu</code> takes <code>onSettings</code>, and leaves the entry out when it is null. <code>MainNavigation</code> passes it only if <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/watch/WatchLauncher.kt" data-sym="val hasWatch: Flow">hasWatch</a> is true: some watch of the user has the app, connected or not, so the entry does not come and go with the Bluetooth. It is asked again each time the app returns to the screen.</p>
 <p>A first setting that is not about the watch needs the entry always there, and this check around the "Watch" section instead.</p>
 </div></details>
 <div class="gotcha">The settings are sent when a switch changes and when the phone app opens. If sending fails, the watch keeps the old value until then.</div>

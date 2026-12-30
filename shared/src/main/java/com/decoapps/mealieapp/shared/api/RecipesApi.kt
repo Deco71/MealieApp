@@ -1,10 +1,6 @@
 package com.decoapps.mealieapp.shared.api
 
 import kotlinx.serialization.json.contentOrNull
-import io.ktor.http.HttpHeaders
-import io.ktor.http.Headers
-import io.ktor.client.request.forms.formData
-import io.ktor.client.request.forms.MultiPartFormDataContent
 import com.decoapps.mealieapp.shared.api.model.Page
 import com.decoapps.mealieapp.shared.api.model.Recipe
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
@@ -108,20 +104,7 @@ class RecipesApi internal constructor(private val client: MealieClient) {
 
     /** Gives a timeline event its picture. There is only one: a second call replaces it. */
     suspend fun setTimelineImage(eventId: String, jpeg: ByteArray) {
-        client.call(HttpMethod.Put, "api/recipes/timeline/events/$eventId/image") {
-            timeout { requestTimeoutMillis = UPLOAD_TIMEOUT_MILLIS; socketTimeoutMillis = UPLOAD_TIMEOUT_MILLIS }
-            setBody(
-                MultiPartFormDataContent(
-                    formData {
-                        append("image", jpeg, Headers.build {
-                            append(HttpHeaders.ContentType, ContentType.Image.JPEG.toString())
-                            append(HttpHeaders.ContentDisposition, "filename=\"image.jpg\"")
-                        })
-                        append("extension", "jpg")
-                    },
-                ),
-            )
-        }
+        client.upload(HttpMethod.Put, "api/recipes/timeline/events/$eventId/image", "image", jpeg) { append("extension", "jpg") }
     }
 
     /**
@@ -179,7 +162,6 @@ class RecipesApi internal constructor(private val client: MealieClient) {
 
     private companion object {
         const val IMPORT_TIMEOUT_MILLIS = 90_000L
-        const val UPLOAD_TIMEOUT_MILLIS = 90_000L
     }
 
     private fun path(slug: String) = "api/recipes/${slug.encodeURLPathPart()}"

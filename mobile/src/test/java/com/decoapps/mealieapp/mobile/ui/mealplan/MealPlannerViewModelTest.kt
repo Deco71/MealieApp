@@ -264,7 +264,7 @@ class MealPlannerViewModelTest {
 
     @Test
     fun `the shopping list dialog closes when the lists cannot be loaded`() {
-        viewModel.openShoppingPicker(ShoppingTarget.All)
+        viewModel.openShoppingPicker(ShoppingTarget.Day(monday))
         waitUntil("the error") { viewModel.state.value.message != null }
         assertNull(viewModel.state.value.shoppingPicker)
         assertEquals(R.string.error_server, viewModel.state.value.message?.message)

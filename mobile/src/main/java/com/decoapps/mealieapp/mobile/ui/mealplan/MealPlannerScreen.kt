@@ -31,14 +31,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.RiceBowl
 import androidx.compose.material.icons.outlined.SoupKitchen
 import androidx.compose.material3.DateRangePicker
@@ -91,8 +89,7 @@ import kotlinx.datetime.LocalDate
 fun MealPlannerScreen(
     viewModel: MealPlannerViewModel,
     onOpenRecipe: (slug: String) -> Unit,
-    onLogout: () -> Unit,
-    onSettings: (() -> Unit)? = null,
+    accountMenu: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -134,8 +131,7 @@ fun MealPlannerScreen(
         onShiftRange = viewModel::shiftRange,
         onSetRange = viewModel::setRange,
         onRefresh = viewModel::refresh,
-        onLogout = onLogout,
-        onSettings = onSettings,
+        accountMenu = accountMenu,
         bottomBar = bottomBar,
     )
 
@@ -184,11 +180,9 @@ fun <A> MealPlannerContent(
     onShiftRange: (forward: Boolean) -> Unit,
     onSetRange: (LocalDate, LocalDate) -> Unit,
     onRefresh: () -> Unit,
-    onLogout: () -> Unit,
-    onSettings: (() -> Unit)? = null,
+    accountMenu: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) where A : MealActions, A : DayActions {
-    var menuOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val drag = remember(listState) { PlanDragState(listState) }
     val layout = remember(state.layout, drag.opened) { state.layout.withEveryType(drag.opened) }
@@ -197,33 +191,7 @@ fun <A> MealPlannerContent(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.meal_plan_title)) },
-                actions = {
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.add_all_to_list)) },
-                                leadingIcon = { Icon(Icons.Outlined.AddShoppingCart, null) },
-                                onClick = { menuOpen = false; actions.toShoppingList(ShoppingTarget.All) },
-                            )
-                            if (onSettings != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.settings)) },
-                                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                                    onClick = { menuOpen = false; onSettings() },
-                                )
-                            }
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.logout)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Logout, null) },
-                                onClick = { menuOpen = false; onLogout() },
-                            )
-                        }
-                    }
-                },
+                actions = { accountMenu() },
             )
         },
         floatingActionButton = {

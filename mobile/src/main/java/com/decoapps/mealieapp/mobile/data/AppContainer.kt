@@ -45,6 +45,15 @@ class AppContainer(private val context: Context) {
             .also { cached = session to it }
     }
 
+    private var accountFor: Pair<MealieClient, Account>? = null
+
+    /** The user of [client]'s session. */
+    @Synchronized
+    fun account(client: MealieClient): Account {
+        accountFor?.let { (c, account) -> if (c === client) return account }
+        return Account(client).also { accountFor = client to it }
+    }
+
     private var shoppingFor: Pair<MealieClient, ShoppingRepository>? = null
     private var shoppingScope: CoroutineScope? = null
 
@@ -74,6 +83,7 @@ class AppContainer(private val context: Context) {
             shoppingScope?.cancel()
             shoppingScope = null
             shoppingFor = null
+            accountFor = null
             context.filesDir.listFiles { file -> file.name.startsWith(SHOPPING_FILE) }?.forEach { it.delete() }
         }
     }

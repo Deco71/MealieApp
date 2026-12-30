@@ -86,7 +86,7 @@ class PlanDragTest {
             MealPlannerContent(
                 state = MealPlannerState(monday, sunday, monday, entries = entries, layout = buildPlanLayout(entries, monday, sunday)),
                 actions = actions, snackbar = SnackbarHostState(),
-                onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {}, onLogout = {},
+                onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {},
             )
         }
     }

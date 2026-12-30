@@ -7,14 +7,20 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.forms.FormBuilder
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -96,6 +102,28 @@ class MealieClient(
             setBody(body)
         }
 
+    /** Sends a JPEG as the form field [field], with any other fields in [form]. */
+    internal suspend fun upload(
+        method: HttpMethod,
+        path: String,
+        field: String,
+        jpeg: ByteArray,
+        form: FormBuilder.() -> Unit = {},
+    ): HttpResponse = call(method, path) {
+        timeout { requestTimeoutMillis = UPLOAD_TIMEOUT_MILLIS; socketTimeoutMillis = UPLOAD_TIMEOUT_MILLIS }
+        setBody(
+            MultiPartFormDataContent(
+                formData {
+                    append(field, jpeg, Headers.build {
+                        append(HttpHeaders.ContentType, ContentType.Image.JPEG.toString())
+                        append(HttpHeaders.ContentDisposition, "filename=\"image.jpg\"")
+                    })
+                    form()
+                },
+            ),
+        )
+    }
+
     /**
      * Read-modify-write: GET the object as raw JSON, change it with [transform], PUT it back.
      * Fields the app does not know about are sent back untouched, so a newer
@@ -125,6 +153,8 @@ class MealieClient(
     override fun close() = http.close()
 
     companion object {
+        private const val UPLOAD_TIMEOUT_MILLIS = 90_000L
+
         /** Adds https:// when no scheme is given and drops trailing slashes. */
         fun normalizeBaseUrl(url: String): String {
             val trimmed = url.trim().trimEnd('/')

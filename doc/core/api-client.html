@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: talking to Mealie · API client</div>
 <h1>API client</h1>
 <p class="tldr">One small Ktor client for the Mealie v3 REST API, used unchanged by the phone and the watch.</p>
-<p class="files">MealieClient.kt · 134 · MealieApiException.kt · 46 · AppApi.kt · 37 · AndroidManifest.xml · 9</p>
+<p class="files">MealieClient.kt · 164 · MealieApiException.kt · 46 · AppApi.kt · 57 · AndroidManifest.xml · 9</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -31,6 +31,7 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="class MealieClient(">MealieClient</a></td><td>The client. <code>AutoCloseable</code>: <code>close()</code> shuts its connections.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="internal suspend fun call(">call</a></td><td>Every normal request goes through here: method, path, token, error check.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="internal suspend inline fun &lt;reified T&gt; callWithBody(">callWithBody</a></td><td><code>call</code> with a JSON body.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="internal suspend fun upload(">upload</a></td><td><code>call</code> with a JPEG in a multipart form. 90 s timeout.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="internal suspend fun modify(">modify</a></td><td><a href="../glossary.html#read-modify-write">Read-modify-write</a>: GET raw JSON, change it, PUT it back.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="suspend fun getRaw(">getRaw</a></td><td>GET that returns status, content type and bytes as they are, errors included. Only the <a href="../phone/relay-service.html">relay service</a> uses it.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieClient.kt" data-sym="fun normalizeBaseUrl(">normalizeBaseUrl</a></td><td>Trims, drops trailing slashes, adds <code>https://</code> when there is no scheme.</td></tr>
@@ -38,6 +39,8 @@
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="suspend fun checkServer()">checkServer</a></td><td><code>about()</code> plus the "v3 or later" check.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="fun majorVersion(">majorVersion</a></td><td><code>&quot;v3.33.0&quot;</code> → <code>3</code>; <code>null</code> for names like <code>&quot;nightly&quot;</code>, which are accepted.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="suspend fun self()">self</a></td><td><code>GET api/users/self</code>: whose token this is. Doubles as a token check.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="suspend fun updateSelf(">updateSelf</a></td><td>The user changed: <code>GET api/users/self</code>, then <code>PUT api/users/{id}</code>.</td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/AppApi.kt" data-sym="suspend fun setImage(">setImage</a></td><td><code>POST api/users/{id}/image</code>: the user's picture, as the form field <code>profile</code>.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieApiException.kt" data-sym="open class MealieApiException(">MealieApiException</a></td><td>Mealie answered with an HTTP error; <code>status</code> and a readable <code>message</code>.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieApiException.kt" data-sym="class MealieUnauthorizedException(">MealieUnauthorizedException</a></td><td>401 or 403, or no token at all.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/MealieApiException.kt" data-sym="class MealieNotFoundException(">MealieNotFoundException</a></td><td>404.</td></tr>

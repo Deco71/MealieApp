@@ -14,13 +14,13 @@
 <div class="crumbs">Phone app · App shell &amp; navigation</div>
 <h1>App shell &amp; navigation</h1>
 <p class="tldr">How the phone app starts, decides between setup and content, and moves between screens.</p>
-<p class="files">AndroidManifest.xml · 59 · MainActivity.kt · 31 · MealieApplication.kt · 29 · AppContainer.kt · 84 · MealieRoot.kt · 58 · MainNavigation.kt · 175 · ServerImageCalls.kt · 36</p>
+<p class="files">AndroidManifest.xml · 59 · MainActivity.kt · 31 · MealieApplication.kt · 29 · AppContainer.kt · 94 · MealieRoot.kt · 58 · MainNavigation.kt · 208 · ServerImageCalls.kt · 36</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>One process-wide <a href="../glossary.html#appcontainer">AppContainer</a> holds the stores, the watch helpers and the current API client. No dependency injection library.</li>
   <li><code>MealieRoot</code> shows setup until a <a href="../glossary.html#session">Session</a> is saved, then the app.</li>
-  <li><code>MainNavigation</code> has six screens: three tabs, plus recipe, recipe editor and settings on top.</li>
+  <li><code>MainNavigation</code> has seven screens: three tabs, plus recipe, recipe editor, profile and settings on top. The tabs share the <a href="../phone/profile.html">account menu</a>.</li>
   <li>Each screen gets its view model with the client passed in by hand.</li>
 </ul>
 
@@ -28,7 +28,7 @@
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/MealieApplication.kt" data-sym="class MealieApplication">MealieApplication</a></td><td>Creates the container and Coil's image loader. The relay service uses the container too, with no screen open.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="class AppContainer(">AppContainer</a></td><td><code>sessionStore</code>, <code>settingsStore</code>, <code>cookingSync</code>, <code>watchLauncher</code>, <code>client(session)</code>, <code>imageCalls</code>, <code>shopping(client)</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="class AppContainer(">AppContainer</a></td><td><code>sessionStore</code>, <code>settingsStore</code>, <code>cookingSync</code>, <code>watchLauncher</code>, <code>client(session)</code>, <code>imageCalls</code>, <code>account(client)</code>, <code>shopping(client)</code>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="fun client(session">client</a></td><td>The client for a session, reused while the session does not change.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/ServerImageCalls.kt" data-sym="class ServerImageCalls(">ServerImageCalls</a></td><td>Network calls for images, with the certificate approved for the server.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/AppContainer.kt" data-sym="fun shopping(client">shopping</a></td><td>The <a href="../core/shopping.html">shopping list</a> of a server, one file each.</td></tr>
@@ -47,7 +47,8 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data object ShoppingRoute">ShoppingRoute</a></td><td><a href="../phone/shopping.html">Shopping list</a></td><td>Tab</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data class RecipeRoute(">RecipeRoute</a></td><td><a href="../phone/recipe-detail.html">Recipe detail</a></td><td>By slug</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data class RecipeEditRoute(">RecipeEditRoute</a></td><td><a href="../phone/recipe-editor.html">Recipe editor</a></td><td>By slug</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data object SettingsRoute">SettingsRoute</a></td><td><a href="../phone/settings.html">Settings</a></td><td>From any tab's menu, if <a href="../phone/settings.html">there is a watch</a></td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data object SettingsRoute">SettingsRoute</a></td><td><a href="../phone/settings.html">Settings</a></td><td>From the account menu, if <a href="../phone/settings.html">there is a watch</a></td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/MainNavigation.kt" data-sym="data object ProfileRoute">ProfileRoute</a></td><td><a href="../phone/profile.html">Profile</a></td><td>From the account menu</td></tr>
 </table>
 
 <h2 id="manifest">Manifest</h2>

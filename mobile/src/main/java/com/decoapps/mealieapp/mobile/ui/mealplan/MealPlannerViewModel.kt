@@ -44,7 +44,6 @@ import kotlinx.serialization.json.JsonPrimitive
 sealed interface ShoppingTarget {
     data class Day(val date: LocalDate) : ShoppingTarget
     data class Week(val start: LocalDate) : ShoppingTarget
-    data object All : ShoppingTarget
 }
 
 data class ShoppingPickerState(
@@ -326,7 +325,6 @@ class MealPlannerViewModel(
         return when (target) {
             is ShoppingTarget.Day -> s.entries.filter { it.endDate == null && it.date == target.date }
             is ShoppingTarget.Week -> s.entries.filter { it.endDate != null && it.date == target.start }
-            ShoppingTarget.All -> s.entries
         }
     }
 

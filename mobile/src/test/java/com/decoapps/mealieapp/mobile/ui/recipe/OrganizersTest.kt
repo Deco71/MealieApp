@@ -150,7 +150,7 @@ class OrganizersTest {
         show {
             RecipeListContent(
                 RecipeListState(filter = filter), SnackbarHostState(), { null }, onQuery = {}, onSort = {}, onRefresh = {}, onLoadMore = {},
-                onOpen = {}, onImport = {}, onCreate = {}, onLogout = {}, onFilter = { changed = it },
+                onOpen = {}, onImport = {}, onCreate = {}, onFilter = { changed = it },
             )
         }
         shot("recipe-list-filtered")
