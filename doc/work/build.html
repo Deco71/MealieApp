@@ -40,6 +40,7 @@
   <tr><td>Build file</td><td><a class="src" data-src="mobile/build.gradle.kts" data-sym="applicationId = ">mobile</a></td><td><a class="src" data-src="wear/build.gradle.kts" data-sym="applicationId = ">wear</a></td><td><a class="src" data-src="shared/build.gradle.kts" data-sym="consumerProguardFiles">shared</a></td></tr>
 </table>
 <div class="gotcha">Phone and watch must have the same application id and be signed with the same key. Otherwise the Data Layer silently connects nothing.</div>
+<p>Version and release signing come from the outside: <code>-PappVersionCode</code>, <code>-PappVersionName</code> and the <code>RELEASE_*</code> variables. Without them a build is version 1 / 0.1 and the release APK is unsigned. See <a href="../work/ci-release.html">CI &amp; releases</a>.</p>
 
 <h2 id="libraries">Main libraries</h2>
 <table>
@@ -83,7 +84,7 @@
 </div></details>
 
 <h2 id="related">Related</h2>
-<p><a href="../work/tests.html">Tests</a> · <a href="../work/known-issues.html">Known issues &amp; gaps</a> · <a href="../core/theme.html">Generated colours</a></p>
+<p><a href="../work/tests.html">Tests</a> · <a href="../work/ci-release.html">CI &amp; releases</a> · <a href="../work/known-issues.html">Known issues &amp; gaps</a> · <a href="../core/theme.html">Generated colours</a></p>
 </main>
 </body>
 </html>

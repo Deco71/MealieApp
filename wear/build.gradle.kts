@@ -23,12 +23,27 @@ android {
         applicationId = "com.decoapps.mealieapp"
         minSdk = 35
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        // Release builds take both from the tag (see .github/workflows/release.yml).
+        // Phone: tag code × 10; watch: × 10 + 1, so the two never share a version code on Play.
+        versionCode = providers.gradleProperty("appVersionCode").map { it.toInt() * 10 + 1 }.getOrElse(1)
+        versionName = providers.gradleProperty("appVersionName").getOrElse("0.1")
+    }
+
+    signingConfigs {
+        // The release key comes from the environment (GitHub secrets in CI).
+        // Without it, release builds come out unsigned, as before.
+        val keystore = providers.environmentVariable("RELEASE_KEYSTORE").orNull
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = providers.environmentVariable("RELEASE_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD").get()
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
