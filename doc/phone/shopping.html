@@ -14,11 +14,13 @@
 <div class="crumbs">Phone app · Shopping list</div>
 <h1>Shopping list</h1>
 <p class="tldr">The "Shopping" tab: pick a list, tick, add, edit and delete items.</p>
-<p class="files">ShoppingViewModel.kt · 183 · ShoppingScreen.kt · 443 · ShoppingDialogs.kt · 158</p>
+<p class="files">ShoppingViewModel.kt · 216 · ShoppingScreen.kt · 473 · ShoppingDialogs.kt · 168</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li>Shows one list, grouped by label; ticked items move to "In the cart" at the bottom.</li>
+  <li>Adds an item by its text alone, or with quantity and label at once (the sliders icon beside the field).</li>
+  <li>An open item has a pencil (edit); a ticked one has a bin instead, which deletes it at once.</li>
   <li>Ticks through the shared <a href="../core/shopping.html">ShoppingRepository</a>, so they work offline.</li>
   <li>Everything else needs the server. After each change the list is read again.</li>
   <li>While on screen, follows the watch's ticks <a href="../core/shopping.html">at once</a>, and reads the list every 10 seconds for what others change.</li>
@@ -27,16 +29,17 @@
 <h2 id="map">Map</h2>
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="class ShoppingViewModel(">ShoppingViewModel</a></td><td>The repository's state plus what only this screen has: field, dialog, message.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="class ShoppingViewModel(">ShoppingViewModel</a></td><td>The repository's state plus what only this screen has: field, dialog, message, items just deleted.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="data class ShoppingUiState(">ShoppingUiState</a></td><td>Everything on screen. <code>refreshing</code> is only for the user's own pull; the regular updates stay quiet.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="sealed interface ShoppingDialog">ShoppingDialog</a></td><td><code>NewList</code>, <code>EditItem</code>, <code>DeleteList</code>, <code>DeleteChecked</code>.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="data class ItemDraft(">ItemDraft</a></td><td>An item being edited: quantity, note, label. Food and unit are shown, not changed.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="sealed interface ShoppingDialog">ShoppingDialog</a></td><td><code>NewList</code>, <code>EditItem</code> (also for a new item), <code>DeleteList</code>, <code>DeleteChecked</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="data class ItemDraft(">ItemDraft</a></td><td>An item being edited, or a new one (<code>item</code> is null): quantity, note, label. Food and unit are shown, not changed.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="private fun change(">change</a></td><td>A change on the server, then a refresh. On failure the dialog stays with what was typed.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingScreen.kt" data-sym="fun ShoppingScreen(">ShoppingScreen</a></td><td>Wires view model, regular updates and dialogs.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingScreen.kt" data-sym="fun ShoppingContent(">ShoppingContent</a></td><td>The stateless screen.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingScreen.kt" data-sym="interface ShoppingActions">ShoppingActions</a></td><td>Its callbacks.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingScreen.kt" data-sym="private fun AddField(">AddField</a></td><td>The field for a new item, drawn as one more row of the list. The plus adds what is typed, or starts the typing.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingDialogs.kt" data-sym="fun ShoppingDialogs(">ShoppingDialogs</a></td><td>The four dialogs.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingDialogs.kt" data-sym="fun ItemForm(">ItemForm</a></td><td>The form of the edit dialog, apart so it can be drawn in tests.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingDialogs.kt" data-sym="fun ItemForm(">ItemForm</a></td><td>The form of a new or edited item, apart so it can be drawn in tests.</td></tr>
 </table>
 
 <h2 id="example">Example</h2>
@@ -47,7 +50,11 @@ ItemDraft.of(item).copy(quantity = "x").canSave    // false</code></pre>
 <h2 id="how">How it works</h2>
 <details><summary>Adding an item <span class="lvl">depth 2</span></summary><div class="body">
 <p>The field empties at once, so the next item can be typed while this one is sent; if sending fails the text comes back, unless something new was typed. Items are sent with quantity 0: Mealie then shows "milk" and not "1 milk". Mealie picks a label by itself when it recognises the food.</p>
+<p><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="fun addWithDetails(">addWithDetails</a> opens the edit form for a new item, starting from the typed text. Cancelling leaves that text in the field. A label left on "Automatic" is not sent, so Mealie looks for one.</p>
 <p>An item equal to an unticked one is not added twice: Mealie adds the quantity to the existing one, and the answer has it under <code>updatedItems</code>.</p>
+</div></details>
+<details><summary>Deleting from the row <span class="lvl">depth 2</span></summary><div class="body">
+<p><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/shopping/ShoppingViewModel.kt" data-sym="fun delete(">delete</a> hides the item at once (<code>deleted</code> in the state) and then tells the server. If that fails the item comes back with a message. There is no question first: the item is already in the cart.</p>
 </div></details>
 <details><summary>A ticked item leaves its place <span class="lvl">depth 2</span></summary><div class="body">
 <p>With keys, <code>LazyColumn</code> follows the first visible item. When that one is ticked and moves to the cart, the list would scroll down after it. So at each change of the list the screen asks to stay at the same <i>position</i> (<code>requestScrollToItem</code>).</p>

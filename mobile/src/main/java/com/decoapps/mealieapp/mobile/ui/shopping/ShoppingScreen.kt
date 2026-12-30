@@ -1,5 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.shopping
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.RemoveDone
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -44,11 +46,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -62,7 +65,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -127,8 +133,10 @@ fun ShoppingScreen(
                 override fun select(listId: String) = viewModel.select(listId)
                 override fun check(item: ShoppingListItem, checked: Boolean) = viewModel.setChecked(item, checked)
                 override fun edit(item: ShoppingListItem) = viewModel.edit(item)
+                override fun delete(item: ShoppingListItem) = viewModel.delete(item)
                 override fun typeNewItem(text: String) = viewModel.setNewItem(text)
                 override fun addItem() = viewModel.addItem()
+                override fun addWithDetails() = viewModel.addWithDetails()
                 override fun refresh() = viewModel.refresh()
                 override fun openDialog(dialog: ShoppingDialog) = viewModel.setDialog(dialog)
                 override fun logout() = onLogout()
@@ -146,8 +154,10 @@ interface ShoppingActions {
     fun select(listId: String)
     fun check(item: ShoppingListItem, checked: Boolean)
     fun edit(item: ShoppingListItem)
+    fun delete(item: ShoppingListItem)
     fun typeNewItem(text: String)
     fun addItem()
+    fun addWithDetails()
     fun refresh()
     fun openDialog(dialog: ShoppingDialog)
     fun logout()
@@ -319,23 +329,37 @@ private fun ShoppingMenu(hasList: Boolean, hasChecked: Boolean, actions: Shoppin
     }
 }
 
+/** Drawn like one more row of the list, not as a box: it is always there and should not stand out. */
 @Composable
 private fun AddField(text: String, actions: ShoppingActions) {
-    OutlinedTextField(
+    val focus = remember { FocusRequester() }
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    TextField(
         value = text,
         onValueChange = actions::typeNewItem,
         placeholder = { Text(stringResource(R.string.shopping_add_item)) },
-        trailingIcon = {
-            IconButton(onClick = actions::addItem, enabled = text.isNotBlank()) {
-                Icon(Icons.Outlined.Add, stringResource(R.string.shopping_add_item))
+        leadingIcon = {
+            // With nothing to add yet, the plus starts the typing.
+            IconButton(onClick = { if (text.isBlank()) focus.requestFocus() else actions.addItem() }) {
+                Icon(
+                    Icons.Outlined.Add,
+                    stringResource(R.string.add),
+                    tint = if (text.isBlank()) quiet else MaterialTheme.colorScheme.primary,
+                )
             }
         },
+        trailingIcon = { SmallAction(Icons.Outlined.Tune, R.string.shopping_add_details, actions::addWithDetails) },
         singleLine = true,
         // The keyboard stays open, ready for the next item.
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { actions.addItem() }),
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
     )
 }
 
@@ -357,14 +381,20 @@ private fun ItemRow(item: ShoppingListItem, actions: ShoppingActions, modifier: 
             textDecoration = if (item.checked) TextDecoration.LineThrough else null,
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
         )
-        IconButton(onClick = { actions.edit(item) }) {
-            Icon(
-                Icons.Outlined.Edit,
-                stringResource(R.string.shopping_edit_item),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+        // What is in the cart needs no more changes: it can only go.
+        if (item.checked) {
+            SmallAction(Icons.Outlined.Delete, R.string.shopping_delete_item) { actions.delete(item) }
+        } else {
+            SmallAction(Icons.Outlined.Edit, R.string.shopping_edit_item) { actions.edit(item) }
         }
+    }
+}
+
+/** The quiet icon at the end of a row. */
+@Composable
+private fun SmallAction(icon: ImageVector, @StringRes description: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(icon, stringResource(description), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }
 

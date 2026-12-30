@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -44,7 +45,9 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -79,6 +82,8 @@ class ShoppingScreenTest {
 
     private val items = MutableList(25) { Item("id-$it", "Voce $it") }
 
+    private val created = mutableListOf<JsonObject>()
+
     @Volatile private var down = false
 
     private fun Item.json() =
@@ -92,8 +97,14 @@ class ShoppingScreenTest {
             when {
                 path == "lists" -> """{"page":1,"per_page":-1,"total":1,"total_pages":1,"items":[{"id":"l1","name":"Settimana"}]}"""
                 path == "lists/l1" -> """{"id":"l1","name":"Settimana","listItems":[${items.joinToString(",") { it.json() }}],"labelSettings":[]}"""
+                path == "items" && request.method == HttpMethod.Delete -> {
+                    request.url.parameters.getAll("ids")!!.forEach { id -> items.removeAll { it.id == id } }
+                    "{}"
+                }
+                path == "/api/groups/labels" -> """{"page":1,"per_page":-1,"total":1,"total_pages":1,"items":[{"id":"d","name":"Latticini"}]}"""
                 path == "items" && request.method == HttpMethod.Post -> {
-                    val item = Item("id-${items.size}", body!!["note"]!!.jsonPrimitive.content).also { items += it }
+                    created += body!!
+                    val item = Item("id-${items.size}", body["note"]!!.jsonPrimitive.content).also { items += it }
                     """{"createdItems":[${item.json()}],"updatedItems":[],"deletedItems":[]}"""
                 }
                 else -> {
@@ -145,6 +156,60 @@ class ShoppingScreenTest {
         assertTrue(repository.state.value.list!!.listItems.first { it.id == "id-5" }.checked)
     }
 
+    @Test
+    fun `a new item goes with all its details at once`() {
+        val (client, repository) = repository()
+        val viewModel = ShoppingViewModel(client, repository)
+        repository.select("l1")
+        waitUntil("the list") { repository.state.value.list != null }
+
+        viewModel.setNewItem("Latte ")
+        viewModel.addWithDetails()
+        waitUntil("the labels") { viewModel.state.value.labels.isNotEmpty() }
+        val draft = (viewModel.state.value.dialog as ShoppingDialog.EditItem).draft
+        assertEquals(ItemDraft(item = null, note = "Latte"), draft)
+        val filled = draft.copy(quantity = "1,5", label = viewModel.state.value.labels.single())
+
+        // Without a connection the form stays, with what was typed.
+        down = true
+        viewModel.setDialog(ShoppingDialog.EditItem(filled))
+        viewModel.saveItem()
+        waitUntil("the error") { viewModel.state.value.message != null }
+        assertEquals(ShoppingDialog.EditItem(filled), viewModel.state.value.dialog)
+
+        down = false
+        viewModel.saveItem()
+        waitUntil("the form to close") { viewModel.state.value.dialog == null }
+        waitUntil("the new item") { viewModel.state.value.shopping.list!!.listItems.any { it.text == "Latte" } }
+        assertEquals("", viewModel.state.value.newItem)
+        val sent = synchronized(items) { created.single() }
+        assertEquals("Latte", sent["note"]!!.jsonPrimitive.content)
+        assertEquals(1.5, sent["quantity"]!!.jsonPrimitive.double, 0.0)
+        assertEquals("d", sent["labelId"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `a ticked item is deleted from its row, and comes back if the server cannot be told`() {
+        synchronized(items) { items.retainAll { it.id in setOf("id-0", "id-1") }; items[1].checked = true }
+        val (client, repository) = repository()
+        val viewModel = ShoppingViewModel(client, repository)
+        compose.setContent { AppTheme { ShoppingScreen(viewModel, {}, {}) } }
+        waitUntil("the list") { repository.state.value.list != null }
+        // One can still be edited, the other only deleted.
+        compose.onNodeWithContentDescription("Modifica voce").assertIsDisplayed()
+
+        down = true
+        compose.onNodeWithContentDescription("Elimina voce").performClick()
+        waitUntil("the item to come back") { viewModel.state.value.run { message == null && deleted.isEmpty() } }
+        compose.onNodeWithText("Voce 1").assertIsDisplayed()
+
+        down = false
+        compose.onNodeWithContentDescription("Elimina voce").performClick()
+        waitUntil("the item to go") { synchronized(items) { items.map { it.id } == listOf("id-0") } }
+        compose.onNodeWithText("Voce 1").assertDoesNotExist()
+        compose.onNodeWithText("Voce 0").assertIsDisplayed()
+    }
+
     /** Also moves both clocks on, Android's and Compose's: the regular update waits on them. */
     private fun waitUntil(what: String, condition: () -> Boolean) {
         repeat(300) {
@@ -177,8 +242,10 @@ class ShoppingScreenTest {
         override fun select(listId: String) = Unit
         override fun check(item: ShoppingListItem, checked: Boolean) = Unit
         override fun edit(item: ShoppingListItem) = Unit
+        override fun delete(item: ShoppingListItem) = Unit
         override fun typeNewItem(text: String) = Unit
         override fun addItem() = Unit
+        override fun addWithDetails() = Unit
         override fun refresh() = Unit
         override fun openDialog(dialog: ShoppingDialog) = Unit
         override fun logout() = Unit
@@ -199,6 +266,14 @@ class ShoppingScreenTest {
 
     @Test fun shoppingNoLists() = shot("shopping-none") {
         ShoppingContent(ShoppingUiState(ShoppingState(loaded = true)), SnackbarHostState(), none)
+    }
+
+    @Test fun shoppingTyping() = shot("shopping-typing", dark = true) {
+        ShoppingContent(ShoppingUiState(ShoppingState(lists, list, loaded = true), newItem = "Latte di avena"), SnackbarHostState(), none)
+    }
+
+    @Test fun newItemForm() = shot("shopping-new-item-form") {
+        ItemForm(ItemDraft(item = null, note = "Latte di avena"), listOf(dairy, fruit)) {}
     }
 
     @Test fun itemForm() = shot("shopping-item-form") {

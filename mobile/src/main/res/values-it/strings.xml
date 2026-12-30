@@ -4,6 +4,7 @@
     <string name="cancel">Annulla</string>
     <string name="create">Crea</string>
     <string name="save">Salva</string>
+    <string name="add">Aggiungi</string>
     <string name="more_options">Altre opzioni</string>
     <string name="logout">Disconnetti</string>
 
@@ -207,7 +208,11 @@
     <string name="shopping_list_name">Nome della lista</string>
     <string name="shopping_no_lists">Non ci sono ancora liste della spesa.</string>
     <string name="shopping_add_item">Aggiungi una voce</string>
+    <string name="shopping_add_details">Aggiungi con dettagli</string>
+    <string name="shopping_new_item">Nuova voce</string>
     <string name="shopping_edit_item">Modifica voce</string>
+    <string name="shopping_delete_item">Elimina voce</string>
+    <string name="shopping_label_automatic">Automatica</string>
     <string name="shopping_item_text">Voce</string>
     <string name="shopping_item_note">Nota</string>
     <string name="shopping_item_quantity">Quantità</string>

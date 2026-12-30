@@ -22,17 +22,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** An item being edited. Its food and unit are shown but not changed here. */
+/** An item being edited, or a new one. Food and unit are shown but not changed here. */
 data class ItemDraft(
-    val item: ShoppingListItem,
-    val quantity: String,
-    val note: String,
-    val label: ShoppingListLabel?,
+    /** Null for a new item. */
+    val item: ShoppingListItem?,
+    val quantity: String = "",
+    val note: String = "",
+    val label: ShoppingListLabel? = null,
 ) {
     /** Empty means "no quantity". */
     val amount: Double? get() = if (quantity.isBlank()) 0.0 else parseQuantity(quantity)
 
-    val canSave: Boolean get() = amount != null && (item.food != null || note.isNotBlank())
+    val canSave: Boolean get() = amount != null && (item?.food != null || note.isNotBlank())
 
     companion object {
         fun of(item: ShoppingListItem) = ItemDraft(
@@ -46,6 +47,7 @@ data class ItemDraft(
 
 sealed interface ShoppingDialog {
     data class NewList(val name: String = "") : ShoppingDialog
+    /** Also for a new item, with all its details. */
     data class EditItem(val draft: ItemDraft) : ShoppingDialog
     data object DeleteList : ShoppingDialog
     data object DeleteChecked : ShoppingDialog
@@ -62,6 +64,8 @@ data class ShoppingUiState(
     /** A change is on its way to the server. */
     val working: Boolean = false,
     val message: UiMessage? = null,
+    /** Items deleted from their row: gone from the screen without waiting for the server. */
+    val deleted: Set<String> = emptySet(),
 )
 
 /**
@@ -75,7 +79,7 @@ class ShoppingViewModel(
 
     private val ui = MutableStateFlow(ShoppingUiState())
 
-    val state: StateFlow<ShoppingUiState> = combine(ui, repository.state) { ui, shopping -> ui.copy(shopping = shopping) }
+    val state: StateFlow<ShoppingUiState> = combine(ui, repository.state) { ui, shopping -> ui.copy(shopping = shopping.without(ui.deleted)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ShoppingUiState())
 
     /** Reads the list again; the screen calls it regularly, as others may be shopping too. */
@@ -104,18 +108,21 @@ class ShoppingViewModel(
 
     fun addItem() {
         val text = ui.value.newItem.trim()
-        val list = repository.state.value.list ?: return
         if (text.isEmpty()) return
         // Emptied at once, so the next item can be typed while this one is sent.
         ui.update { it.copy(newItem = "") }
-        val position = (list.listItems.maxOfOrNull { it.position } ?: -1) + 1
         change(onError = { ui.update { if (it.newItem.isEmpty()) it.copy(newItem = text) else it } }) {
-            client.shoppingLists.addItem(ShoppingListItemCreate(list.id, text, position = position))
+            create(ItemDraft(item = null, note = text))
         }
     }
 
-    fun edit(item: ShoppingListItem) {
-        ui.update { it.copy(dialog = ShoppingDialog.EditItem(ItemDraft.of(item))) }
+    /** A new item with all its details; it starts from what is in the "add" field. */
+    fun addWithDetails() = open(ItemDraft(item = null, note = ui.value.newItem.trim()))
+
+    fun edit(item: ShoppingListItem) = open(ItemDraft.of(item))
+
+    private fun open(draft: ItemDraft) {
+        ui.update { it.copy(dialog = ShoppingDialog.EditItem(draft)) }
         if (ui.value.labels.isNotEmpty()) return
         viewModelScope.launch {
             try {
@@ -135,17 +142,40 @@ class ShoppingViewModel(
         val draft = (ui.value.dialog as? ShoppingDialog.EditItem)?.draft ?: return
         val amount = draft.amount ?: return
         change(closesDialog = true) {
-            client.shoppingLists.editItem(draft.item.id, draft.note.trim(), amount, draft.label?.id)
+            if (draft.item == null) {
+                create(draft)
+                ui.update { it.copy(newItem = "") }
+            } else {
+                client.shoppingLists.editItem(draft.item.id, draft.note.trim(), amount, draft.label?.id)
+            }
         }
     }
 
+    /** Puts a new item at the end of the list. */
+    private suspend fun create(draft: ItemDraft) {
+        val list = repository.state.value.list ?: return
+        val position = (list.listItems.maxOfOrNull { it.position } ?: -1) + 1
+        client.shoppingLists.addItem(
+            ShoppingListItemCreate(list.id, draft.note.trim(), draft.amount ?: 0.0, draft.label?.id, position),
+        )
+    }
+
+    /** Deletes the item that is open in the form. */
     fun deleteItem() {
-        val draft = (ui.value.dialog as? ShoppingDialog.EditItem)?.draft ?: return
-        change(closesDialog = true) { client.shoppingLists.deleteItems(listOf(draft.item.id)) }
+        val item = (ui.value.dialog as? ShoppingDialog.EditItem)?.draft?.item ?: return
+        change(closesDialog = true) { client.shoppingLists.deleteItems(listOf(item.id)) }
+    }
+
+    /** Deletes an item from its row; it comes back if the server cannot be told. */
+    fun delete(item: ShoppingListItem) {
+        ui.update { it.copy(deleted = it.deleted + item.id) }
+        change(onError = { ui.update { it.copy(deleted = it.deleted - item.id) } }) {
+            client.shoppingLists.deleteItems(listOf(item.id))
+        }
     }
 
     fun deleteChecked() {
-        val ids = repository.state.value.list?.checkedItems().orEmpty().map { it.id }
+        val ids = state.value.shopping.list?.checkedItems().orEmpty().map { it.id }
         change(closesDialog = true) { client.shoppingLists.deleteItems(ids) }
     }
 
@@ -181,3 +211,6 @@ class ShoppingViewModel(
         }
     }
 }
+
+private fun ShoppingState.without(ids: Set<String>): ShoppingState =
+    if (ids.isEmpty()) this else copy(list = list?.let { list -> list.copy(listItems = list.listItems.filter { it.id !in ids }) })
