@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        minSdk = 35
+        minSdk = 31
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // R8 rules for the libraries this module brings in; applied to the phone and watch apps.

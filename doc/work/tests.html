@@ -61,11 +61,13 @@
   <tr><td><a class="src" data-src="mobile/src/test/java/com/decoapps/mealieapp/mobile/ui/RecipeScreenshotTest.kt" data-sym="class RecipeScreenshotTest">RecipeScreenshotTest</a></td><td>Recipe list, detail, editor, tables, settings draw without failing</td></tr>
 </table>
 
+<p>Most tests run on Android 16. A few also run on the oldest versions supported, Android 12 and Wear OS 4 (<code>sdk = [31, 36]</code> and <code>[33, 36]</code>): the shopping list, the dates of a planned meal, the photo of a dish, shrinking images, the watch's pages and its token.</p>
+
 <h2 id="watch">Watch</h2>
 <table>
   <tr><th>Test</th><th>Protects</th></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/RecipeSwipeBackTest.kt" data-sym="class RecipeSwipeBackTest">RecipeSwipeBackTest</a></td><td>What is and is not a swipe back; the button of the last page</td></tr>
-  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/RecipeSwipeBackNavigationTest.kt" data-sym="class RecipeSwipeBackNavigationTest">RecipeSwipeBackNavigationTest</a></td><td>64 different swipes through the <b>real window</b>, on Wear OS 5.1 and 6</td></tr>
+  <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/RecipeSwipeBackNavigationTest.kt" data-sym="class RecipeSwipeBackNavigationTest">RecipeSwipeBackNavigationTest</a></td><td>64 different swipes through the <b>real window</b>, on Wear OS 4, 5.1 and 6</td></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/HomeTest.kt" data-sym="class HomeTest">HomeTest</a></td><td>Between the two pages and out of the app, through the real window; a ticked item leaves its place to the next</td></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/relay/DirectAccessTest.kt" data-sym="class DirectAccessTest">DirectAccessTest</a></td><td>The token on the watch is encrypted, asked once, and gone when hybrid mode is off</td></tr>
   <tr><td><a class="src" data-src="wear/src/test/java/com/decoapps/mealieapp/wear/ui/IngredientDrawerTest.kt" data-sym="class IngredientDrawerTest">IngredientDrawerTest</a></td><td>Pushing opens the ingredients, reading does not; finger and crown</td></tr>

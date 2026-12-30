@@ -86,7 +86,7 @@ composable&lt;CookbooksRoute&gt; {                                   // 2. in Ma
 <ul>
   <li><b>Missing, not asked yet since the app started:</b> Android's question comes first and the app opens after the answer. The first requests would only time out behind it.</li>
   <li><b>Refused:</b> the app opens anyway, as a server on the internet does not need it. If a connection then fails, <a href="../phone/common.html#errors">the error box</a> adds what may be wrong and a button to the app's settings. After a second "no" Android stops asking, so that is the only way left.</li>
-  <li><b>Granted, or Android 15 and 16:</b> nothing changes.</li>
+  <li><b>Granted, or Android 16 and older:</b> nothing changes.</li>
 </ul>
 <p>"Asked" is <code>AppContainer.localNetworkAsked</code>: it lasts as long as the process, and setup sets it too.</p>
 </div></details>

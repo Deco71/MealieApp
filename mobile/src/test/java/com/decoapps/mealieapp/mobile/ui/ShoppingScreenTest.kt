@@ -67,7 +67,7 @@ import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "it-w411dp-h891dp-xxhdpi")
+@Config(sdk = [31, 36], qualifiers = "it-w411dp-h891dp-xxhdpi")
 class ShoppingScreenTest {
 
     @get:Rule(order = 0)
