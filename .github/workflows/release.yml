@@ -93,6 +93,21 @@ jobs:
           fi
           cert "$phone"
 
+      # The two apps find each other by these names. Nothing in the code uses the list that holds
+      # them, so the resource shrinker can drop it (res/raw/keep.xml prevents that): then the
+      # released apps never connect, without any error.
+      - name: Check that phone and watch can find each other
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          check() {
+            if ! "$aapt2" dump resources "$1" | grep -A2 'array/android_wear_capabilities' | grep "$2"; then
+              echo "::error::$1 does not declare the capability $2."
+              exit 1
+            fi
+          }
+          check mobile/build/outputs/apk/release/mobile-release.apk mealie_relay_v1
+          check wear/build/outputs/apk/release/wear-release.apk mealie_watch_v1
+
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

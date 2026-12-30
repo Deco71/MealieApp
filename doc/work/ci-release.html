@@ -14,12 +14,12 @@
 <div class="crumbs">Working on MealieApp · CI &amp; releases</div>
 <h1>CI &amp; releases</h1>
 <p class="tldr">GitHub Actions checks every pull request, and turns a version tag into signed APKs on a GitHub Release.</p>
-<p class="files">ci.yml · 82 · release.yml · 109</p>
+<p class="files">ci.yml · 82 · release.yml · 124</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li><b>CI</b> (<a class="src" data-src=".github/workflows/ci.yml" data-sym="name: CI">ci.yml</a>): on every pull request and every push to <code>master</code>, builds both apps, runs the <a href="../work/tests.html">tests</a> and Android lint, fails on Kotlin compiler warnings and runs the <a href="../index.html#true">doc gate</a>. Reports and debug APKs are kept 14 days.</li>
-  <li><b>Release</b> (<a class="src" data-src=".github/workflows/release.yml" data-sym="name: Release">release.yml</a>): pushing a tag <code>vMAJOR.MINOR.PATCH</code> builds release APKs of phone and watch, signs them with the release key, checks that both carry the same certificate, and publishes them as a GitHub Release.</li>
+  <li><b>Release</b> (<a class="src" data-src=".github/workflows/release.yml" data-sym="name: Release">release.yml</a>): pushing a tag <code>vMAJOR.MINOR.PATCH</code> builds release APKs of phone and watch, signs them with the release key, checks that both carry the same certificate and can find each other, and publishes them as a GitHub Release.</li>
   <li>Locally nothing changes: without the release key in the environment, release builds come out unsigned and the version stays 1 / 0.1.</li>
 </ul>
 
@@ -30,6 +30,7 @@
   <tr><td><a class="src" data-src="mobile/build.gradle.kts" data-sym="versionCode = providers.gradleProperty(">phone</a>, <a class="src" data-src="wear/build.gradle.kts" data-sym="versionCode = providers.gradleProperty(">watch</a> version</td><td>Read <code>-PappVersionCode</code> and <code>-PappVersionName</code>. The phone uses code × 10, the watch code × 10 + 1.</td></tr>
   <tr><td><a class="src" data-src="mobile/build.gradle.kts" data-sym="signingConfigs {">phone</a>, <a class="src" data-src="wear/build.gradle.kts" data-sym="signingConfigs {">watch</a> signing</td><td>A <code>release</code> signing config, made only when <code>RELEASE_KEYSTORE</code> is set.</td></tr>
   <tr><td><a class="src" data-src=".github/workflows/release.yml" data-sym="name: Check the signatures">Check the signatures</a></td><td>Compares the certificate SHA-256 of the two APKs.</td></tr>
+  <tr><td><a class="src" data-src=".github/workflows/release.yml" data-sym="name: Check that phone and watch can find each other">Check that phone and watch can find each other</a></td><td>Looks for each app's <a href="../formats/data-layer.html#names">capability</a> inside its APK.</td></tr>
 </table>
 
 <h2 id="secrets">Secrets</h2>
@@ -47,6 +48,8 @@
 git push origin v0.2.0      # → Release "MealieApp 0.2.0" with MealieApp-phone-0.2.0.apk and MealieApp-watch-0.2.0.apk</code></pre>
 <div class="gotcha">Losing the keystore means installed apps can no longer be updated: Android refuses an update signed with another key. Keep a copy outside GitHub, which never gives a secret back.</div>
 <div class="gotcha">Phone and watch must come from the same source. APKs signed with this key and apps from Play (signed by Google) do not update each other, and the Data Layer does not connect them.</div>
+
+<div class="gotcha">Only release builds are shrunk, and the shrinker drops what no code uses, such as the capability list. <code>tools:keep</code> works in <code>res/raw/keep.xml</code> and is silently ignored in <code>res/values</code>: up to 0.1.1 the released apps never found each other because of that. Debug builds do not show it.</div>
 
 <h2 id="how">How it works</h2>
 <details><summary>CI on a small runner <span class="lvl">depth 2</span></summary><div class="body">

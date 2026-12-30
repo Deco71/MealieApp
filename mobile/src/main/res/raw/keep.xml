@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets the watch find this phone app: only Google Play Services reads the list, so the
+     release build would drop it as unused. tools:keep works only in res/raw. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities" />
