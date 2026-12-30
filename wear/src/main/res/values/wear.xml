@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Lets the phone find this watch app to send it a recipe (CookingProtocol.WATCH_CAPABILITY). -->
-    <string-array name="android_wear_capabilities" translatable="false">
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Lets the phone find this watch app to send it a recipe (CookingProtocol.WATCH_CAPABILITY).
+         Read by Google Play Services, not by our code. -->
+    <string-array name="android_wear_capabilities" translatable="false" tools:ignore="UnusedResources">
         <item>mealie_watch_v1</item>
     </string-array>
 </resources>

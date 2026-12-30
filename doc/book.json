@@ -6,7 +6,6 @@
     "*/src/main/AndroidManifest.xml",
     "*/src/main/res/xml/*.xml",
     "*/src/main/res/values/wear.xml",
-    "*/src/main/res/raw/*.xml",
     "*/src/test/java/**/*.kt",
     "tools/*.py",
     "*.gradle.kts",

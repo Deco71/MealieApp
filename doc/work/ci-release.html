@@ -49,7 +49,7 @@ git push origin v0.2.0      # → Release "MealieApp 0.2.0" with MealieApp-phone
 <div class="gotcha">Losing the keystore means installed apps can no longer be updated: Android refuses an update signed with another key. Keep a copy outside GitHub, which never gives a secret back.</div>
 <div class="gotcha">Phone and watch must come from the same source. APKs signed with this key and apps from Play (signed by Google) do not update each other, and the Data Layer does not connect them.</div>
 
-<div class="gotcha">Only release builds are shrunk, and the shrinker drops what no code uses, such as the capability list. <code>tools:keep</code> works in <code>res/raw/keep.xml</code> and is silently ignored in <code>res/values</code>: up to 0.1.1 the released apps never found each other because of that. Debug builds do not show it.</div>
+<div class="gotcha" id="shrink">R8 shrinks the code, but <code>isShrinkResources</code> stays off. It drops every resource no code uses, such as the capability list in <code>wear.xml</code>, which only Google Play Services reads: up to 0.1.1 the released apps never found each other because of that, and debug builds did not show it. To turn it on, keep the list with <code>tools:keep</code> in <code>res/raw/keep.xml</code>; in <code>res/values</code> it was ignored.</div>
 
 <h2 id="how">How it works</h2>
 <details><summary>CI on a small runner <span class="lvl">depth 2</span></summary><div class="body">

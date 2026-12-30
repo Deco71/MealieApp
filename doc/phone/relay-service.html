@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Relay service</div>
 <h1>Relay service</h1>
 <p class="tldr">Answers the watch's requests by calling Mealie with the phone's own address, token and network.</p>
-<p class="files">WatchRelayService.kt · 159 · ImageShrinker.kt · 56 · wear.xml · 7 · keep.xml · 4 <span class="tag hot">runs with the app closed</span></p>
+<p class="files">WatchRelayService.kt · 159 · ImageShrinker.kt · 56 · wear.xml · 8 <span class="tag hot">runs with the app closed</span></p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -40,7 +40,6 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/WatchRelayService.kt" data-sym="private fun fitForWatch(">fitForWatch</a></td><td>Shrinks large images.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/relay/ImageShrinker.kt" data-sym="fun shrink(">shrink</a></td><td>Any image → WebP under a size, or null.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/res/values/wear.xml" data-sym="mealie_relay_v1">wear.xml</a></td><td>Declares the capability the watch looks for.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/res/raw/keep.xml" data-sym="tools:keep=">keep.xml</a></td><td>Keeps that list in release builds: only Google Play Services reads it, so the shrinker would drop it as unused.</td></tr>
 </table>
 
 <h2 id="limits">Limits</h2>

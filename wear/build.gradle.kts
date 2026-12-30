@@ -45,7 +45,8 @@ android {
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
-            isShrinkResources = true
+            // No isShrinkResources: it drops the list in res/values/wear.xml, which only Google Play
+            // Services reads, and then phone and watch never find each other.
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

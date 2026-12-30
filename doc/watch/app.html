@@ -14,7 +14,7 @@
 <div class="crumbs">Watch app · App shell &amp; phone relay</div>
 <h1>App shell &amp; phone relay</h1>
 <p class="tldr">How the watch app starts, opens recipes sent by the phone, and reaches Mealie through it.</p>
-<p class="files">AndroidManifest.xml · 63 · MainActivity.kt · 120 · WearApplication.kt · 114 · PhoneRelay.kt · 84 · WatchSettingsService.kt · 16 · DirectAccessStore.kt · 50 · DirectAccessKeeper.kt · 62 · network_security_config.xml · 11 · wear.xml · 7 · keep.xml · 4</p>
+<p class="files">AndroidManifest.xml · 63 · MainActivity.kt · 120 · WearApplication.kt · 114 · PhoneRelay.kt · 84 · WatchSettingsService.kt · 16 · DirectAccessStore.kt · 50 · DirectAccessKeeper.kt · 62 · network_security_config.xml · 11 · wear.xml · 8</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -39,7 +39,6 @@
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/MainActivity.kt" data-sym="class MainActivity">MainActivity</a></td><td>Navigation, and recipes sent from the phone.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/MainActivity.kt" data-sym="private fun Intent.recipeSlug()">recipeSlug</a></td><td>Slug from the deep link, or null.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/res/values/wear.xml" data-sym="mealie_watch_v1">wear.xml</a></td><td>Declares the capability that lets the phone offer "Send to watch".</td></tr>
-  <tr><td><a class="src" data-src="wear/src/main/res/raw/keep.xml" data-sym="tools:keep=">keep.xml</a></td><td>Keeps that list in release builds: only Google Play Services reads it, so the shrinker would drop it as unused.</td></tr>
 </table>
 
 <h2 id="manifest">Manifest</h2>

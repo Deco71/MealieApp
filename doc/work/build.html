@@ -36,7 +36,7 @@
   <tr><td><code>minSdk</code></td><td>31 (Android 12)</td><td>33 (Wear OS 4)</td><td>31</td></tr>
   <tr><td><code>targetSdk</code></td><td>37</td><td>36</td><td></td></tr>
   <tr><td><code>compileSdk</code></td><td>37.2</td><td>37.2</td><td>37.2</td></tr>
-  <tr><td>Release build</td><td>R8, resources shrunk</td><td>R8, resources shrunk</td><td>not minified itself</td></tr>
+  <tr><td>Release build</td><td>R8 for the code; <a href="../work/ci-release.html#shrink">resources all kept</a></td><td>the same</td><td>not minified itself</td></tr>
   <tr><td>Build file</td><td><a class="src" data-src="mobile/build.gradle.kts" data-sym="applicationId = ">mobile</a></td><td><a class="src" data-src="wear/build.gradle.kts" data-sym="applicationId = ">wear</a></td><td><a class="src" data-src="shared/build.gradle.kts" data-sym="consumerProguardFiles">shared</a></td></tr>
 </table>
 <div class="gotcha">Phone and watch must have the same application id and be signed with the same key. Otherwise the Data Layer silently connects nothing.</div>
