@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
@@ -71,6 +70,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.ui.common.RecipeImage
+import com.decoapps.mealieapp.mobile.ui.recipe.FilterButton
+import com.decoapps.mealieapp.mobile.ui.recipe.OrganizerChip
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeFilter
+import com.decoapps.mealieapp.shared.api.OrganizerKind
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
 import com.decoapps.mealieapp.shared.plan.weekStart
@@ -80,7 +83,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 
-/** Bottom sheet to create or edit a meal: recipe or note, when, type, servings. */
+/** Bottom sheet to create or edit a meal: recipe or note, when, type. Servings are on the meal's card. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryEditorSheet(
@@ -90,12 +93,14 @@ fun EntryEditorSheet(
     onSearch: (String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
+    onFilter: (RecipeFilter) -> Unit,
+    onOrganizers: (OrganizerKind) -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        EntryEditorContent(state, imageUrl, onChange, onSearch, onSave, onDismiss)
+        EntryEditorContent(state, imageUrl, onChange, onSearch, onSave, onDismiss, onFilter, onOrganizers)
     }
 }
 
@@ -113,6 +118,8 @@ fun EntryEditorContent(
     onSearch: (String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
+    onFilter: (RecipeFilter) -> Unit = {},
+    onOrganizers: (OrganizerKind) -> Unit = {},
 ) {
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
@@ -148,7 +155,7 @@ fun EntryEditorContent(
             TypeField(state.type) { type -> onChange { it.copy(type = type) } }
 
             when (state.mode) {
-                EditorMode.RECIPE -> RecipeFields(state, scroll, imageUrl, onChange, onSearch)
+                EditorMode.RECIPE -> RecipeFields(state, scroll, imageUrl, onChange, onSearch, onFilter, onOrganizers)
                 EditorMode.NOTE -> {
                     OutlinedTextField(
                         value = state.title,
@@ -312,19 +319,9 @@ private fun RecipeFields(
     imageUrl: (RecipeSummary) -> String?,
     onChange: ((EditorState) -> EditorState) -> Unit,
     onSearch: (String) -> Unit,
+    onFilter: (RecipeFilter) -> Unit,
+    onOrganizers: (OrganizerKind) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.scale), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        IconButton(
-            onClick = { onChange { it.copy(scale = (it.scale - 0.5).coerceAtLeast(0.5)) } },
-            enabled = state.scale > 0.5,
-        ) { Icon(Icons.Outlined.Remove, stringResource(R.string.servings_less)) }
-        Text("${formatNumber(state.scale)}×", style = MaterialTheme.typography.titleMedium)
-        IconButton(onClick = { onChange { it.copy(scale = it.scale + 0.5) } }) {
-            Icon(Icons.Outlined.Add, stringResource(R.string.servings_more))
-        }
-    }
-
     // While searching, the field goes to the top so the results show above the
     // keyboard. The scroll range grows as the keyboard opens and results arrive.
     var searchTop by remember { mutableIntStateOf(0) }
@@ -332,18 +329,32 @@ private fun RecipeFields(
     LaunchedEffect(searchFocused, scroll.maxValue) {
         if (searchFocused) scroll.animateScrollTo(searchTop.coerceAtMost(scroll.maxValue))
     }
-    OutlinedTextField(
-        value = state.query,
-        onValueChange = onSearch,
-        label = { Text(stringResource(R.string.search_recipe)) },
-        leadingIcon = { Icon(Icons.Outlined.Search, null) },
-        singleLine = true,
-        modifier = Modifier
-            .fillMaxWidth()
-            .onPlaced { searchTop = it.positionInParent().y.roundToInt() }
-            .onFocusChanged { searchFocused = it.isFocused },
-    )
-    if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
+    Row(
+        Modifier.onPlaced { searchTop = it.positionInParent().y.roundToInt() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = onSearch,
+            label = { Text(stringResource(R.string.search_recipe)) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            singleLine = true,
+            modifier = Modifier.weight(1f).onFocusChanged { searchFocused = it.isFocused },
+        )
+        FilterButton(state.filter, onOrganizers, onFilter, kinds = FILTER_KINDS)
+    }
+    if (state.filter.count > 0) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.filter.chosen.forEach { (kind, chosen) ->
+                chosen.forEach { item -> OrganizerChip(item) { onFilter(state.filter.toggled(kind, item)) } }
+            }
+        }
+    }
+    if (state.searching) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else if (state.results.isEmpty() && (state.query.isNotBlank() || state.filter.count > 0)) {
+        Text(stringResource(R.string.no_recipes_found), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
     // The selected recipe stays on top even when the search no longer finds it.
     val results = listOfNotNull(state.recipe) + state.results.filter { it.id != state.recipe?.id }
@@ -369,6 +380,9 @@ private fun RecipeFields(
         }
     }
 }
+
+/** A meal is chosen by what it is; tools are a filter of the recipe list only. */
+private val FILTER_KINDS = listOf(OrganizerKind.CATEGORY, OrganizerKind.TAG)
 
 // Material date pickers work in UTC milliseconds.
 private const val DAY_MILLIS = 86_400_000L

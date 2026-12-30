@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Meal planner</div>
 <h1>Meal planner</h1>
 <p class="tldr">The meal plan for a range of days: view, change servings, move by dragging, random meals, send to a shopping list.</p>
-<p class="files">MealPlannerViewModel.kt · 350 · MealPlannerScreen.kt · 464 · MealCards.kt · 180 · DateText.kt · 31 · PlanDrag.kt · 295</p>
+<p class="files">MealPlannerViewModel.kt · 391 · MealPlannerScreen.kt · 514 · MealCards.kt · 180 · DateText.kt · 31 · PlanDrag.kt · 345</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -23,7 +23,7 @@
   <li>Adds a meal from the + of a day or week, or from the button at the bottom, which also <a href="../phone/meal-editor.html#when">asks when</a>.</li>
   <li>Adds Mealie's random meals, for a day or a week: one menu entry for each meal type.</li>
   <li>Sends the ingredients of a day, a week or the whole range to a shopping list.</li>
-  <li>Long press on a meal and drag it: to another place among the meals of its type, to another day, or to a whole week and back.</li>
+  <li>Long press on a meal and drag it: to another place among the meals of its type, to another meal type (from lunch to dinner), to another day, or to a whole week and back.</li>
   <li>Reads the plan again when a recipe is deleted or edited on its page.</li>
   <li>After every change on the server it reloads the range. Only a dragged meal is shown in its new place before the server answers.</li>
 </ul>
@@ -36,9 +36,9 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun shiftRange(">shiftRange</a></td><td>Moves by the range's own length.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="private fun mutate(">mutate</a></td><td>Change, then reload.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun replaceWithRandom(">replaceWithRandom</a></td><td>New random entry first, then delete the old one.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun place(">place</a></td><td>To another place in its meal type, day or week.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun place(">place</a></td><td>To another place in its meal type, to another type, day or week.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="data class PlanSlot(">PlanSlot</a></td><td>A day, or a whole week.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="data class PlanDrop(">PlanDrop</a></td><td>A slot, and the place among its meals of the same type.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="data class PlanDrop(">PlanDrop</a></td><td>A slot, a meal type, and the place among its meals of that type.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="class PlanDragState(">PlanDragState</a></td><td>The meal being carried and where it would go.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="fun Modifier.planDrag(">planDrag</a></td><td>The gesture, the line and the highlight, on the list.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun openNewAnyTime()">openNewAnyTime</a></td><td>The button at the bottom: proposes the week of today, or the first one on screen.</td></tr>
@@ -59,7 +59,7 @@
   <tr><th>Action</th><th>Request</th></tr>
   <tr><td>− / + servings</td><td><code>PUT …/mealplans/{id}</code> with the new <code>recipeScale</code></td></tr>
   <tr><td>Drag among the meals of its type</td><td><code>PUT …/mealplans/reorder</code> with the whole day in its new order</td></tr>
-  <tr><td>Drag to another day</td><td><code>GET</code> then <code>PUT …/mealplans/{id}</code> with the new <code>date</code> and <code>endDate</code>; then <code>reorder</code>, if that day has other meals of the type</td></tr>
+  <tr><td>Drag to another day or meal type</td><td><code>GET</code> then <code>PUT …/mealplans/{id}</code> with the new <code>date</code>, <code>endDate</code> and <code>entryType</code>; then <code>reorder</code>, if that day has other meals of the type</td></tr>
   <tr><td>Dice on a meal</td><td><code>POST …/random</code>, then <code>DELETE</code> the old entry</td></tr>
   <tr><td>Random breakfast, lunch, dinner…</td><td><code>POST …/random</code></td></tr>
   <tr><td>Remove from plan</td><td><code>DELETE …/mealplans/{id}</code>, without asking</td></tr>
@@ -75,13 +75,13 @@ vm.changeServings(entry, up = true)             // serves 4, scale 1.0 → PUT r
 <details><summary>Dragging a meal <span class="lvl">depth 2</span></summary><div class="body">
 <ol>
   <li>The gesture is on the list, not on the cards: the list scrolls when the finger is near its top or bottom, and a card that scrolls away stops existing.</li>
-  <li>The key of each row tells its day. The day whose row is under the finger is the target; a gap belongs to the row above. <code>CarriedMeal</code>, above the finger, names it.</li>
+  <li>The key of each row tells its day and meal type. Those of the row under the finger are the target; a gap belongs to the row above. The title of a day has no type: there the meal keeps its own. <code>CarriedMeal</code>, above the finger, names both.</li>
   <li>From the long press on, every event is consumed before the cards see it. Otherwise letting go would also open the recipe.</li>
-  <li>Within its own group a meal takes the place of the one under the finger. On another day it goes above the first meal of its type whose middle is under the finger. <code>insertionLine</code> shows the place.</li>
-  <li>The meal keeps its type: over another type of its own day, nothing changes.</li>
+  <li>Within its own group a meal takes the place of the one under the finger. In another group it goes above the first meal whose middle is under the finger. <code>insertionLine</code> shows the place.</li>
+  <li>After 350 ms on a day, <code>open</code> shows its empty meal types too, so that a meal can go to a dinner with nothing planned. They stay until the meal is let go: a day that closed again would move the ones below under the finger. The row under the finger keeps its place, and nothing opens while the list scrolls at an edge.</li>
   <li>On an error the plan is loaded again, which puts the meal back.</li>
 </ol>
-<p>With a screen reader, "Move up" and "Move down" are in the actions of each meal (<code>moveActions</code>), and the day is changed in the <a href="../phone/meal-editor.html">meal editor</a>.</p>
+<p>With a screen reader, "Move up" and "Move down" are in the actions of each meal (<code>moveActions</code>), and day and type are changed in the <a href="../phone/meal-editor.html">meal editor</a>.</p>
 </div></details>
 <details><summary>Which meals go to the shopping list <span class="lvl">depth 2</span></summary><div class="body">
 <table>

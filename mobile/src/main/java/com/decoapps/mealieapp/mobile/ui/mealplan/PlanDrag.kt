@@ -42,6 +42,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -59,8 +61,8 @@ data class PlanSlot(val date: LocalDate, val endDate: LocalDate? = null)
 
 val MealPlanEntry.slot get() = PlanSlot(date, endDate)
 
-/** Where a meal is let go: the slot, and the [index] among the slot's other meals of the same type. */
-data class PlanDrop(val slot: PlanSlot, val index: Int)
+/** Where a meal is let go: the slot, the meal type, and the [index] among the slot's other meals of that type. */
+data class PlanDrop(val slot: PlanSlot, val type: PlanEntryType, val index: Int)
 
 /** What a row of the planner's list belongs to: a slot, a meal type unless it is the slot's title, maybe a meal. */
 data class PlanRow(val slot: PlanSlot, val type: PlanEntryType? = null, val entry: MealPlanEntry? = null)
@@ -80,7 +82,11 @@ class PlanDragState(val list: LazyListState) {
 
     val leavesHome get() = target != null && target != home
 
-    /** By the row's key, in the order of the list. */
+    /** The slots that show every meal type, so that the meal can go to one with nothing planned yet. */
+    var opened by mutableStateOf(emptySet<PlanSlot>())
+        private set
+
+    /** By the row's key. */
     internal var rows: Map<Any, PlanRow> = emptyMap()
 
     /** From the top of the list. */
@@ -119,7 +125,40 @@ class PlanDragState(val list: LazyListState) {
     internal fun cancel() {
         entry = null
         target = null
+        if (opened.isEmpty()) return
+        // The list stays still by itself if the row at its top does; one that goes away needs its place taken.
+        list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == list.firstVisibleItemIndex }?.let { top ->
+            val row = rows[top.key]
+            if (row?.type != null && row.type in emptyTypes(row.slot)) {
+                val gone = opened.sumOf { slot ->
+                    when {
+                        slot == row.slot -> emptyTypes(slot).count { it < row.type }
+                        compareValuesBy(slot, row.slot, { it.date }, { it.endDate == null }) < 0 -> emptyTypes(slot).size
+                        else -> 0
+                    }
+                }
+                list.requestScrollToItem(top.index - gone)
+            }
+        }
+        opened = emptySet()
     }
+
+    /** The slot to open if the finger rests on it. Not while the list scrolls: it would grow under way. */
+    internal fun slotToOpen(zone: Float) = target?.slot?.takeIf { moved && it !in opened && edge(zone) == 0f }
+
+    /** Shows every meal type of [slot]. What is under the finger stays there, whatever appears above it. */
+    internal fun open(slot: PlanSlot) {
+        val item = rowUnderFinger()
+        val row = item?.let { rows[it.key] }
+        if (row?.slot == slot && row.type != null) {
+            val above = emptyTypes(slot).count { it < row.type }
+            if (above > 0) list.requestScrollToItem(item.index + above, -item.offset)
+        }
+        opened += slot
+    }
+
+    private fun emptyTypes(slot: PlanSlot) =
+        PlanEntryType.entries - rows.values.filter { it.slot == slot && it.entry != null }.mapNotNull { it.type }.toSet()
 
     /** How far the finger is into the [zone] at the top (down to -1) or at the bottom (up to 1); 0 between them. */
     private fun depth(zone: Float): Float {
@@ -153,10 +192,10 @@ class PlanDragState(val list: LazyListState) {
         return if (items.isEmpty()) null else items.first().top to items.last().let { it.top + it.size }
     }
 
-    /** Where the meal would go between others of its type: the edge of the one below, or else of the one above. */
+    /** Where the meal would go between the others of a type: the edge of the one below, or else of the one above. */
     internal fun insertionLine(gap: Float): Float? {
-        val (slot, index) = target?.takeIf { leavesHome } ?: return null
-        val others = othersIn(slot)
+        val (slot, type, index) = target?.takeIf { leavesHome } ?: return null
+        val others = othersIn(slot, type)
         val items = itemsWithRow()
         fun item(at: Int) = others.getOrNull(at)?.let { other -> items.firstOrNull { rows[it.key]?.entry?.id == other.id } }
         return item(index)?.let { it.top - gap / 2 } ?: item(index - 1)?.let { it.top + it.size + gap / 2 }
@@ -164,37 +203,39 @@ class PlanDragState(val list: LazyListState) {
 
     /** The gaps between rows, and the space under the last one, belong to the row above. */
     private fun aim() {
-        val items = itemsWithRow()
-        val row = items.lastOrNull { it.top <= finger }?.let { rows[it.key] }
+        val row = rowUnderFinger()?.let { rows[it.key] }
+        // On the title of a day the meal keeps its type.
+        val type = row?.type ?: entry?.entryType
+        val ownDay = row?.slot == home?.slot
         target = when {
-            row == null -> null
-            // Over another meal type of its own day: the type does not change, so nothing does.
-            row.slot == home?.slot && row.type != entry?.entryType -> home
+            row == null || type == null -> null
+            ownDay && row.type == null -> home
             // Over a meal of its own group: takes its place, from whichever side it comes.
-            row.slot == home?.slot -> row.entry?.let(::placeOf) ?: PlanDrop(row.slot, 0)
-            else -> PlanDrop(row.slot, indexIn(row.slot, items))
+            ownDay && type == home?.type -> row.entry?.let(::placeOf) ?: PlanDrop(row.slot, type, 0)
+            else -> PlanDrop(row.slot, type, indexIn(row.slot, type))
         }
     }
 
+    private fun rowUnderFinger() = itemsWithRow().lastOrNull { it.top <= finger }
+
     private fun placeOf(meal: MealPlanEntry) = PlanDrop(
         meal.slot,
+        meal.entryType,
         rows.values.mapNotNull { it.entry }.filter { it.slot == meal.slot && it.entryType == meal.entryType }.indexOfFirst { it.id == meal.id },
     )
 
-    /** On another day the meal goes above the first one whose middle is under the finger. */
-    private fun indexIn(slot: PlanSlot, items: List<LazyListItemInfo>): Int {
-        val others = othersIn(slot).map { it.id }
-        val shown = items.mapNotNull { item -> others.indexOf(rows[item.key]?.entry?.id).takeIf { it >= 0 }?.let { it to item } }
+    /** In another group the meal goes above the first one whose middle is under the finger. */
+    private fun indexIn(slot: PlanSlot, type: PlanEntryType): Int {
+        val others = othersIn(slot, type).map { it.id }
+        val shown = itemsWithRow().mapNotNull { item -> others.indexOf(rows[item.key]?.entry?.id).takeIf { it >= 0 }?.let { it to item } }
         return shown.firstOrNull { (_, item) -> item.top + item.size / 2 > finger }?.first
             ?: shown.lastOrNull()?.let { (index, _) -> index + 1 }
             ?: others.size
     }
 
-    /** The meals of the same type already planned in [slot]. */
-    private fun othersIn(slot: PlanSlot): List<MealPlanEntry> {
-        val carried = entry ?: return emptyList()
-        return rows.values.mapNotNull { it.entry }.filter { it.id != carried.id && it.slot == slot && it.entryType == carried.entryType }
-    }
+    /** The meals of that type already planned in [slot]. */
+    private fun othersIn(slot: PlanSlot, type: PlanEntryType) =
+        rows.values.mapNotNull { it.entry }.filter { it.id != entry?.id && it.slot == slot && it.entryType == type }
 
     private fun itemsWithRow() = list.layoutInfo.visibleItemsInfo.filter { it.key in rows }
 
@@ -202,7 +243,7 @@ class PlanDragState(val list: LazyListState) {
 }
 
 /**
- * Long press on a meal, then drag it among the others or to another day. Goes on the list and not on the
+ * Long press on a meal, then drag it among the others, to another meal type or to another day. Goes on the list and not on the
  * cards: the card may scroll away, and stop existing, while it is being carried.
  */
 @Composable
@@ -250,7 +291,7 @@ fun Modifier.planDrag(state: PlanDragState, rows: Map<Any, PlanRow>, onDrop: (Me
     }
 }
 
-/** The meal being carried, just above the finger, and the day it would go to: the finger may hide its title. */
+/** The meal being carried, just above the finger, and the day and type it would go to: the finger may hide its title. */
 @Composable
 fun CarriedMeal(state: PlanDragState, imageUrl: (RecipeSummary) -> String?, modifier: Modifier = Modifier) {
     val entry = state.entry ?: return
@@ -258,6 +299,13 @@ fun CarriedMeal(state: PlanDragState, imageUrl: (RecipeSummary) -> String?, modi
     val edge by remember(state, zone) { derivedStateOf { state.edge(zone) } }
     LaunchedEffect(state, edge) {
         if (edge != 0f) state.scrollAtEdge(zone, maxPerSecond = zone * 10)
+    }
+    // Not at once: passing over the days must not make each of them longer.
+    val toOpen by remember(state, zone) { derivedStateOf { state.slotToOpen(zone) } }
+    LaunchedEffect(state, toOpen) {
+        val slot = toOpen ?: return@LaunchedEffect
+        delay(OPEN_AFTER_MS)
+        state.open(slot)
     }
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -279,10 +327,11 @@ fun CarriedMeal(state: PlanDragState, imageUrl: (RecipeSummary) -> String?, modi
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    (state.target?.slot ?: entry.slot).title(),
+                    "${(state.target?.slot ?: entry.slot).title()} · ${stringResource((state.target?.type ?: entry.entryType).label())}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.inversePrimary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -290,6 +339,7 @@ fun CarriedMeal(state: PlanDragState, imageUrl: (RecipeSummary) -> String?, modi
 }
 
 private val CARRIED_HEIGHT = 64.dp
+private const val OPEN_AFTER_MS = 350L
 
 @Composable
 private fun PlanSlot.title() = if (endDate == null) date.dayTitle() else rangeText(date, endDate)

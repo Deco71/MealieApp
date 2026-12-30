@@ -93,7 +93,6 @@
     <string name="add_day">Aggiungi giorno</string>
     <string name="remove_day">Rimuovi giorno</string>
     <string name="meal_type">Pasto</string>
-    <string name="scale">Scala della ricetta</string>
     <string name="search_recipe">Cerca ricette</string>
     <string name="note_title">Titolo</string>
     <string name="note_text">Nota</string>

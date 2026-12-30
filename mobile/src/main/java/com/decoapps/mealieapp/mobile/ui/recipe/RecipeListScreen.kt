@@ -2,11 +2,7 @@ package com.decoapps.mealieapp.mobile.ui.recipe
 
 import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import com.decoapps.mealieapp.shared.api.OrganizerKind
 import com.decoapps.mealieapp.shared.api.refId
 import androidx.annotation.StringRes
@@ -172,7 +168,6 @@ fun RecipeListContent(
     onOrganizers: (OrganizerKind) -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
-    var filtersOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
@@ -266,11 +261,7 @@ fun RecipeListContent(
                     shape = MaterialTheme.shapes.extraLarge,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = { filtersOpen = true }) {
-                    BadgedBox(badge = { if (state.filter.count > 0) Badge { Text(state.filter.count.toString()) } }) {
-                        Icon(Icons.Outlined.FilterList, stringResource(R.string.filters))
-                    }
-                }
+                FilterButton(state.filter, onOrganizers, onFilter)
             }
             if (state.filter.count > 0) {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -309,11 +300,6 @@ fun RecipeListContent(
         }
     }
 
-    if (filtersOpen) {
-        ModalBottomSheet(onDismissRequest = { filtersOpen = false }) {
-            FilterForm(state.filter, onFilter, onOrganizers, onClose = { filtersOpen = false })
-        }
-    }
     if (addOpen) {
         ModalBottomSheet(onDismissRequest = { addOpen = false }) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -322,35 +308,6 @@ fun RecipeListContent(
                 Spacer(Modifier.height(24.dp))
             }
         }
-    }
-}
-
-/** The filters sheet. Every change searches at once, so there is nothing to confirm. */
-@Composable
-internal fun FilterForm(filter: RecipeFilter, onFilter: (RecipeFilter) -> Unit, onOrganizers: (OrganizerKind) -> Unit, onClose: () -> Unit) {
-    Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.filters), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { onFilter(RecipeFilter()) }, enabled = filter.count > 0) { Text(stringResource(R.string.clear_filters)) }
-        }
-        OrganizerKind.entries.forEach { kind ->
-            val chosen = filter.of(kind)
-            Column {
-                OrganizerField(kind, chosen, onRemove = { onFilter(filter.toggled(kind, it)) }, onChoose = { onOrganizers(kind) })
-                // With one chosen, any and all are the same.
-                if (chosen.size > 1) {
-                    val all = kind in filter.requireAll
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(!all, onClick = { onFilter(filter.requiring(kind, all = false)) }, label = { Text(stringResource(R.string.match_any)) })
-                        FilterChip(all, onClick = { onFilter(filter.requiring(kind, all = true)) }, label = { Text(stringResource(R.string.match_all)) })
-                    }
-                }
-            }
-        }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.show_recipes)) }
     }
 }
 

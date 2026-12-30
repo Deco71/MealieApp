@@ -3,11 +3,14 @@ package com.decoapps.mealieapp.mobile.ui.mealplan
 import android.os.Looper
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.api.OrganizerKind
+import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Parameters
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
@@ -33,6 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 import java.util.Collections
 
 @RunWith(RobolectricTestRunner::class)
@@ -45,8 +49,11 @@ class MealPlannerViewModelTest {
     /** Days the server has saved, in order. */
     private val saved: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
+    private val searches: MutableList<Parameters> = Collections.synchronizedList(mutableListOf())
+
     @Volatile private var failOn: String? = null
     @Volatile private var plansRead = 0
+    @Volatile private var scale = 1.0
     @Volatile private var failMove = false
     @Volatile private var moved: JsonObject? = null
     @Volatile private var order: String? = null
@@ -58,6 +65,12 @@ class MealPlannerViewModelTest {
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val path = request.url.encodedPath
         when {
+            path.endsWith("/organizers/tags") ->
+                respond("""{"page":1,"per_page":-1,"total":1,"total_pages":1,"items":[$SUMMER]}""", headers = json)
+            path.endsWith("/api/recipes") -> {
+                searches += request.url.parameters
+                respond("""{"page":1,"per_page":30,"total":1,"total_pages":1,"items":[{"id":"r","name":"Ragù","slug":"ragu"}]}""", headers = json)
+            }
             "shopping" in path -> respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
             path.endsWith("/mealplans/reorder") -> {
                 orderAccepted.await()
@@ -95,7 +108,7 @@ class MealPlannerViewModelTest {
     }
 
     private fun entry(id: Int, day: String) =
-        """{"id":$id,"date":"$day","entryType":"dinner","title":"Pizza","text":"","groupId":"g","userId":"u","householdId":"h"}"""
+        """{"id":$id,"date":"$day","entryType":"dinner","recipeScale":$scale,"title":"Pizza","text":"","groupId":"g","userId":"u","householdId":"h"}"""
 
     private val client = MealieClient("https://mealie.test", { "token" }, server)
     private val viewModel = MealPlannerViewModel(client, monday)
@@ -158,6 +171,34 @@ class MealPlannerViewModelTest {
         assertNotNull(viewModel.state.value.message)
     }
 
+    @Test
+    fun `recipes are searched by words and filter together`() {
+        viewModel.openNew(monday)
+        viewModel.openOrganizers(OrganizerKind.TAG)
+        waitUntil("the tags") { viewModel.state.value.editor?.organizerPicker?.options != null }
+        val summer = viewModel.state.value.editor!!.organizerPicker!!.options!!.single()
+        viewModel.setFilter(viewModel.state.value.editor!!.filter.toggled(OrganizerKind.TAG, summer))
+        viewModel.search("rag")
+        waitUntil("the search") { searches.any { it["search"] == "rag" } && viewModel.state.value.editor?.searching == false }
+        assertEquals("t1", searches.last()["tags"])
+        assertEquals("Ragù", viewModel.state.value.editor!!.results.single().name)
+
+        viewModel.closeEditor()
+        viewModel.openNew(monday)
+        assertEquals("a new form has no filter", 0, viewModel.state.value.editor!!.filter.count)
+    }
+
+    @Test
+    fun `editing a meal leaves its servings alone`() {
+        scale = 2.5
+        plannedOnMonday()
+        viewModel.openEdit(viewModel.state.value.entries.single())
+        viewModel.editEditor { it.copy(title = "Pizza bianca") }
+        saveAndWait()
+        assertEquals("Pizza bianca", moved!!["title"]!!.jsonPrimitive.content)
+        assertEquals("2.5", moved!!["recipeScale"]!!.jsonPrimitive.content)
+    }
+
     private fun plannedOnMonday() {
         saved += "2026-12-21"
         viewModel.refresh()
@@ -167,7 +208,7 @@ class MealPlannerViewModelTest {
     @Test
     fun `a meal moved to another day shows there at once and is saved with all its fields`() {
         plannedOnMonday()
-        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(tuesday), 0))
+        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(tuesday), PlanEntryType.DINNER, 0))
         assertEquals(listOf(tuesday), viewModel.state.value.layout.days.filter { !it.isEmpty }.map { it.date })
 
         waitUntil("the save") { moved != null && !viewModel.state.value.loading }
@@ -179,10 +220,21 @@ class MealPlannerViewModelTest {
     }
 
     @Test
+    fun `a dinner moved to lunch changes type, and keeps its day`() {
+        plannedOnMonday()
+        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(monday), PlanEntryType.LUNCH, 0))
+        assertEquals(PlanEntryType.LUNCH, viewModel.state.value.layout.days.first().sections.single().type)
+        waitUntil("the save") { moved != null && !viewModel.state.value.loading }
+        assertEquals("lunch", moved!!["entryType"]!!.jsonPrimitive.content)
+        assertEquals("2026-12-21", moved!!["date"]!!.jsonPrimitive.content)
+        assertNull("alone at lunch, it has no order to save", order)
+    }
+
+    @Test
     fun `a new order within the day shows at once and is sent whole`() {
         saved += "2026-12-21"
         plannedOnMonday()
-        viewModel.place(viewModel.state.value.entries.first { it.id == 2 }, PlanDrop(PlanSlot(monday), 0))
+        viewModel.place(viewModel.state.value.entries.first { it.id == 2 }, PlanDrop(PlanSlot(monday), PlanEntryType.DINNER, 0))
         val shown = viewModel.state.value.layout.days.first().sections.single().entries
         assertEquals(listOf(2, 1), shown.map { it.id })
 
@@ -197,7 +249,7 @@ class MealPlannerViewModelTest {
     fun `a move the server refuses is undone`() {
         plannedOnMonday()
         failMove = true
-        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(tuesday), 0))
+        viewModel.place(viewModel.state.value.entries.single(), PlanDrop(PlanSlot(tuesday), PlanEntryType.DINNER, 0))
         waitUntil("the meal to go back") { viewModel.state.value.entries.single().date == monday }
         assertEquals(R.string.error_server, viewModel.state.value.message?.message)
     }
@@ -220,10 +272,14 @@ class MealPlannerViewModelTest {
 
     private fun waitUntil(what: String, condition: () -> Boolean) {
         repeat(300) {
-            shadowOf(Looper.getMainLooper()).idle()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
             if (condition()) return
             Thread.sleep(10)
         }
         fail("Timed out waiting for: $what")
+    }
+
+    private companion object {
+        const val SUMMER = """{"id":"t1","name":"Summer","slug":"summer"}"""
     }
 }

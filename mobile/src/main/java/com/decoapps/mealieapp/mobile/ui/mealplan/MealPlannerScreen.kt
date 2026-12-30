@@ -10,6 +10,9 @@ import com.decoapps.mealieapp.shared.plan.DayPlan
 import com.decoapps.mealieapp.shared.plan.MealSection
 import com.decoapps.mealieapp.shared.plan.PlanLayout
 import com.decoapps.mealieapp.shared.plan.WeekPlan
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.decoapps.mealieapp.mobile.R
+import com.decoapps.mealieapp.mobile.ui.recipe.OrganizerDialog
 import com.decoapps.mealieapp.mobile.ui.common.ErrorMessage
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
@@ -143,7 +147,19 @@ fun MealPlannerScreen(
             onSearch = viewModel::search,
             onSave = viewModel::saveEditor,
             onDismiss = viewModel::closeEditor,
+            onFilter = viewModel::setFilter,
+            onOrganizers = viewModel::openOrganizers,
         )
+        editor.organizerPicker?.let { picker ->
+            OrganizerDialog(
+                picker = picker,
+                chosen = editor.filter.of(picker.kind),
+                onQuery = viewModel::setOrganizerQuery,
+                onToggle = { viewModel.setFilter(editor.filter.toggled(picker.kind, it)) },
+                onCreate = null,
+                onDismiss = viewModel::closeOrganizers,
+            )
+        }
     }
     state.shoppingPicker?.let { picker ->
         ShoppingListPickerDialog(picker.lists, picker.adding, onPick = viewModel::addToShoppingList, onDismiss = viewModel::closeShoppingPicker)
@@ -175,7 +191,8 @@ fun <A> MealPlannerContent(
     var menuOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val drag = remember(listState) { PlanDragState(listState) }
-    val rows = remember(state.layout) { state.layout.rows() }
+    val layout = remember(state.layout, drag.opened) { state.layout.withEveryType(drag.opened) }
+    val rows = remember(layout) { layout.rows() }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -236,7 +253,7 @@ fun <A> MealPlannerContent(
                     RangeBar(state, onShiftRange, onSetRange)
                 }
                 state.loadError?.let { error -> item(key = "error") { ErrorMessage(error) } }
-                state.layout.blocks.forEach { block ->
+                layout.blocks.forEach { block ->
                     when (block) {
                         is WeekPlan -> block(
                             key = block.key,
@@ -331,7 +348,7 @@ private fun <A> LazyListScope.block(
     item(key = key) {
         BlockHeader(title, highlighted, weekBlock, date, endDate, isToday = date == state.today && !weekBlock, actions)
     }
-    if (sections.isEmpty()) {
+    if (sections.all { it.entries.isEmpty() }) {
         item(key = emptyKey(key)) {
             Text(
                 stringResource(R.string.no_meals),
@@ -342,6 +359,13 @@ private fun <A> LazyListScope.block(
         }
     }
     sections.forEach { section ->
+        if (section.entries.isEmpty()) {
+            item(key = section.key(key)) {
+                val target = drag.target
+                EmptyType(section.type, aimed = target?.slot == PlanSlot(date, endDate) && target.type == section.type)
+            }
+            return@forEach
+        }
         item(key = section.key(key)) {
             Text(
                 stringResource(section.type.label()).uppercase(),
@@ -352,10 +376,26 @@ private fun <A> LazyListScope.block(
         }
         itemsIndexed(section.entries, key = { _, entry -> entry.key }) { index, entry ->
             val url = entry.recipe?.let(actions::imageUrl)
-            val moves = moveActions(index, section.entries.size) { actions.place(entry, PlanDrop(entry.slot, it)) }
+            val moves = moveActions(index, section.entries.size) { actions.place(entry, PlanDrop(entry.slot, entry.entryType, it)) }
             MealCard(entry, url, actions, Modifier.alpha(if (drag.entry?.id == entry.id) 0.3f else 1f).semantics { customActions = moves })
         }
     }
+}
+
+/** A meal type with nothing planned, shown only while a meal is carried over its day. */
+@Composable
+private fun EmptyType(type: PlanEntryType, aimed: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        stringResource(type.label()).uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (aimed) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (aimed) colors.primaryContainer else Color.Transparent, RoundedCornerShape(12.dp))
+            .border(1.dp, if (aimed) colors.primary else colors.outlineVariant, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    )
 }
 
 /** Dragging is not possible with a screen reader: these are in its menu instead. */
@@ -364,6 +404,16 @@ private fun moveActions(index: Int, count: Int, onMove: (index: Int) -> Unit) = 
     CustomAccessibilityAction(stringResource(R.string.move_up)) { onMove(index - 1); true }.takeIf { index > 0 },
     CustomAccessibilityAction(stringResource(R.string.move_down)) { onMove(index + 1); true }.takeIf { index < count - 1 },
 )
+
+/** The [slots] with all their meal types, also those without meals. */
+private fun PlanLayout.withEveryType(slots: Set<PlanSlot>): PlanLayout {
+    if (slots.isEmpty()) return this
+    fun List<MealSection>.all() = PlanEntryType.entries.map { type -> firstOrNull { it.type == type } ?: MealSection(type, emptyList()) }
+    return PlanLayout(
+        weeks.map { if (PlanSlot(it.start, it.end) in slots) it.copy(sections = it.sections.all()) else it },
+        days.map { if (PlanSlot(it.date) in slots) it.copy(sections = it.sections.all()) else it },
+    )
+}
 
 // Keys of the list's rows, which also tell on which day a dragged meal is.
 private val DayPlan.key get() = "day-$date"

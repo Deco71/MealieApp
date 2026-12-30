@@ -9,7 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.ui.common.UiMessage
 import com.decoapps.mealieapp.mobile.ui.common.toUiMessage
+import com.decoapps.mealieapp.mobile.ui.recipe.OrganizerPicker
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeFilter
+import com.decoapps.mealieapp.mobile.ui.recipe.loadOptions
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.api.OrganizerKind
 import com.decoapps.mealieapp.shared.api.RecipesApi
 import com.decoapps.mealieapp.shared.api.ShoppingListsApi
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
@@ -139,11 +143,12 @@ class MealPlannerViewModel(
         client.mealPlans.delete(entry.id)
     }
 
-    /** To another place in its meal type, day or week: shown at once, and back where it was if the server refuses. */
+    /** To another place in its meal type, to another type, day or week: shown at once, and back where it was if the server refuses. */
     fun place(entry: MealPlanEntry, drop: PlanDrop) {
-        val (slot, index) = drop
+        val (slot, type, index) = drop
+        val moved = entry.copy(date = slot.date, endDate = slot.endDate, entryType = type)
         val bucket = _state.value.entries.filter { it.slot == slot }
-        val ordered = reorderedBucket(bucket, entry.copy(date = slot.date, endDate = slot.endDate), index)
+        val ordered = reorderedBucket(bucket, moved, index)
         // A plan read before the move would put the meal back.
         loadJob?.cancel()
         _state.update { s ->
@@ -152,9 +157,11 @@ class MealPlannerViewModel(
         }
         launchAction {
             try {
-                if (entry.slot != slot) client.mealPlans.update(entry.id) { it.with(*slot.fields()) }
+                if (entry.slot != slot || entry.entryType != type) {
+                    client.mealPlans.update(entry.id) { it.with(*slot.fields(), "entryType" to type.json()) }
+                }
                 // Alone in its meal type, there is no order to save.
-                if (ordered.count { it.entryType == entry.entryType } > 1) {
+                if (ordered.count { it.entryType == type } > 1) {
                     client.mealPlans.reorder(listOf(MealPlanReorderDay(slot.date, slot.endDate, ordered.map { it.id })))
                 }
             } finally {
@@ -195,14 +202,47 @@ class MealPlannerViewModel(
     fun editEditor(change: (EditorState) -> EditorState) =
         _state.update { s -> s.copy(editor = s.editor?.let(change)) }
 
-    /** Recipe search with a short debounce, so typing does not fire a request per letter. */
     fun search(query: String) {
-        editEditor { it.copy(query = query, searching = true) }
+        editEditor { it.copy(query = query) }
+        searchRecipes(debounce = query.isNotEmpty())
+    }
+
+    fun setFilter(filter: RecipeFilter) {
+        editEditor { it.copy(filter = filter) }
+        searchRecipes(debounce = true)
+    }
+
+    fun openOrganizers(kind: OrganizerKind) {
+        val picker = OrganizerPicker(kind)
+        editEditor { it.copy(organizerPicker = picker) }
+        viewModelScope.launch {
+            val loaded = client.loadOptions(picker)
+            editEditor { editor ->
+                val open = editor.organizerPicker?.takeIf { it.kind == kind } ?: return@editEditor editor
+                editor.copy(organizerPicker = open.copy(options = loaded.options, error = loaded.error))
+            }
+        }
+    }
+
+    fun setOrganizerQuery(query: String) = editEditor { it.copy(organizerPicker = it.organizerPicker?.copy(query = query)) }
+
+    fun closeOrganizers() = editEditor { it.copy(organizerPicker = null) }
+
+    /** With [debounce] waits a little, so typing or ticking does not fire a request each time. */
+    private fun searchRecipes(debounce: Boolean) {
         searchJob?.cancel()
+        val editor = _state.value.editor ?: return
+        editEditor { it.copy(searching = true) }
         searchJob = viewModelScope.launch {
-            if (query.isNotEmpty()) delay(300)
+            if (debounce) delay(300)
             try {
-                val results = client.recipes.list(perPage = 30, search = query.ifBlank { null }).items
+                val results = client.recipes.list(
+                    perPage = 30,
+                    search = editor.query.ifBlank { null },
+                    categories = editor.filter.ids(OrganizerKind.CATEGORY),
+                    tags = editor.filter.ids(OrganizerKind.TAG),
+                    requireAll = editor.filter.requireAll,
+                ).items
                 editEditor { it.copy(results = results, searching = false) }
             } catch (e: CancellationException) {
                 throw e
@@ -320,26 +360,27 @@ private fun EditorState.endDateFor(date: LocalDate) = if (wholeWeek) date + Date
 
 private fun EditorState.toCreate(date: LocalDate) = when (mode) {
     EditorMode.RECIPE -> MealPlanEntryCreate(
-        date = date, endDate = endDateFor(date), entryType = type, recipeId = recipe!!.id, recipeScale = scale,
+        date = date, endDate = endDateFor(date), entryType = type, recipeId = recipe!!.id,
     )
     EditorMode.NOTE -> MealPlanEntryCreate(
         date = date, endDate = endDateFor(date), entryType = type, title = title.trim(), text = text.trim(),
     )
 }
 
-/** Applies the form to Mealie's raw entry JSON, keeping the fields the form does not touch. */
+/** Applies the form to Mealie's raw entry JSON, keeping the fields the form does not touch, servings included. */
 private fun JsonObject.withEditor(editor: EditorState): JsonObject {
     val date = editor.startDates.first()
     val recipeMode = editor.mode == EditorMode.RECIPE
     return with(
         *PlanSlot(date, editor.endDateFor(date)).fields(),
-        "entryType" to JsonPrimitive(editor.type.name.lowercase()),
+        "entryType" to editor.type.json(),
         "recipeId" to (if (recipeMode) JsonPrimitive(editor.recipe!!.id) else JsonNull),
-        "recipeScale" to JsonPrimitive(if (recipeMode) editor.scale else 1.0),
         "title" to JsonPrimitive(if (recipeMode) "" else editor.title.trim()),
         "text" to JsonPrimitive(if (recipeMode) "" else editor.text.trim()),
     )
 }
+
+private fun PlanEntryType.json() = JsonPrimitive(name.lowercase())
 
 private fun PlanSlot.fields() = arrayOf(
     "date" to JsonPrimitive(date.toString()),
