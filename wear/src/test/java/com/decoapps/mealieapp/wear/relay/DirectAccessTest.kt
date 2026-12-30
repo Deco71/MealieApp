@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 
 /** The token on the watch: there only while the user wants it. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [33, 36])
 class DirectAccessTest {
 
     private val context: Context = RuntimeEnvironment.getApplication()

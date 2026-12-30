@@ -25,7 +25,7 @@ know not only *what* the code does but *why*.
 | Mealie server | **v3 and later only** | One API to support. v3 scopes meal plans and shopping lists by household (`/api/households/...`). Older servers are rejected at login with a clear message. |
 | Language / UI | Kotlin, Jetpack Compose, Compose for Wear OS | |
 | HTTP client | **Ktor** | Works in Kotlin Multiplatform, so an iPhone / Apple Watch app could share the API layer later. |
-| minSdk | **35** (Android 15, Wear OS 5.1) | Simpler code; covers current phones and watches. |
+| minSdk | **31** on the phone (Android 12), **33** on the watch (Wear OS 4) | Reaches many more devices, and the code needs no special case for them. |
 | targetSdk | Latest | Play Store requirement and current privacy behaviour (see *Android 17 local network access*). |
 
 ## Modules

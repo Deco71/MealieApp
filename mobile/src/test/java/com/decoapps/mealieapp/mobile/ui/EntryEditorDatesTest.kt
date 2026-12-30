@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 /** What the meal editor asks about the time, depending on where it was opened. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "it-w411dp-h891dp-xxhdpi")
+@Config(sdk = [31, 36], qualifiers = "it-w411dp-h891dp-xxhdpi")
 class EntryEditorDatesTest {
 
     @get:Rule

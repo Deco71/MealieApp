@@ -50,7 +50,7 @@ import java.io.IOException
 /** The two pages of the watch app, swiped through the real window as on a watch. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "it-w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
+@Config(sdk = [33, 36], qualifiers = "it-w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
 class HomeTest {
 
     @get:Rule(order = 0)

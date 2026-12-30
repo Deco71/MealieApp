@@ -10,7 +10,8 @@ An unofficial Android and Wear OS client for [Mealie](https://mealie.io), the se
   - recipes, step by step, opened from the meal plan or sent from the phone
   - the shopping list, with items to tick off
 
-Requires **Mealie v3 or later**.
+Requires **Mealie v3 or later**, a phone with **Android 12 or later** and, for the
+watch app, **Wear OS 4 or later**.
 
 ## Project Structure
 

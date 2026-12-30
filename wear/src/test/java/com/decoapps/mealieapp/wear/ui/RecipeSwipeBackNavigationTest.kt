@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35, 36], qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
+@Config(sdk = [33, 35, 36], qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
 class RecipeSwipeBackNavigationTest {
 
     /** The window treats swipes as a watch does (Wear OS 6 takes "back" there), so before it is created. */

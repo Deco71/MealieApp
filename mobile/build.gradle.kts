@@ -22,7 +22,7 @@ android {
     defaultConfig {
         // Must match the wear app's applicationId for the Wearable Data Layer to work.
         applicationId = "com.decoapps.mealieapp"
-        minSdk = 35
+        minSdk = 31
         targetSdk = 37
         // Release builds take both from the tag (see .github/workflows/release.yml).
         // Phone: tag code × 10; watch: × 10 + 1, so the two never share a version code on Play.

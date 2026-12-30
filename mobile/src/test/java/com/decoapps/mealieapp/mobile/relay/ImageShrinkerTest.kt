@@ -14,7 +14,7 @@ import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36])
+@Config(sdk = [31, 36])
 class ImageShrinkerTest {
 
     /** A photo-like image that does not compress well: noise over a gradient. */

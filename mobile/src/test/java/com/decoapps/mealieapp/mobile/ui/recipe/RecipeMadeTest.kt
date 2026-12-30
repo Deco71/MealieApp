@@ -48,7 +48,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** "I cooked it today": nothing is saved before the form is, and a failure halfway never saves twice. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [31, 36], qualifiers = "w411dp-h891dp-xxhdpi")
 class RecipeMadeTest {
 
     @get:Rule
