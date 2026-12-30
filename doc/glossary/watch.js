@@ -18,6 +18,6 @@ window.BOOK_GLOSSARY.push(
   { term: 'SwipeBackBox', def: 'Lets a swipe right from anywhere on the first page of a pager go back, or leave the app.', href: 'watch/gestures.html', see: 'Gestures' },
   { term: 'TransformingLazyColumn', def: 'Wear OS\'s list, whose items shrink and fade near the round edges.', href: 'watch/recipe.html', see: 'Recipe pages' },
   { term: 'TwoLevelPage', def: 'A page with a second level under it: a step, and below it the ingredients.', href: 'watch/gestures.html', see: 'Gestures' },
-  { term: 'WatchPlan', def: 'The meal plan as the watch shows it: weeks, today, and the next days that have meals.', href: 'watch/meal-plan.html', see: 'Watch meal plan' },
+  { term: 'WatchPlan', def: 'The meal plan as the watch shows it: today and the next days that have meals, with whole-week meals where their week begins.', href: 'watch/meal-plan.html', see: 'Watch meal plan' },
   { term: 'Wearable Data Layer', def: 'Google Play Services\' channel between phone and watch: messages and data items, encrypted, only between apps with the same id and signature.', href: 'formats/data-layer.html', see: 'Data items' },
 );

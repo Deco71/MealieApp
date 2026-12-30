@@ -14,11 +14,11 @@
 <div class="crumbs">Watch app · Meal plan</div>
 <h1>Meal plan</h1>
 <p class="tldr">Today and the next six days, read-only, kept on screen while it refreshes.</p>
-<p class="files">MealPlanViewModel.kt · 106 · MealPlanScreen.kt · 240 · WatchPlan.kt · 30 · DateText.kt · 18</p>
+<p class="files">MealPlanViewModel.kt · 106 · MealPlanScreen.kt · 237 · WatchPlan.kt · 27 · DateText.kt · 18</p>
 
 <h2 id="what">What it does</h2>
 <ul>
-  <li>Shows whole-week meals first, then today, then the coming days that have meals.</li>
+  <li>Shows today, then the coming days that have meals. Whole-week meals come where their week begins, on top if it is in progress, as on the <a href="../phone/planner.html">phone</a>.</li>
   <li>Always lists today, even when nothing is planned.</li>
   <li>Reloads on return if the data is older than five minutes, or if the day has changed.</li>
   <li>Keeps the old plan on screen while loading, and when loading fails.</li>
@@ -30,7 +30,7 @@
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/WatchPlan.kt" data-sym="fun buildWatchPlan(">buildWatchPlan</a></td><td>The shared <a href="../core/plan-layout.html">layout</a>, minus empty days other than today.</td></tr>
-  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/WatchPlan.kt" data-sym="data class WatchPlan(">WatchPlan</a></td><td><code>weeks</code>, <code>days</code>, <code>hasMeals</code>.</td></tr>
+  <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/WatchPlan.kt" data-sym="data class WatchPlan(">WatchPlan</a></td><td><code>blocks</code>, days and weeks in the order they are shown, and <code>hasMeals</code>.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanViewModel.kt" data-sym="data class MealPlanState(">MealPlanState</a></td><td>Today, plan, loading, error.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanViewModel.kt" data-sym="fun refresh()">refresh</a></td><td>Loads seven days through the phone.</td></tr>
   <tr><td><a class="src" data-src="wear/src/main/java/com/decoapps/mealieapp/wear/ui/mealplan/MealPlanViewModel.kt" data-sym="fun refreshIfStale()">refreshIfStale</a></td><td>Called every time the screen resumes.</td></tr>
@@ -59,8 +59,8 @@
 
 <h2 id="example">Example</h2>
 <pre><code>val plan = buildWatchPlan(entries, today = LocalDate(2026, 12, 21))
-plan.days.map { it.date }   // [Dec 21 (empty, but shown), Dec 23]
-plan.hasMeals               // true</code></pre>
+plan.blocks     // [Dec 21 (empty, but shown), Dec 23]
+plan.hasMeals   // true</code></pre>
 
 <h2 id="how">How it works</h2>
 <details><summary>Working off the main thread <span class="lvl">depth 2</span></summary><div class="body">
@@ -91,10 +91,9 @@ plan.hasMeals               // true</code></pre>
 <b class="n"></b>
 <b class="n"></b>fun buildWatchPlan(entries: List&lt;MealPlanEntry&gt;, today: LocalDate): WatchPlan {
 <b class="n"></b>    val layout = buildPlanLayout(entries, today, lastWatchDay(today))
-<b class="n"></b>    return WatchPlan(
-<b class="n"></b>        weeks = layout.weeks,
-<b class="n">2</b>        days = layout.days.filter { it.date == today || !it.isEmpty },
-<b class="n"></b>    )
+<b class="n"></b>    return WatchPlan(layout.blocks.filter {
+<b class="n">2</b>        it.sections.isNotEmpty() || (it is DayPlan &amp;&amp; it.date == today)
+<b class="n"></b>    })
 <b class="n"></b>}</pre>
 <ol>
   <li>Seven days counting today.</li>
