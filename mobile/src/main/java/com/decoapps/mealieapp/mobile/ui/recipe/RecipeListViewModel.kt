@@ -1,9 +1,6 @@
 package com.decoapps.mealieapp.mobile.ui.recipe
 
 import com.decoapps.mealieapp.shared.api.OrganizerKind
-import com.decoapps.mealieapp.shared.api.refId
-import com.decoapps.mealieapp.shared.api.toggled
-import kotlinx.serialization.json.JsonObject
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.decoapps.mealieapp.mobile.R
@@ -46,23 +43,6 @@ sealed interface AddRecipeDialog {
         val working: Boolean = false,
         val error: UiMessage? = null,
     ) : AddRecipeDialog
-}
-
-/** Which categories, tags and tools the recipes must have. */
-data class RecipeFilter(
-    val chosen: Map<OrganizerKind, List<JsonObject>> = emptyMap(),
-    /** Kinds of which a recipe must have every chosen one; any is enough for the others. */
-    val requireAll: Set<OrganizerKind> = emptySet(),
-) {
-    val count get() = chosen.values.sumOf { it.size }
-
-    fun of(kind: OrganizerKind) = chosen[kind].orEmpty()
-
-    fun ids(kind: OrganizerKind) = of(kind).map { it.refId }
-
-    fun toggled(kind: OrganizerKind, item: JsonObject) = copy(chosen = chosen + (kind to of(kind).toggled(item)))
-
-    fun requiring(kind: OrganizerKind, all: Boolean) = copy(requireAll = if (all) requireAll + kind else requireAll - kind)
 }
 
 data class RecipeListState(

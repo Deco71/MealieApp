@@ -260,6 +260,9 @@ Bluetooth round trip, the call to Mealie). To keep the watch responsive:
 - **API token**: Mealie API token from the user's profile; the app never
   stores the password. Kept encrypted with the Android Keystore, on the phone
   and, only with hybrid mode, on the watch.
+- **Later: sign in with username and password**, as an alternative to pasting an
+  API token. Not built yet. Changing the password comes with it, on the profile
+  page: until then the app has nothing to do with passwords.
 - **Plain HTTP** is allowed, because servers behind a VPN often have no TLS,
   but the user must confirm a clear warning that the token travels
   unencrypted.

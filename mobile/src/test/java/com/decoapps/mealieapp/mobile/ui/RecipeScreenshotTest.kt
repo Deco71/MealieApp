@@ -140,7 +140,7 @@ class RecipeScreenshotTest {
     private fun List(query: String = "") = RecipeListContent(
         state = RecipeListState(query = query, recipes = summaries),
         snackbar = SnackbarHostState(), imageUrl = { null }, onQuery = {}, onSort = {}, onRefresh = {},
-        onLoadMore = {}, onOpen = {}, onImport = {}, onCreate = {}, onLogout = {},
+        onLoadMore = {}, onOpen = {}, onImport = {}, onCreate = {},
     )
 
     @Test fun recipeList() = shot("recipe-list") { List() }

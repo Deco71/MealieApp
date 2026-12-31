@@ -2,11 +2,7 @@ package com.decoapps.mealieapp.mobile.ui.recipe
 
 import com.decoapps.mealieapp.mobile.ui.common.panelRowColors
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import com.decoapps.mealieapp.shared.api.OrganizerKind
 import com.decoapps.mealieapp.shared.api.refId
 import androidx.annotation.StringRes
@@ -34,17 +30,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -54,7 +47,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -97,8 +89,7 @@ import com.decoapps.mealieapp.shared.recipe.times
 fun RecipeListScreen(
     viewModel: RecipeListViewModel,
     onOpenRecipe: (slug: String, edit: Boolean) -> Unit,
-    onLogout: () -> Unit,
-    onSettings: (() -> Unit)? = null,
+    accountMenu: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -131,8 +122,7 @@ fun RecipeListScreen(
         onOpen = { onOpenRecipe(it.slug, false) },
         onImport = viewModel::openImport,
         onCreate = viewModel::openCreate,
-        onLogout = onLogout,
-        onSettings = onSettings,
+        accountMenu = accountMenu,
         bottomBar = bottomBar,
     )
 
@@ -166,14 +156,11 @@ fun RecipeListContent(
     onOpen: (RecipeSummary) -> Unit,
     onImport: () -> Unit,
     onCreate: () -> Unit,
-    onLogout: () -> Unit,
-    onSettings: (() -> Unit)? = null,
+    accountMenu: @Composable () -> Unit = {},
     onFilter: (RecipeFilter) -> Unit = {},
     onOrganizers: (OrganizerKind) -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
-    var filtersOpen by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -215,26 +202,7 @@ fun RecipeListContent(
                             }
                         }
                     }
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options))
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            if (onSettings != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.settings)) },
-                                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                                    onClick = { menuOpen = false; onSettings() },
-                                )
-                                HorizontalDivider()
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.logout)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Logout, null) },
-                                onClick = { menuOpen = false; onLogout() },
-                            )
-                        }
-                    }
+                    accountMenu()
                 },
             )
         },
@@ -266,11 +234,7 @@ fun RecipeListContent(
                     shape = MaterialTheme.shapes.extraLarge,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = { filtersOpen = true }) {
-                    BadgedBox(badge = { if (state.filter.count > 0) Badge { Text(state.filter.count.toString()) } }) {
-                        Icon(Icons.Outlined.FilterList, stringResource(R.string.filters))
-                    }
-                }
+                FilterButton(state.filter, onOrganizers, onFilter)
             }
             if (state.filter.count > 0) {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -309,11 +273,6 @@ fun RecipeListContent(
         }
     }
 
-    if (filtersOpen) {
-        ModalBottomSheet(onDismissRequest = { filtersOpen = false }) {
-            FilterForm(state.filter, onFilter, onOrganizers, onClose = { filtersOpen = false })
-        }
-    }
     if (addOpen) {
         ModalBottomSheet(onDismissRequest = { addOpen = false }) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -322,35 +281,6 @@ fun RecipeListContent(
                 Spacer(Modifier.height(24.dp))
             }
         }
-    }
-}
-
-/** The filters sheet. Every change searches at once, so there is nothing to confirm. */
-@Composable
-internal fun FilterForm(filter: RecipeFilter, onFilter: (RecipeFilter) -> Unit, onOrganizers: (OrganizerKind) -> Unit, onClose: () -> Unit) {
-    Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.filters), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { onFilter(RecipeFilter()) }, enabled = filter.count > 0) { Text(stringResource(R.string.clear_filters)) }
-        }
-        OrganizerKind.entries.forEach { kind ->
-            val chosen = filter.of(kind)
-            Column {
-                OrganizerField(kind, chosen, onRemove = { onFilter(filter.toggled(kind, it)) }, onChoose = { onOrganizers(kind) })
-                // With one chosen, any and all are the same.
-                if (chosen.size > 1) {
-                    val all = kind in filter.requireAll
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(!all, onClick = { onFilter(filter.requiring(kind, all = false)) }, label = { Text(stringResource(R.string.match_any)) })
-                        FilterChip(all, onClick = { onFilter(filter.requiring(kind, all = true)) }, label = { Text(stringResource(R.string.match_all)) })
-                    }
-                }
-            }
-        }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.show_recipes)) }
     }
 }
 

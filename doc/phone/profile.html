@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account menu &amp; profile · MealieApp book</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../toc.js"></script>
+<script src="../assets/book.js" defer></script>
+</head>
+<body>
+<nav id="side"></nav>
+<main>
+<div class="crumbs">Phone app · Account menu &amp; profile</div>
+<h1>Account menu &amp; profile</h1>
+<p class="tldr">The user's picture at the top of each tab: its menu, and the page to change picture, names and email.</p>
+<p class="files">Account.kt · 47 · AccountMenu.kt · 157 · ProfileViewModel.kt · 110 · ProfileScreen.kt · 151</p>
+
+<h2 id="what">What it does</h2>
+<ul>
+  <li>The menu has what is about the user or the whole app: Profile, <a href="../phone/settings.html">Settings</a> (only with a watch), About, Disconnect. What a tab can do stays in the tab: the shopping list keeps its own menu.</li>
+  <li>Shows the picture Mealie has, or the first letter of the name; a plain figure until the server has answered.</li>
+  <li>The profile page changes full name, username and email with Save, and the picture as soon as it is chosen.</li>
+  <li>"About" shows the version of the app and of the server, and the credits.</li>
+</ul>
+
+<h2 id="map">Map</h2>
+<table>
+  <tr><th>Item</th><th>What it is</th></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/Account.kt" data-sym="class Account(">Account</a></td><td>The user of the session as a flow, and its changes. One per client, in the <a href="../phone/app.html">AppContainer</a>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/data/Account.kt" data-sym="data class ProfileForm(">ProfileForm</a></td><td>What the user can change. Username and email are required: Mealie signs in by either.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/profile/AccountMenu.kt" data-sym="fun AccountMenu(">AccountMenu</a></td><td>The button and its menu.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/profile/AccountMenu.kt" data-sym="fun Avatar(">Avatar</a></td><td>The round picture, in any size.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/profile/AccountMenu.kt" data-sym="fun AboutDialog(">AboutDialog</a></td><td>"About the app".</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/profile/ProfileViewModel.kt" data-sym="class ProfileViewModel(">ProfileViewModel</a></td><td><code>load</code>, <code>edit</code>, <code>save</code>, <code>setPhoto</code>.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/profile/ProfileScreen.kt" data-sym="fun ProfileContent(">ProfileContent</a></td><td>The stateless page.</td></tr>
+</table>
+
+<h2 id="example">Example: another entry in the menu</h2>
+<pre><code>// AccountMenu: a parameter and a line. Only for the user or the whole app.
+Item(R.string.favourites, Icons.Outlined.FavoriteBorder, onFavourites)
+// MainNavigation: what it opens, once for the three tabs</code></pre>
+
+<h2 id="how">How it works</h2>
+<details><summary>One menu for three tabs <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>MainNavigation</code> builds the menu once and hands it to the tabs as <code>accountMenu</code>, like the bottom bar. The tabs do not know what is in it. The user is read each time the app comes to the screen; an error only means no picture.</p>
+</div></details>
+<details><summary>Saving <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li><code>updateSelf</code> reads the user as raw JSON, changes three fields and sends all of it back (<a href="../glossary.html#read-modify-write">read-modify-write</a>). Mealie reads it at <code>api/users/self</code> and saves it at <code>api/users/{id}</code>.</li>
+  <li>The user is read again, so the page and the tabs show what the server has.</li>
+  <li>What is being typed survives a new picture or a late answer: only untouched fields follow the server.</li>
+</ol>
+</div></details>
+<details><summary>The picture <span class="lvl">depth 2</span></summary><div class="body">
+<p><code>readPhoto</code> (<a href="../phone/recipe-detail.html">recipe detail</a>) makes it an upright JPEG without the place it was taken. Its address is always the same but for <code>cacheKey</code>, which Mealie changes with each upload: without it the old picture would stay in the cache. Like all images it is asked without a token.</p>
+</div></details>
+<div class="gotcha">Mealie answers only "Failed to update user" when somebody else has that username or email. The app takes a 400 on Save for that, and says so.</div>
+
+<h2 id="related">Related</h2>
+<p><a href="../phone/app.html">App shell</a> · <a href="../phone/settings.html">Settings</a> · <a href="../core/api-client.html">API client</a></p>
+</main>
+</body>
+</html>

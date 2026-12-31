@@ -23,19 +23,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # v1.2.3 → name 1.2.3, code 10203 (each part 0–99). The build turns the code
-      # into 102030 for the phone and 102031 for the watch.
-      - name: Version from the tag
+      # The apps take their version from gradle.properties: a forgotten update stops here.
+      - name: Check the version
         id: version
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          if [[ ! "$TAG" =~ ^v([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{1,2})$ ]]; then
+          if [[ ! "$TAG" =~ ^v[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
             echo "::error::Tag '$TAG' is not vMAJOR.MINOR.PATCH with each part 0–99."
             exit 1
           fi
-          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
-          echo "code=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))" >> "$GITHUB_OUTPUT"
+          version=$(sed -n 's/^appVersion=//p' gradle.properties)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag '$TAG' does not match appVersion=$version in gradle.properties: update it, then tag that commit."
+            exit 1
+          fi
+          echo "name=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v6
         with:
@@ -73,10 +76,7 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: >
-          ./gradlew :mobile:assembleRelease :wear:assembleRelease
-          -PappVersionCode=${{ steps.version.outputs.code }}
-          -PappVersionName=${{ steps.version.outputs.name }}
+        run: ./gradlew :mobile:assembleRelease :wear:assembleRelease
 
       # Phone and watch must carry the same certificate, or the Data Layer connects nothing.
       - name: Check the signatures
@@ -92,6 +92,21 @@ jobs:
             exit 1
           fi
           cert "$phone"
+
+      # The two apps find each other by these names. Nothing in the code uses the list that holds
+      # them, so isShrinkResources would drop it: then the released apps never connect, without
+      # any error.
+      - name: Check that phone and watch can find each other
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          check() {
+            if ! "$aapt2" dump resources "$1" | grep -A2 'array/android_wear_capabilities' | grep "$2"; then
+              echo "::error::$1 does not declare the capability $2."
+              exit 1
+            fi
+          }
+          check mobile/build/outputs/apk/release/mobile-release.apk mealie_relay_v1
+          check wear/build/outputs/apk/release/wear-release.apk mealie_watch_v1
 
       - name: Publish the GitHub Release
         env:

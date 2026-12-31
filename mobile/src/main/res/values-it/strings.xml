@@ -62,7 +62,6 @@
     <string name="random_dessert">Dolce casuale</string>
     <string name="add_day_to_list">Aggiungi il giorno alla lista della spesa</string>
     <string name="add_week_to_list">Aggiungi la settimana alla lista della spesa</string>
-    <string name="add_all_to_list">Aggiungi tutto alla lista della spesa</string>
     <string name="cooked_today">L\'ho cucinato oggi</string>
     <string name="made_title">L\'ho cucinato</string>
     <string name="made_done">Segnata come cucinata</string>
@@ -93,7 +92,6 @@
     <string name="add_day">Aggiungi giorno</string>
     <string name="remove_day">Rimuovi giorno</string>
     <string name="meal_type">Pasto</string>
-    <string name="scale">Scala della ricetta</string>
     <string name="search_recipe">Cerca ricette</string>
     <string name="note_title">Titolo</string>
     <string name="note_text">Nota</string>
@@ -253,4 +251,19 @@
     <string name="match_any">Basta una scelta</string>
     <string name="match_all">Tutte le scelte</string>
     <string name="show_recipes">Mostra le ricette</string>
+
+    <!-- Account menu, profile and about -->
+    <string name="account_menu">Account e app</string>
+    <string name="profile">Profilo</string>
+    <string name="about">Informazioni sull\'app</string>
+    <string name="profile_change_photo">Cambia foto</string>
+    <string name="profile_full_name">Nome completo</string>
+    <string name="profile_username">Nome utente</string>
+    <string name="profile_email">Email</string>
+    <string name="profile_saved">Profilo salvato</string>
+    <string name="profile_photo_saved">Foto cambiata</string>
+    <string name="profile_refused">Mealie ha rifiutato la modifica: forse un altro utente ha già questo nome utente o questa email.</string>
+    <string name="about_version">Versione %1$s</string>
+    <string name="about_mealie_version">Mealie %1$s</string>
+    <string name="about_credits">Client non ufficiale per Mealie, con licenza MIT. L\'icona è “silverware-variant” di Pictogrammers, con licenza Apache 2.0.</string>
 </resources>

@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Recipe list</div>
 <h1>Recipe list</h1>
 <p class="tldr">All recipes with search, five sort orders and endless scrolling, plus import and create.</p>
-<p class="files">RecipeListViewModel.kt · 304 · RecipeListScreen.kt · 525</p>
+<p class="files">RecipeListViewModel.kt · 284 · RecipeListScreen.kt · 455 · RecipeFilters.kt · 110</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -41,10 +41,11 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeListContent(">RecipeListContent</a></td><td>The stateless screen.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun RecipeCard(">RecipeCard</a></td><td>One recipe: photo, name, time, rating.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun ImportDialog(">ImportDialog</a></td><td>Also <a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="fun CreateDialog(">CreateDialog</a>.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="data class RecipeFilter(">RecipeFilter</a></td><td>What is chosen for each kind, and the kinds that require all.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeFilters.kt" data-sym="data class RecipeFilter(">RecipeFilter</a></td><td>What is chosen for each kind, and the kinds that require all.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="fun setFilter(">setFilter</a></td><td>Searches again, 300 ms after the last change.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListViewModel.kt" data-sym="private suspend fun read(">read</a></td><td>One request with search, order and filter.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeListScreen.kt" data-sym="internal fun FilterForm(">FilterForm</a></td><td>The filters sheet.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeFilters.kt" data-sym="internal fun FilterForm(">FilterForm</a></td><td>The filters sheet's content.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/recipe/RecipeFilters.kt" data-sym="fun FilterButton(">FilterButton</a></td><td>The button with the number of active filters, and its sheet. Also in the <a href="../phone/meal-editor.html">meal editor</a>, without tools.</td></tr>
 </table>
 
 <h2 id="sort">Sort orders</h2>

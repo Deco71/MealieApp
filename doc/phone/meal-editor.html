@@ -14,13 +14,13 @@
 <div class="crumbs">Phone app · Meal editor &amp; list picker</div>
 <h1>Meal editor &amp; list picker</h1>
 <p class="tldr">The bottom sheet that creates or edits a planned meal, and the dialog that picks a shopping list.</p>
-<p class="files">EntryEditor.kt · 63 · EntryEditorSheet.kt · 378 · ShoppingListPicker.kt · 59</p>
+<p class="files">EntryEditor.kt · 66 · EntryEditorSheet.kt · 392 · ShoppingListPicker.kt · 59</p>
 
 <h2 id="what">What it does</h2>
 <ul>
-  <li>One form for a new meal and for an existing one: recipe or note, when, type, scale.</li>
+  <li>One form for a new meal and for an existing one: recipe or note, when, type. Servings are changed on the meal's <a href="../phone/planner.html">card</a>, and saving the form leaves them as they are.</li>
   <li>Asks about the time only what is still open: see <a href="#when">When</a>.</li>
-  <li>Searches recipes on the server while typing, 300 ms after the last key.</li>
+  <li>Searches recipes on the server while typing, 300 ms after the last key, and filters them by category and tag with the same sheet as the <a href="../phone/recipe-list.html">recipe list</a>.</li>
   <li>Keeps the search field and its results visible above the keyboard.</li>
   <li><code>ShoppingListPickerDialog</code> is shared by the planner and the recipe page. The lists themselves are on the <a href="../phone/shopping.html">Shopping tab</a>.</li>
 </ul>
@@ -36,7 +36,8 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditor.kt" data-sym="fun forEdit(">forEdit</a></td><td>Form filled from an entry.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="fun EntryEditorSheet(">EntryEditorSheet</a></td><td>The modal sheet.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="fun EntryEditorContent(">EntryEditorContent</a></td><td>Its content, without the sheet, for tests.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="private fun RecipeFields(">RecipeFields</a></td><td>Scale, search field and results.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="private fun RecipeFields(">RecipeFields</a></td><td>Search field, filters and results.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="private fun searchRecipes(">searchRecipes</a></td><td>One request with the words and the filter of the form. A new form starts without either.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/EntryEditorSheet.kt" data-sym="internal fun LocalDate.toEpochMillis()">toEpochMillis</a></td><td>Dates to and from Material's date picker, which works in UTC milliseconds.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/ShoppingListPicker.kt" data-sym="fun ShoppingListPickerDialog(">ShoppingListPickerDialog</a></td><td><code>lists == null</code> or <code>adding</code> shows a spinner.</td></tr>
 </table>
@@ -76,16 +77,17 @@ form.copy(mode = EditorMode.NOTE, title = &quot;Leftovers&quot;).canSave   // tr
 <b class="n"></b>    if (searchFocused)
 <b class="n">2</b>        scroll.animateScrollTo(searchTop.coerceAtMost(scroll.maxValue))
 <b class="n"></b>}
-<b class="n"></b>OutlinedTextField(
-<b class="n"></b>    // …
-<b class="n"></b>    modifier = Modifier
-<b class="n">3</b>        .onPlaced { searchTop = it.positionInParent().y.roundToInt() }
-<b class="n"></b>        .onFocusChanged { searchFocused = it.isFocused },
-<b class="n"></b>)</pre>
+<b class="n">3</b>Row(Modifier.onPlaced { searchTop = it.positionInParent().y.roundToInt() }) {
+<b class="n"></b>    OutlinedTextField(
+<b class="n"></b>        // …
+<b class="n"></b>        modifier = Modifier.weight(1f).onFocusChanged { searchFocused = it.isFocused },
+<b class="n"></b>    )
+<b class="n"></b>    FilterButton(/* … */)
+<b class="n"></b>}</pre>
 <ol>
   <li>Runs again when the scroll range grows: the keyboard opens, or results arrive.</li>
   <li>The field goes to the top, which leaves the rest for results.</li>
-  <li>The field's position inside the form.</li>
+  <li>The position inside the form of the row with the field.</li>
 </ol>
 </div>
 </div></details>
@@ -110,7 +112,7 @@ form.copy(mode = EditorMode.NOTE, title = &quot;Leftovers&quot;).canSave   // tr
 </div></details>
 
 <h2 id="related">Related</h2>
-<p><a href="../phone/planner.html">Meal planner</a> · <a href="../core/models.html#mealplan">Meal plan models</a> · <a href="../work/tests.html">EntryEditorKeyboardTest, EntryEditorDatesTest</a></p>
+<p><a href="../phone/planner.html">Meal planner</a> · <a href="../core/models.html#mealplan">Meal plan models</a> · <a href="../work/tests.html">EntryEditorKeyboardTest, EntryEditorDatesTest, EntryEditorFilterTest</a></p>
 </main>
 </body>
 </html>

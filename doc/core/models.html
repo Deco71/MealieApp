@@ -14,7 +14,7 @@
 <div class="crumbs">Shared: talking to Mealie · Models</div>
 <h1>Models</h1>
 <p class="tldr">Plain serializable data classes for what the apps read from Mealie and send to it.</p>
-<p class="files">Common.kt · 46 · MealPlan.kt · 65 · Recipe.kt · 103 · ShoppingList.kt · 63</p>
+<p class="files">Common.kt · 48 · MealPlan.kt · 65 · Recipe.kt · 103 · ShoppingList.kt · 63</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -29,7 +29,7 @@
   <tr><th>Model</th><th>Endpoint</th><th>Fields to know</th></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class Page&lt;T&gt;(">Page</a></td><td>every list</td><td><code>items</code>, <code>page</code>, <code>totalPages</code>, <code>hasNext</code>. The only snake_case names in the API.</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class AppInfo(">AppInfo</a></td><td><code>api/app/about</code></td><td><code>version</code></td></tr>
-  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class UserSelf(">UserSelf</a></td><td><code>api/users/self</code></td><td><code>username</code>, <code>householdId</code></td></tr>
+  <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class UserSelf(">UserSelf</a></td><td><code>api/users/self</code></td><td><code>username</code>, <code>fullName</code>, <code>email</code>, <code>householdId</code>, <code>cacheKey</code> (changes with the picture)</td></tr>
   <tr><td><a class="src" data-src="shared/src/main/java/com/decoapps/mealieapp/shared/api/model/Common.kt" data-sym="data class OrganizerRef(">OrganizerRef</a></td><td>inside recipes</td><td>A category, tag or tool: <code>id</code>, <code>name</code>, <code>slug</code></td></tr>
 </table>
 

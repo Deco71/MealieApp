@@ -35,6 +35,8 @@ data class UserSelf(
     val admin: Boolean = false,
     val groupId: String? = null,
     val householdId: String? = null,
+    /** Changes with the picture. */
+    val cacheKey: String? = null,
 )
 
 /** A category, tag or tool as embedded in a recipe. */

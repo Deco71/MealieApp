@@ -9,7 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.decoapps.mealieapp.mobile.R
 import com.decoapps.mealieapp.mobile.ui.common.UiMessage
 import com.decoapps.mealieapp.mobile.ui.common.toUiMessage
+import com.decoapps.mealieapp.mobile.ui.recipe.OrganizerPicker
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeFilter
+import com.decoapps.mealieapp.mobile.ui.recipe.loadOptions
 import com.decoapps.mealieapp.shared.api.MealieClient
+import com.decoapps.mealieapp.shared.api.OrganizerKind
 import com.decoapps.mealieapp.shared.api.RecipesApi
 import com.decoapps.mealieapp.shared.api.ShoppingListsApi
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
@@ -27,6 +31,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -35,12 +41,13 @@ import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Which meals to send to a shopping list. */
 sealed interface ShoppingTarget {
     data class Day(val date: LocalDate) : ShoppingTarget
     data class Week(val start: LocalDate) : ShoppingTarget
-    data object All : ShoppingTarget
 }
 
 data class ShoppingPickerState(
@@ -57,6 +64,8 @@ data class MealPlannerState(
     val entries: List<MealPlanEntry> = emptyList(),
     val layout: PlanLayout = PlanLayout(emptyList(), emptyList()),
     val loadError: UiMessage? = null,
+    /** Ids of the meals that wait for the random one taking their place. */
+    val replacing: Set<Int> = emptySet(),
     val editor: EditorState? = null,
     val shoppingPicker: ShoppingPickerState? = null,
     /** One-shot message for the snackbar. */
@@ -76,6 +85,16 @@ class MealPlannerViewModel(
     private var loadJob: Job? = null
     private var searchJob: Job? = null
 
+    /** The plan as the server last told, to go back to when it refuses a change already on screen. */
+    private var confirmed: List<MealPlanEntry> = emptyList()
+
+    /** Changes go to the server one at a time, in the order they were made. */
+    private val queue = Mutex()
+    private var pending = 0
+
+    /** By meal: new servings not sent yet, because another tap may follow. */
+    private val waitingServings = mutableMapOf<Int, Job>()
+
     init {
         refresh()
         // A planned recipe may be the one deleted or renamed.
@@ -84,22 +103,34 @@ class MealPlannerViewModel(
 
     // --- Range and display ---
 
-    fun refresh() {
+    fun refresh() = load(quiet = false)
+
+    /** [quiet]: only checks what is already on screen, so nothing shows that it is loading. */
+    private fun load(quiet: Boolean) {
         loadJob?.cancel()
         val (start, end) = _state.value.let { it.start to it.end }
-        _state.update { it.copy(loading = true, loadError = null) }
+        _state.update { it.copy(loading = !quiet, loadError = null) }
         loadJob = viewModelScope.launch {
             try {
-                val entries = client.mealPlans.listAll(start, end)
-                _state.update { it.copy(entries = entries, layout = buildPlanLayout(entries, start, end)) }
+                confirmed = client.mealPlans.listAll(start, end)
+                show(confirmed)
             } catch (e: CancellationException) {
+                // Whoever cancelled it has already said what is on screen now.
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(loadError = e.toUiMessage()) }
-            } finally {
-                _state.update { it.copy(loading = false) }
             }
+            _state.update { it.copy(loading = false) }
         }
+    }
+
+    private fun show(entries: List<MealPlanEntry>) =
+        _state.update { it.copy(entries = entries, layout = buildPlanLayout(entries, it.start, it.end)) }
+
+    /** A change the server has already made: on screen, and in what to go back to. */
+    private fun apply(change: (List<MealPlanEntry>) -> List<MealPlanEntry>) {
+        confirmed = change(confirmed)
+        show(change(_state.value.entries))
     }
 
     /** Moves the range by its own length (a week by default). */
@@ -121,44 +152,69 @@ class MealPlannerViewModel(
 
     // --- Actions on entries ---
 
-    fun delete(entry: MealPlanEntry) = mutate { client.mealPlans.delete(entry.id) }
+    fun delete(entry: MealPlanEntry) {
+        // Its replacement deletes it already.
+        if (entry.id in _state.value.replacing) return
+        mutate({ it.without(entry.id) }) { client.mealPlans.delete(entry.id) }
+        waitingServings.remove(entry.id)?.cancel()
+    }
 
+    /** Shown at each tap, sent once the taps are over. */
     fun changeServings(entry: MealPlanEntry, up: Boolean) {
         val newScale = Servings.step(entry.recipe?.recipeServings ?: 0.0, entry.recipeScale, up) ?: return
-        mutate { client.mealPlans.update(entry.id) { it.with("recipeScale" to JsonPrimitive(newScale)) } }
+        val earlier = waitingServings.remove(entry.id)
+        waitingServings[entry.id] = mutate(
+            change = { entries -> entries.map { if (it.id == entry.id) it.copy(recipeScale = newScale) else it } },
+            sendAfter = SERVINGS_DELAY,
+        ) {
+            waitingServings.remove(entry.id)
+            // One more and one less: nothing to save.
+            if (confirmed.find { it.id == entry.id }?.recipeScale != newScale) {
+                client.mealPlans.update(entry.id) { it.with("recipeScale" to JsonPrimitive(newScale)) }
+            }
+        }
+        // Only now, so that there is always a change pending and the plan is not read in between.
+        earlier?.cancel()
     }
 
     /** Mealie's random meal for a day (or a week, with [endDate]). */
-    fun addRandom(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = mutate {
-        client.mealPlans.random(RandomMealPlanEntryCreate(date, endDate, type))
+    fun addRandom(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) {
+        mutate {
+            val added = client.mealPlans.random(RandomMealPlanEntryCreate(date, endDate, type))
+            apply { it.without(added.id) + added }
+        }
     }
 
     /** The dice on an entry: a new random recipe of the same type, then the old entry goes. */
-    fun replaceWithRandom(entry: MealPlanEntry) = mutate {
-        client.mealPlans.random(RandomMealPlanEntryCreate(entry.date, entry.endDate, entry.entryType))
-        client.mealPlans.delete(entry.id)
+    fun replaceWithRandom(entry: MealPlanEntry) {
+        if (entry.id in _state.value.replacing) return
+        waitingServings.remove(entry.id)?.cancel()
+        _state.update { it.copy(replacing = it.replacing + entry.id) }
+        mutate {
+            try {
+                val added = client.mealPlans.random(RandomMealPlanEntryCreate(entry.date, entry.endDate, entry.entryType))
+                confirmed = confirmed + added
+                show(_state.value.entries.without(entry.id) + added)
+                client.mealPlans.delete(entry.id)
+                confirmed = confirmed.without(entry.id)
+            } finally {
+                _state.update { it.copy(replacing = it.replacing - entry.id) }
+            }
+        }
     }
 
-    /** To another place in its meal type, day or week: shown at once, and back where it was if the server refuses. */
+    /** To another place in its meal type, to another type, day or week. */
     fun place(entry: MealPlanEntry, drop: PlanDrop) {
-        val (slot, index) = drop
-        val bucket = _state.value.entries.filter { it.slot == slot }
-        val ordered = reorderedBucket(bucket, entry.copy(date = slot.date, endDate = slot.endDate), index)
-        // A plan read before the move would put the meal back.
-        loadJob?.cancel()
-        _state.update { s ->
-            val entries = s.entries.filter { it.slot != slot && it.id != entry.id } + ordered
-            s.copy(entries = entries, layout = buildPlanLayout(entries, s.start, s.end))
-        }
-        launchAction {
-            try {
-                if (entry.slot != slot) client.mealPlans.update(entry.id) { it.with(*slot.fields()) }
-                // Alone in its meal type, there is no order to save.
-                if (ordered.count { it.entryType == entry.entryType } > 1) {
-                    client.mealPlans.reorder(listOf(MealPlanReorderDay(slot.date, slot.endDate, ordered.map { it.id })))
-                }
-            } finally {
-                refresh()
+        val (slot, type, index) = drop
+        val moved = entry.copy(date = slot.date, endDate = slot.endDate, entryType = type)
+        val ordered = reorderedBucket(_state.value.entries.filter { it.slot == slot }, moved, index)
+        mutate({ entries -> entries.filter { it.slot != slot && it.id != entry.id } + ordered }) {
+            if (entry.slot != slot || entry.entryType != type) {
+                client.mealPlans.update(entry.id) { it.with(*slot.fields(), "entryType" to type.json()) }
+            }
+            // Alone in its meal type, there is no order to save.
+            if (ordered.count { it.entryType == type } > 1) {
+                client.mealPlans.reorder(listOf(MealPlanReorderDay(slot.date, slot.endDate, ordered.map { it.id })))
             }
         }
     }
@@ -195,14 +251,47 @@ class MealPlannerViewModel(
     fun editEditor(change: (EditorState) -> EditorState) =
         _state.update { s -> s.copy(editor = s.editor?.let(change)) }
 
-    /** Recipe search with a short debounce, so typing does not fire a request per letter. */
     fun search(query: String) {
-        editEditor { it.copy(query = query, searching = true) }
+        editEditor { it.copy(query = query) }
+        searchRecipes(debounce = query.isNotEmpty())
+    }
+
+    fun setFilter(filter: RecipeFilter) {
+        editEditor { it.copy(filter = filter) }
+        searchRecipes(debounce = true)
+    }
+
+    fun openOrganizers(kind: OrganizerKind) {
+        val picker = OrganizerPicker(kind)
+        editEditor { it.copy(organizerPicker = picker) }
+        viewModelScope.launch {
+            val loaded = client.loadOptions(picker)
+            editEditor { editor ->
+                val open = editor.organizerPicker?.takeIf { it.kind == kind } ?: return@editEditor editor
+                editor.copy(organizerPicker = open.copy(options = loaded.options, error = loaded.error))
+            }
+        }
+    }
+
+    fun setOrganizerQuery(query: String) = editEditor { it.copy(organizerPicker = it.organizerPicker?.copy(query = query)) }
+
+    fun closeOrganizers() = editEditor { it.copy(organizerPicker = null) }
+
+    /** With [debounce] waits a little, so typing or ticking does not fire a request each time. */
+    private fun searchRecipes(debounce: Boolean) {
         searchJob?.cancel()
+        val editor = _state.value.editor ?: return
+        editEditor { it.copy(searching = true) }
         searchJob = viewModelScope.launch {
-            if (query.isNotEmpty()) delay(300)
+            if (debounce) delay(300)
             try {
-                val results = client.recipes.list(perPage = 30, search = query.ifBlank { null }).items
+                val results = client.recipes.list(
+                    perPage = 30,
+                    search = editor.query.ifBlank { null },
+                    categories = editor.filter.ids(OrganizerKind.CATEGORY),
+                    tags = editor.filter.ids(OrganizerKind.TAG),
+                    requireAll = editor.filter.requireAll,
+                ).items
                 editEditor { it.copy(results = results, searching = false) }
             } catch (e: CancellationException) {
                 throw e
@@ -222,14 +311,16 @@ class MealPlannerViewModel(
             try {
                 if (editor.isNew) {
                     editor.startDates.forEach {
-                        client.mealPlans.create(editor.toCreate(it))
+                        val added = client.mealPlans.create(editor.toCreate(it))
                         saved += it
+                        apply { entries -> entries.without(added.id) + added }
                     }
                 } else {
-                    client.mealPlans.update(editor.entryId!!) { json -> json.withEditor(editor) }
+                    val changed = client.mealPlans.update(editor.entryId!!) { json -> json.withEditor(editor) }
+                    apply { entries -> entries.without(changed.id) + changed }
                 }
                 closeEditor()
-                refresh()
+                check()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -237,7 +328,7 @@ class MealPlannerViewModel(
                 // saving: the form needs at least one day.
                 editEditor { it.copy(saving = false, dates = it.dates - saved.toSet()) }
                 message(e.toUiMessage())
-                if (saved.isNotEmpty()) refresh()
+                if (saved.isNotEmpty()) check()
             }
         }
     }
@@ -286,7 +377,6 @@ class MealPlannerViewModel(
         return when (target) {
             is ShoppingTarget.Day -> s.entries.filter { it.endDate == null && it.date == target.date }
             is ShoppingTarget.Week -> s.entries.filter { it.endDate != null && it.date == target.start }
-            ShoppingTarget.All -> s.entries
         }
     }
 
@@ -295,51 +385,87 @@ class MealPlannerViewModel(
 
     // --- Helpers ---
 
-    /** Runs a change on the server, then reloads the plan. */
-    private fun mutate(block: suspend () -> Unit) = launchAction {
-        block()
-        refresh()
-    }
-
-    private fun launchAction(block: suspend () -> Unit) {
-        viewModelScope.launch {
+    /**
+     * Shows [change] at once, sends it, and goes back if the server refuses. Without [change] the server
+     * decides what to show, as with a random meal: until it answers, the screen says it is loading.
+     */
+    private fun mutate(
+        change: ((List<MealPlanEntry>) -> List<MealPlanEntry>)? = null,
+        sendAfter: Duration = Duration.ZERO,
+        send: suspend () -> Unit,
+    ): Job {
+        // A plan read before the change would undo it on screen.
+        loadJob?.cancel()
+        pending++
+        // Still loading if a random meal is on its way.
+        _state.update { it.copy(loading = change == null || (pending > 1 && it.loading)) }
+        change?.let { show(it(_state.value.entries)) }
+        return launchAction {
             try {
-                block()
+                delay(sendAfter)
+                queue.withLock { send() }
+                change?.let { confirmed = it(confirmed) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message(e.toUiMessage())
+                show(confirmed)
+                throw e
+            } finally {
+                pending--
+                check()
             }
         }
     }
 
+    /** Reads the plan again, once every change has reached the server. */
+    private fun check() {
+        if (pending == 0) load(quiet = true)
+    }
+
+    private fun launchAction(block: suspend () -> Unit): Job = viewModelScope.launch {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            message(e.toUiMessage())
+        }
+    }
+
     private fun message(message: UiMessage) = _state.update { it.copy(message = message) }
+
+    private companion object {
+        val SERVINGS_DELAY = 500.milliseconds
+    }
 }
+
+private fun List<MealPlanEntry>.without(id: Int) = filter { it.id != id }
 
 private fun EditorState.endDateFor(date: LocalDate) = if (wholeWeek) date + DatePeriod(days = 6) else null
 
 private fun EditorState.toCreate(date: LocalDate) = when (mode) {
     EditorMode.RECIPE -> MealPlanEntryCreate(
-        date = date, endDate = endDateFor(date), entryType = type, recipeId = recipe!!.id, recipeScale = scale,
+        date = date, endDate = endDateFor(date), entryType = type, recipeId = recipe!!.id,
     )
     EditorMode.NOTE -> MealPlanEntryCreate(
         date = date, endDate = endDateFor(date), entryType = type, title = title.trim(), text = text.trim(),
     )
 }
 
-/** Applies the form to Mealie's raw entry JSON, keeping the fields the form does not touch. */
+/** Applies the form to Mealie's raw entry JSON, keeping the fields the form does not touch, servings included. */
 private fun JsonObject.withEditor(editor: EditorState): JsonObject {
     val date = editor.startDates.first()
     val recipeMode = editor.mode == EditorMode.RECIPE
     return with(
         *PlanSlot(date, editor.endDateFor(date)).fields(),
-        "entryType" to JsonPrimitive(editor.type.name.lowercase()),
+        "entryType" to editor.type.json(),
         "recipeId" to (if (recipeMode) JsonPrimitive(editor.recipe!!.id) else JsonNull),
-        "recipeScale" to JsonPrimitive(if (recipeMode) editor.scale else 1.0),
         "title" to JsonPrimitive(if (recipeMode) "" else editor.title.trim()),
         "text" to JsonPrimitive(if (recipeMode) "" else editor.text.trim()),
     )
 }
+
+private fun PlanEntryType.json() = JsonPrimitive(name.lowercase())
 
 private fun PlanSlot.fields() = arrayOf(
     "date" to JsonPrimitive(date.toString()),

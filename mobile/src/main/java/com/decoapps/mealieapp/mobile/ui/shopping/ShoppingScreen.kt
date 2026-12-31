@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
@@ -34,7 +33,6 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.RemoveDone
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -98,8 +96,7 @@ import kotlin.time.Duration.Companion.seconds
 @Composable
 fun ShoppingScreen(
     viewModel: ShoppingViewModel,
-    onSettings: (() -> Unit)?,
-    onLogout: () -> Unit,
+    accountMenu: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -128,7 +125,7 @@ fun ShoppingScreen(
     ShoppingContent(
         state = state,
         snackbar = snackbar,
-        actions = remember(viewModel, onLogout) {
+        actions = remember(viewModel) {
             object : ShoppingActions {
                 override fun select(listId: String) = viewModel.select(listId)
                 override fun check(item: ShoppingListItem, checked: Boolean) = viewModel.setChecked(item, checked)
@@ -139,10 +136,9 @@ fun ShoppingScreen(
                 override fun addWithDetails() = viewModel.addWithDetails()
                 override fun refresh() = viewModel.refresh()
                 override fun openDialog(dialog: ShoppingDialog) = viewModel.setDialog(dialog)
-                override fun logout() = onLogout()
             }
         },
-        onSettings = onSettings,
+        accountMenu = accountMenu,
         bottomBar = bottomBar,
     )
     ShoppingDialogs(state, viewModel)
@@ -160,7 +156,6 @@ interface ShoppingActions {
     fun addWithDetails()
     fun refresh()
     fun openDialog(dialog: ShoppingDialog)
-    fun logout()
 }
 
 /** Stateless: used by the screen and the tests. */
@@ -170,7 +165,7 @@ fun ShoppingContent(
     state: ShoppingUiState,
     snackbar: SnackbarHostState,
     actions: ShoppingActions,
-    onSettings: (() -> Unit)? = null,
+    accountMenu: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val shopping = state.shopping
@@ -190,7 +185,10 @@ fun ShoppingContent(
         topBar = {
             TopAppBar(
                 title = { ListPicker(state, actions) },
-                actions = { ShoppingMenu(hasList = list != null, hasChecked = checked.isNotEmpty(), actions, onSettings) },
+                actions = {
+                    if (list != null) ShoppingMenu(hasChecked = checked.isNotEmpty(), actions)
+                    accountMenu()
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -292,8 +290,9 @@ private fun ListPicker(state: ShoppingUiState, actions: ShoppingActions) {
     }
 }
 
+/** What can be done with the list on screen. */
 @Composable
-private fun ShoppingMenu(hasList: Boolean, hasChecked: Boolean, actions: ShoppingActions, onSettings: (() -> Unit)?) {
+private fun ShoppingMenu(hasChecked: Boolean, actions: ShoppingActions) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options)) }
@@ -305,25 +304,10 @@ private fun ShoppingMenu(hasList: Boolean, hasChecked: Boolean, actions: Shoppin
                     onClick = { open = false; actions.openDialog(ShoppingDialog.DeleteChecked) },
                 )
             }
-            if (hasList) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.shopping_delete_list)) },
-                    leadingIcon = { Icon(Icons.Outlined.Delete, null) },
-                    onClick = { open = false; actions.openDialog(ShoppingDialog.DeleteList) },
-                )
-                HorizontalDivider()
-            }
-            if (onSettings != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.settings)) },
-                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                    onClick = { open = false; onSettings() },
-                )
-            }
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.logout)) },
-                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Logout, null) },
-                onClick = { open = false; actions.logout() },
+                text = { Text(stringResource(R.string.shopping_delete_list)) },
+                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                onClick = { open = false; actions.openDialog(ShoppingDialog.DeleteList) },
             )
         }
     }

@@ -1,5 +1,7 @@
 package com.decoapps.mealieapp.mobile.ui.mealplan
 
+import com.decoapps.mealieapp.mobile.ui.recipe.OrganizerPicker
+import com.decoapps.mealieapp.mobile.ui.recipe.RecipeFilter
 import com.decoapps.mealieapp.shared.api.model.MealPlanEntry
 import com.decoapps.mealieapp.shared.api.model.PlanEntryType
 import com.decoapps.mealieapp.shared.api.model.RecipeSummary
@@ -20,11 +22,13 @@ data class EditorState(
     /** Opened without saying when: the form also asks whether for a week or for one or more days. */
     val anyTime: Boolean = false,
     val type: PlanEntryType = PlanEntryType.DINNER,
-    val scale: Double = 1.0,
     val recipe: RecipeSummary? = null,
     val title: String = "",
     val text: String = "",
     val query: String = "",
+    /** Narrows the search down to some categories and tags. */
+    val filter: RecipeFilter = RecipeFilter(),
+    val organizerPicker: OrganizerPicker? = null,
     val results: List<RecipeSummary> = emptyList(),
     val searching: Boolean = false,
     val saving: Boolean = false,
@@ -54,7 +58,6 @@ data class EditorState(
             dates = listOf(entry.date),
             wholeWeek = entry.endDate != null,
             type = entry.entryType,
-            scale = entry.recipeScale,
             recipe = entry.recipe,
             title = entry.title,
             text = entry.text,

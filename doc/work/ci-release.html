@@ -14,22 +14,23 @@
 <div class="crumbs">Working on MealieApp · CI &amp; releases</div>
 <h1>CI &amp; releases</h1>
 <p class="tldr">GitHub Actions checks every pull request, and turns a version tag into signed APKs on a GitHub Release.</p>
-<p class="files">ci.yml · 82 · release.yml · 109</p>
+<p class="files">ci.yml · 82 · release.yml · 124</p>
 
 <h2 id="what">What it does</h2>
 <ul>
   <li><b>CI</b> (<a class="src" data-src=".github/workflows/ci.yml" data-sym="name: CI">ci.yml</a>): on every pull request and every push to <code>master</code>, builds both apps, runs the <a href="../work/tests.html">tests</a> and Android lint, fails on Kotlin compiler warnings and runs the <a href="../index.html#true">doc gate</a>. Reports and debug APKs are kept 14 days.</li>
-  <li><b>Release</b> (<a class="src" data-src=".github/workflows/release.yml" data-sym="name: Release">release.yml</a>): pushing a tag <code>vMAJOR.MINOR.PATCH</code> builds release APKs of phone and watch, signs them with the release key, checks that both carry the same certificate, and publishes them as a GitHub Release.</li>
-  <li>Locally nothing changes: without the release key in the environment, release builds come out unsigned and the version stays 1 / 0.1.</li>
+  <li><b>Release</b> (<a class="src" data-src=".github/workflows/release.yml" data-sym="name: Release">release.yml</a>): pushing a tag <code>vMAJOR.MINOR.PATCH</code> stops if it is not the version in the files, builds release APKs of phone and watch, signs them with the release key, checks that both carry the same certificate and can find each other, and publishes them as a GitHub Release.</li>
+  <li>Locally nothing changes: without the release key in the environment, release builds come out unsigned. The version is the same as in a release.</li>
 </ul>
 
 <h2 id="map">Map</h2>
 <table>
   <tr><th>Item</th><th>What it is</th></tr>
-  <tr><td><a class="src" data-src=".github/workflows/release.yml" data-sym="name: Version from the tag">Version from the tag</a></td><td><code>v1.2.3</code> → name <code>1.2.3</code>, code 10203. Any other tag fails the run.</td></tr>
-  <tr><td><a class="src" data-src="mobile/build.gradle.kts" data-sym="versionCode = providers.gradleProperty(">phone</a>, <a class="src" data-src="wear/build.gradle.kts" data-sym="versionCode = providers.gradleProperty(">watch</a> version</td><td>Read <code>-PappVersionCode</code> and <code>-PappVersionName</code>. The phone uses code × 10, the watch code × 10 + 1.</td></tr>
+  <tr><td><a class="src" data-src=".github/workflows/release.yml" data-sym="name: Check the version">Check the version</a></td><td>The tag must be <code>v</code> plus <code>appVersion</code>, or the run fails.</td></tr>
+  <tr><td><a class="src" data-src="mobile/build.gradle.kts" data-sym="versionCode = appVersion">phone</a>, <a class="src" data-src="wear/build.gradle.kts" data-sym="versionCode = appVersion">watch</a> version</td><td>Both read <code>appVersion</code> in <code>gradle.properties</code>: <code>1.2.3</code> is code 10203. The phone uses code × 10, the watch code × 10 + 1.</td></tr>
   <tr><td><a class="src" data-src="mobile/build.gradle.kts" data-sym="signingConfigs {">phone</a>, <a class="src" data-src="wear/build.gradle.kts" data-sym="signingConfigs {">watch</a> signing</td><td>A <code>release</code> signing config, made only when <code>RELEASE_KEYSTORE</code> is set.</td></tr>
   <tr><td><a class="src" data-src=".github/workflows/release.yml" data-sym="name: Check the signatures">Check the signatures</a></td><td>Compares the certificate SHA-256 of the two APKs.</td></tr>
+  <tr><td><a class="src" data-src=".github/workflows/release.yml" data-sym="name: Check that phone and watch can find each other">Check that phone and watch can find each other</a></td><td>Looks for each app's <a href="../formats/data-layer.html#names">capability</a> inside its APK.</td></tr>
 </table>
 
 <h2 id="secrets">Secrets</h2>
@@ -43,10 +44,14 @@
 </table>
 
 <h2 id="example">Example</h2>
-<pre><code>git tag v0.2.0
+<pre><code># 1. appVersion=0.2.0 in gradle.properties, merged into master
+# 2. on that commit:
+git tag v0.2.0
 git push origin v0.2.0      # → Release "MealieApp 0.2.0" with MealieApp-phone-0.2.0.apk and MealieApp-watch-0.2.0.apk</code></pre>
 <div class="gotcha">Losing the keystore means installed apps can no longer be updated: Android refuses an update signed with another key. Keep a copy outside GitHub, which never gives a secret back.</div>
 <div class="gotcha">Phone and watch must come from the same source. APKs signed with this key and apps from Play (signed by Google) do not update each other, and the Data Layer does not connect them.</div>
+
+<div class="gotcha" id="shrink">R8 shrinks the code, but <code>isShrinkResources</code> stays off. It drops every resource no code uses, such as the capability list in <code>wear.xml</code>, which only Google Play Services reads: up to 0.1.1 the released apps never found each other because of that, and debug builds did not show it. To turn it on, keep the list with <code>tools:keep</code> in <code>res/raw/keep.xml</code>; in <code>res/values</code> it was ignored.</div>
 
 <h2 id="how">How it works</h2>
 <details><summary>CI on a small runner <span class="lvl">depth 2</span></summary><div class="body">
@@ -54,7 +59,7 @@ git push origin v0.2.0      # → Release "MealieApp 0.2.0" with MealieApp-phone
 <p><code>setup-gradle</code> caches downloads and outputs. Only CI runs on <code>master</code> write the cache; pull requests and releases only read it. Compile tasks taken from the cache print no warnings, so the warning check sees the files a pull request changed.</p>
 </div></details>
 <details><summary>Version codes <span class="lvl">depth 2</span></summary><div class="body">
-<p>Android only installs an update with a higher version code. The code is MAJOR × 10000 + MINOR × 100 + PATCH, so every tag must be higher than the last. Play also wants phone and watch to differ, hence the × 10 and the + 1 for the watch.</p>
+<p>Android only installs an update with a higher version code. The code is MAJOR × 10000 + MINOR × 100 + PATCH, so every version must be higher than the last. Play also wants phone and watch to differ, hence the × 10 and the + 1 for the watch.</p>
 </div></details>
 
 <h2 id="related">Related</h2>

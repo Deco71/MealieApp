@@ -24,10 +24,11 @@ android {
         applicationId = "com.decoapps.mealieapp"
         minSdk = 31
         targetSdk = 37
-        // Release builds take both from the tag (see .github/workflows/release.yml).
-        // Phone: tag code × 10; watch: × 10 + 1, so the two never share a version code on Play.
-        versionCode = providers.gradleProperty("appVersionCode").map { it.toInt() * 10 }.getOrElse(1)
-        versionName = providers.gradleProperty("appVersionName").getOrElse("0.1")
+        // Both from appVersion in gradle.properties: 1.2.3 is code 10203.
+        // Phone: code × 10; watch: × 10 + 1, so the two never share a version code on Play.
+        val appVersion = providers.gradleProperty("appVersion").get()
+        versionCode = appVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() } * 10
+        versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -48,7 +49,8 @@ android {
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
-            isShrinkResources = true
+            // No isShrinkResources: it drops the list in res/values/wear.xml, which only Google Play
+            // Services reads, and then phone and watch never find each other.
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

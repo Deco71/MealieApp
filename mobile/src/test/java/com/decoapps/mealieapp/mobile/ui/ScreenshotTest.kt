@@ -103,7 +103,7 @@ class ScreenshotTest {
     @Composable
     private fun Planner() = MealPlannerContent(
         state = planner(), actions = actions, snackbar = SnackbarHostState(),
-        onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {}, onLogout = {},
+        onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {},
     )
 
     @Test fun plannerView() = shot("planner-view") { Planner() }
@@ -119,7 +119,7 @@ class ScreenshotTest {
         MealPlannerContent(
             state = MealPlannerState(start, last, start, entries = meals, layout = buildPlanLayout(meals, start, last)),
             actions = actions, snackbar = SnackbarHostState(),
-            onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {}, onLogout = {},
+            onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {},
         )
     }
 

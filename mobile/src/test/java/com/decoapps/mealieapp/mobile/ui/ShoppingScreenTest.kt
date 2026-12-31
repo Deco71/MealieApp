@@ -248,7 +248,6 @@ class ShoppingScreenTest {
         override fun addWithDetails() = Unit
         override fun refresh() = Unit
         override fun openDialog(dialog: ShoppingDialog) = Unit
-        override fun logout() = Unit
     }
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {

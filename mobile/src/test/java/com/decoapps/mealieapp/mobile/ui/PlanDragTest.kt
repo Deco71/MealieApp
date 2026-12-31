@@ -86,7 +86,7 @@ class PlanDragTest {
             MealPlannerContent(
                 state = MealPlannerState(monday, sunday, monday, entries = entries, layout = buildPlanLayout(entries, monday, sunday)),
                 actions = actions, snackbar = SnackbarHostState(),
-                onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {}, onLogout = {},
+                onShiftRange = {}, onSetRange = { _, _ -> }, onRefresh = {},
             )
         }
     }
@@ -113,7 +113,7 @@ class PlanDragTest {
         touch { moveTo(to) }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/planner-drag.png")
         touch { up() }
-        assertEquals(listOf(1 to PlanDrop(PlanSlot(LocalDate(2026, 12, 22)), 0)), moves)
+        assertEquals(listOf(1 to PlanDrop(PlanSlot(LocalDate(2026, 12, 22)), PlanEntryType.DINNER, 0)), moves)
         assertTrue(opened.isEmpty())
     }
 
@@ -137,7 +137,7 @@ class PlanDragTest {
         touch { moveTo(bottom) }
         compose.mainClock.advanceTimeBy(3_000)
         touch { up() }
-        assertEquals(listOf(1 to PlanDrop(PlanSlot(sunday), 0)), moves)
+        assertEquals(listOf(1 to PlanDrop(PlanSlot(sunday), PlanEntryType.DINNER, 0)), moves)
     }
 
     @Test
@@ -170,17 +170,48 @@ class PlanDragTest {
         touch { up() }
         hold(soup)
         touch { moveTo(pizza); up() }
-        assertEquals(listOf(2 to PlanDrop(PlanSlot(monday), 1), 3 to PlanDrop(PlanSlot(monday), 0)), moves)
+        assertEquals(listOf(2 to PlanDrop(PlanSlot(monday), PlanEntryType.DINNER, 1), 3 to PlanDrop(PlanSlot(monday), PlanEntryType.DINNER, 0)), moves)
     }
 
     @Test
-    fun `over another meal type of its day, a meal stays where it was`() {
+    fun `over a meal of another type it takes that type`() {
         lunchAndTwoDinners()
-        val soup = place("Soup")
         val pasta = place("Pasta")
-        hold(soup)
-        touch { moveTo(pasta); up() }
-        assertTrue(moves.isEmpty())
+        hold(place("Soup"))
+        touch { moveTo(pasta - Offset(0f, 60f)); up() }
+        assertEquals(listOf(3 to PlanDrop(PlanSlot(monday), PlanEntryType.LUNCH, 0)), moves)
+    }
+
+    @Test
+    fun `resting on a day shows its empty meal types, without moving what is under the finger`() {
+        val pizza = place("Pizza")
+        hold(pizza)
+        touch { moveTo(pizza + Offset(0f, 60f)) }
+        compose.onNodeWithText("LUNCH").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        assertEquals(pizza.y, place("Pizza").y, 1f)
+        val lunch = place("LUNCH")
+        touch { moveTo(lunch) }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/planner-drag-type.png")
+        touch { up() }
+        compose.waitForIdle()
+        assertEquals(listOf(1 to PlanDrop(PlanSlot(monday), PlanEntryType.LUNCH, 0)), moves)
+        compose.onNodeWithText("LUNCH").assertDoesNotExist()
+    }
+
+    @Test
+    fun `on a day without meals too`() {
+        val tuesday = place("Tuesday, December 22")
+        entries = entries.filter { it.id != 2 }
+        compose.waitForIdle()
+        hold(place("Pizza"))
+        touch { moveTo(tuesday) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        val breakfast = place("BREAKFAST")
+        touch { moveTo(breakfast); up() }
+        assertEquals(listOf(1 to PlanDrop(PlanSlot(LocalDate(2026, 12, 22)), PlanEntryType.BREAKFAST, 0)), moves)
     }
 
     @Test
@@ -191,6 +222,6 @@ class PlanDragTest {
         assertEquals(listOf("Move down"), menu("Pizza").map { it.label })
         val up = menu("Soup").single()
         compose.runOnIdle { up.action() }
-        assertEquals(listOf(3 to PlanDrop(PlanSlot(monday), 0)), moves)
+        assertEquals(listOf(3 to PlanDrop(PlanSlot(monday), PlanEntryType.DINNER, 0)), moves)
     }
 }
