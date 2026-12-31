@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Meal planner</div>
 <h1>Meal planner</h1>
 <p class="tldr">The meal plan for a range of days: view, change servings, move by dragging, random meals, send to a shopping list.</p>
-<p class="files">MealPlannerViewModel.kt · 450 · MealPlannerScreen.kt · 482 · MealCards.kt · 180 · DateText.kt · 31 · PlanDrag.kt · 345</p>
+<p class="files">MealPlannerViewModel.kt · 476 · MealPlannerScreen.kt · 482 · MealCards.kt · 180 · DateText.kt · 31 · PlanDrag.kt · 345</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -75,7 +75,7 @@ vm.changeServings(entry, up = true)             // serves 4, scale 1.0 → PUT r
 <details><summary>Changes before the answer <span class="lvl">depth 2</span></summary><div class="body">
 <ol>
   <li><code>mutate</code> shows the change and cancels a load in progress, which would bring back the old plan.</li>
-  <li>Changes wait for each other in <code>queue</code>, so of three quick taps on + the last is also the last to be saved.</li>
+  <li>Changes wait for each other in <code>queue</code>, so they reach the server in the order they were made. New servings wait 500 ms for another tap: only the last value is sent, and nothing if it is the saved one.</li>
   <li><code>confirmed</code> is the plan as the server last told. If a change is refused, the screen goes back to it, with a message.</li>
   <li>Once no change is pending, the plan is read again without showing it: the server has the last word, for example on the order.</li>
 </ol>

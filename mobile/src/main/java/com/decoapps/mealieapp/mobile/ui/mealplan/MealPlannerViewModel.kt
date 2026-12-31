@@ -41,6 +41,8 @@ import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Which meals to send to a shopping list. */
 sealed interface ShoppingTarget {
@@ -89,6 +91,9 @@ class MealPlannerViewModel(
     /** Changes go to the server one at a time, in the order they were made. */
     private val queue = Mutex()
     private var pending = 0
+
+    /** By meal: new servings not sent yet, because another tap may follow. */
+    private val waitingServings = mutableMapOf<Int, Job>()
 
     init {
         refresh()
@@ -151,24 +156,39 @@ class MealPlannerViewModel(
         // Its replacement deletes it already.
         if (entry.id in _state.value.replacing) return
         mutate({ it.without(entry.id) }) { client.mealPlans.delete(entry.id) }
+        waitingServings.remove(entry.id)?.cancel()
     }
 
+    /** Shown at each tap, sent once the taps are over. */
     fun changeServings(entry: MealPlanEntry, up: Boolean) {
         val newScale = Servings.step(entry.recipe?.recipeServings ?: 0.0, entry.recipeScale, up) ?: return
-        mutate({ entries -> entries.map { if (it.id == entry.id) it.copy(recipeScale = newScale) else it } }) {
-            client.mealPlans.update(entry.id) { it.with("recipeScale" to JsonPrimitive(newScale)) }
+        val earlier = waitingServings.remove(entry.id)
+        waitingServings[entry.id] = mutate(
+            change = { entries -> entries.map { if (it.id == entry.id) it.copy(recipeScale = newScale) else it } },
+            sendAfter = SERVINGS_DELAY,
+        ) {
+            waitingServings.remove(entry.id)
+            // One more and one less: nothing to save.
+            if (confirmed.find { it.id == entry.id }?.recipeScale != newScale) {
+                client.mealPlans.update(entry.id) { it.with("recipeScale" to JsonPrimitive(newScale)) }
+            }
         }
+        // Only now, so that there is always a change pending and the plan is not read in between.
+        earlier?.cancel()
     }
 
     /** Mealie's random meal for a day (or a week, with [endDate]). */
-    fun addRandom(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) = mutate {
-        val added = client.mealPlans.random(RandomMealPlanEntryCreate(date, endDate, type))
-        apply { it.without(added.id) + added }
+    fun addRandom(date: LocalDate, endDate: LocalDate?, type: PlanEntryType) {
+        mutate {
+            val added = client.mealPlans.random(RandomMealPlanEntryCreate(date, endDate, type))
+            apply { it.without(added.id) + added }
+        }
     }
 
     /** The dice on an entry: a new random recipe of the same type, then the old entry goes. */
     fun replaceWithRandom(entry: MealPlanEntry) {
         if (entry.id in _state.value.replacing) return
+        waitingServings.remove(entry.id)?.cancel()
         _state.update { it.copy(replacing = it.replacing + entry.id) }
         mutate {
             try {
@@ -371,18 +391,22 @@ class MealPlannerViewModel(
      */
     private fun mutate(
         change: ((List<MealPlanEntry>) -> List<MealPlanEntry>)? = null,
+        sendAfter: Duration = Duration.ZERO,
         send: suspend () -> Unit,
-    ) {
+    ): Job {
         // A plan read before the change would undo it on screen.
         loadJob?.cancel()
         pending++
         // Still loading if a random meal is on its way.
         _state.update { it.copy(loading = change == null || (pending > 1 && it.loading)) }
         change?.let { show(it(_state.value.entries)) }
-        launchAction {
+        return launchAction {
             try {
+                delay(sendAfter)
                 queue.withLock { send() }
                 change?.let { confirmed = it(confirmed) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 show(confirmed)
                 throw e
@@ -398,19 +422,21 @@ class MealPlannerViewModel(
         if (pending == 0) load(quiet = true)
     }
 
-    private fun launchAction(block: suspend () -> Unit) {
-        viewModelScope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                message(e.toUiMessage())
-            }
+    private fun launchAction(block: suspend () -> Unit): Job = viewModelScope.launch {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            message(e.toUiMessage())
         }
     }
 
     private fun message(message: UiMessage) = _state.update { it.copy(message = message) }
+
+    private companion object {
+        val SERVINGS_DELAY = 500.milliseconds
+    }
 }
 
 private fun List<MealPlanEntry>.without(id: Int) = filter { it.id != id }

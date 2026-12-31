@@ -53,6 +53,7 @@ class MealPlannerViewModelTest {
 
     @Volatile private var failOn: String? = null
     @Volatile private var plansRead = 0
+    @Volatile private var puts = 0
     @Volatile private var scale = 1.0
     @Volatile private var failMove = false
     @Volatile private var moved: JsonObject? = null
@@ -98,6 +99,7 @@ class MealPlannerViewModelTest {
                     respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
                 } else {
                     if (request.method == HttpMethod.Put) {
+                        puts++
                         moved = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
                         saved[0] = moved!!["date"]!!.jsonPrimitive.content
                     }
@@ -198,7 +200,8 @@ class MealPlannerViewModelTest {
         viewModel.setFilter(viewModel.state.value.editor!!.filter.toggled(OrganizerKind.TAG, summer))
         viewModel.search("rag")
         waitUntil("the search") { searches.any { it["search"] == "rag" } && viewModel.state.value.editor?.searching == false }
-        assertEquals("t1", searches.last()["tags"])
+        // Not the last one received: a search given up on may arrive late.
+        assertEquals("t1", searches.single { it["search"] == "rag" }["tags"])
         assertEquals("Ragù", viewModel.state.value.editor!!.results.single().name)
 
         viewModel.closeEditor()
@@ -261,11 +264,38 @@ class MealPlannerViewModelTest {
     }
 
     @Test
-    fun `servings tapped quickly add up, and the last ones are saved`() {
+    fun `servings tapped quickly are saved once, when the taps are over`() {
         plannedOnMonday()
         repeat(3) { viewModel.changeServings(viewModel.state.value.entries.single(), up = true) }
         assertEquals(2.5, viewModel.state.value.entries.single().recipeScale, 0.0)
-        waitUntil("the last save") { moved?.get("recipeScale")?.jsonPrimitive?.content == "2.5" }
+        val before = plansRead
+        waitUntil("the save and the check") { plansRead > before && moved != null }
+        assertEquals("2.5", moved!!["recipeScale"]!!.jsonPrimitive.content)
+        assertEquals(1, puts)
+        assertEquals(2.5, viewModel.state.value.entries.single().recipeScale, 0.0)
+    }
+
+    @Test
+    fun `one more and one less sends nothing`() {
+        plannedOnMonday()
+        val before = plansRead
+        viewModel.changeServings(viewModel.state.value.entries.single(), up = true)
+        viewModel.changeServings(viewModel.state.value.entries.single(), up = false)
+        waitUntil("the taps to be over") { plansRead > before }
+        assertEquals(0, puts)
+    }
+
+    @Test
+    fun `servings of a meal removed right after are not sent`() {
+        plannedOnMonday()
+        viewModel.changeServings(viewModel.state.value.entries.single(), up = true)
+        viewModel.delete(viewModel.state.value.entries.single())
+        serverReady.complete(Unit)
+        val before = plansRead
+        waitUntil("the check") { deleted != null && plansRead > before }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals(0, puts)
+        assertNull(viewModel.state.value.message)
     }
 
     @Test
