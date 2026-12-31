@@ -14,7 +14,7 @@
 <div class="crumbs">Phone app · Meal planner</div>
 <h1>Meal planner</h1>
 <p class="tldr">The meal plan for a range of days: view, change servings, move by dragging, random meals, send to a shopping list.</p>
-<p class="files">MealPlannerViewModel.kt · 389 · MealPlannerScreen.kt · 482 · MealCards.kt · 180 · DateText.kt · 31 · PlanDrag.kt · 345</p>
+<p class="files">MealPlannerViewModel.kt · 450 · MealPlannerScreen.kt · 482 · MealCards.kt · 180 · DateText.kt · 31 · PlanDrag.kt · 345</p>
 
 <h2 id="what">What it does</h2>
 <ul>
@@ -25,7 +25,7 @@
   <li>Sends the ingredients of a day or a week to a shopping list.</li>
   <li>Long press on a meal and drag it: to another place among the meals of its type, to another meal type (from lunch to dinner), to another day, or to a whole week and back.</li>
   <li>Reads the plan again when a recipe is deleted or edited on its page.</li>
-  <li>After every change on the server it reloads the range. Only a dragged meal is shown in its new place before the server answers.</li>
+  <li>Shows a change before the server answers: a removed or dragged meal, new servings. A random meal is chosen by Mealie, so it appears with the answer; until then the old one is faded.</li>
 </ul>
 
 <h2 id="map">Map</h2>
@@ -34,7 +34,7 @@
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="data class MealPlannerState(">MealPlannerState</a></td><td>Everything on screen: range, entries, layout, editor, picker, message.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun refresh()">refresh</a></td><td>Loads the range and builds the <a href="../core/plan-layout.html">layout</a>.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun shiftRange(">shiftRange</a></td><td>Moves by the range's own length.</td></tr>
-  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="private fun mutate(">mutate</a></td><td>Change, then reload.</td></tr>
+  <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="private fun mutate(">mutate</a></td><td>Shows a change, sends it, goes back if refused; then <code>check</code> reads the plan again.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun replaceWithRandom(">replaceWithRandom</a></td><td>New random entry first, then delete the old one.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/MealPlannerViewModel.kt" data-sym="fun place(">place</a></td><td>To another place in its meal type, to another type, day or week.</td></tr>
   <tr><td><a class="src" data-src="mobile/src/main/java/com/decoapps/mealieapp/mobile/ui/mealplan/PlanDrag.kt" data-sym="data class PlanSlot(">PlanSlot</a></td><td>A day, or a whole week.</td></tr>
@@ -72,6 +72,14 @@ vm.setRange(monday, sunday)                     // reloads
 vm.changeServings(entry, up = true)             // serves 4, scale 1.0 → PUT recipeScale 1.25</code></pre>
 
 <h2 id="how">How it works</h2>
+<details><summary>Changes before the answer <span class="lvl">depth 2</span></summary><div class="body">
+<ol>
+  <li><code>mutate</code> shows the change and cancels a load in progress, which would bring back the old plan.</li>
+  <li>Changes wait for each other in <code>queue</code>, so of three quick taps on + the last is also the last to be saved.</li>
+  <li><code>confirmed</code> is the plan as the server last told. If a change is refused, the screen goes back to it, with a message.</li>
+  <li>Once no change is pending, the plan is read again without showing it: the server has the last word, for example on the order.</li>
+</ol>
+</div></details>
 <details><summary>Dragging a meal <span class="lvl">depth 2</span></summary><div class="body">
 <ol>
   <li>The gesture is on the list, not on the cards: the list scrolls when the finger is near its top or bottom, and a card that scrolls away stops existing.</li>

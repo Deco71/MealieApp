@@ -345,7 +345,7 @@ private fun <A> LazyListScope.block(
         itemsIndexed(section.entries, key = { _, entry -> entry.key }) { index, entry ->
             val url = entry.recipe?.let(actions::imageUrl)
             val moves = moveActions(index, section.entries.size) { actions.place(entry, PlanDrop(entry.slot, entry.entryType, it)) }
-            MealCard(entry, url, actions, Modifier.alpha(if (drag.entry?.id == entry.id) 0.3f else 1f).semantics { customActions = moves })
+            MealCard(entry, url, actions, Modifier.alpha(if (drag.entry?.id == entry.id || entry.id in state.replacing) 0.3f else 1f).semantics { customActions = moves })
         }
     }
 }

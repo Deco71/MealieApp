@@ -61,6 +61,11 @@ class MealPlannerViewModelTest {
     /** The server answers a new order only once this is complete. */
     private val orderAccepted = CompletableDeferred<Unit>()
 
+    /** Deletions and random meals are answered only once this is complete. */
+    private val serverReady = CompletableDeferred<Unit>()
+    @Volatile private var deleted: String? = null
+    @Volatile private var random: String? = null
+
     private val server = MockEngine { request ->
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val path = request.url.encodedPath
@@ -70,6 +75,17 @@ class MealPlannerViewModelTest {
             path.endsWith("/api/recipes") -> {
                 searches += request.url.parameters
                 respond("""{"page":1,"per_page":30,"total":1,"total_pages":1,"items":[{"id":"r","name":"Ragù","slug":"ragu"}]}""", headers = json)
+            }
+            path.endsWith("/mealplans/random") -> {
+                serverReady.await()
+                random = entry(9, "2026-12-21")
+                respond(random!!, HttpStatusCode.Created, json)
+            }
+            request.method == HttpMethod.Delete && "mealplans" !in path -> respond("null", headers = json)
+            request.method == HttpMethod.Delete -> {
+                serverReady.await()
+                if (failMove) respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
+                else { deleted = path; saved.clear(); respond("null", headers = json) }
             }
             "shopping" in path -> respond("""{"detail":"broken"}""", HttpStatusCode.InternalServerError, json)
             path.endsWith("/mealplans/reorder") -> {
@@ -85,7 +101,7 @@ class MealPlannerViewModelTest {
                         moved = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
                         saved[0] = moved!!["date"]!!.jsonPrimitive.content
                     }
-                    respond(entry(1, saved[0]), headers = json)
+                    respond(stored(1, saved[0]), headers = json)
                 }
             }
             request.method == HttpMethod.Post -> {
@@ -98,14 +114,16 @@ class MealPlannerViewModelTest {
                     respond(entry(saved.size, day), HttpStatusCode.Created, json)
                 }
             }
-            request.method == HttpMethod.Delete -> respond("null", headers = json)
             else -> {
                 plansRead++
-                val items = saved.toList().mapIndexed { i, day -> entry(i + 1, day) }
+                val items = saved.toList().mapIndexed { i, day -> stored(i + 1, day) } + listOfNotNull(random)
                 respond("""{"page":1,"per_page":100,"total":${items.size},"total_pages":1,"items":$items}""", headers = json)
             }
         }
     }
+
+    /** What was saved, as Mealie would give it back: its answer may come before the test looks. */
+    private fun stored(id: Int, day: String) = moved?.takeIf { id == 1 }?.toString() ?: entry(id, day)
 
     private fun entry(id: Int, day: String) =
         """{"id":$id,"date":"$day","entryType":"dinner","recipeScale":$scale,"title":"Pizza","text":"","groupId":"g","userId":"u","householdId":"h"}"""
@@ -217,6 +235,49 @@ class MealPlannerViewModelTest {
         assertNull("alone on its day, it has no order to save", order)
         assertEquals("u", moved!!["userId"]!!.jsonPrimitive.content)
         assertEquals(tuesday, viewModel.state.value.entries.single().date)
+    }
+
+    @Test
+    fun `a removed meal goes at once, before the server answers`() {
+        plannedOnMonday()
+        viewModel.delete(viewModel.state.value.entries.single())
+        assertTrue(viewModel.state.value.entries.isEmpty())
+        assertFalse("nothing to wait for", viewModel.state.value.loading)
+        assertNull(deleted)
+        val before = plansRead
+        serverReady.complete(Unit)
+        waitUntil("the check") { deleted != null && plansRead > before }
+        assertTrue(viewModel.state.value.entries.isEmpty())
+    }
+
+    @Test
+    fun `a removal the server refuses is undone`() {
+        plannedOnMonday()
+        failMove = true
+        viewModel.delete(viewModel.state.value.entries.single())
+        serverReady.complete(Unit)
+        waitUntil("the meal to come back") { viewModel.state.value.entries.size == 1 }
+        assertEquals(R.string.error_server, viewModel.state.value.message?.message)
+    }
+
+    @Test
+    fun `servings tapped quickly add up, and the last ones are saved`() {
+        plannedOnMonday()
+        repeat(3) { viewModel.changeServings(viewModel.state.value.entries.single(), up = true) }
+        assertEquals(2.5, viewModel.state.value.entries.single().recipeScale, 0.0)
+        waitUntil("the last save") { moved?.get("recipeScale")?.jsonPrimitive?.content == "2.5" }
+    }
+
+    @Test
+    fun `the meal to replace waits, then the new one takes its place`() {
+        plannedOnMonday()
+        viewModel.replaceWithRandom(viewModel.state.value.entries.single())
+        assertEquals(setOf(1), viewModel.state.value.replacing)
+        assertTrue("the screen says it is working", viewModel.state.value.loading)
+        serverReady.complete(Unit)
+        waitUntil("the new meal") { viewModel.state.value.entries.map { it.id } == listOf(9) }
+        waitUntil("the end") { viewModel.state.value.replacing.isEmpty() && deleted != null }
+        assertTrue(deleted!!.endsWith("/mealplans/1"))
     }
 
     @Test
